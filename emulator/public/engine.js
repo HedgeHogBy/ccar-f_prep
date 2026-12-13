@@ -191,13 +191,50 @@ export function buildExam(bank, { seed = Date.now(), totalItems = EXAM.totalItem
   };
   // Each chain lowers the total distance from the targets by 2, so this terminates.
   while (improve());
+  // Keep the domain and scenario counts intact. In a timed form, replace
+  // close variants with a different decision at the same or better freshness.
   const chosen = scenarios.flatMap((s) => picked[s]);
+  if (!domainIds && n === EXAM.totalItems) separateVariants(chosen, cand, avoid);
 
   const items = chosen.map((q) => {
     const order = q.options.map((_, i) => i);
     return { id: q.id, optionOrder: shuffleOptions && !q.fixedOrder ? shuffle(order, rand) : order };
   });
   return { seed, scenarios, items };
+}
+
+function separateVariants(chosen, remaining, avoid) {
+  const counts = new Map();
+  for (const q of chosen) if (q.family) counts.set(q.family, (counts.get(q.family) || 0) + 1);
+  const multi = q => q.select > 1;
+  const eligible = (out, x) => !counts.get(x.family) && (!avoid.has(x.id) || avoid.has(out.id));
+  function replace(out, x) {
+    const pool = remaining[out.scenario];
+    pool[pool.indexOf(x)] = out;
+    chosen[chosen.indexOf(out)] = x;
+    if (out.family) counts.set(out.family, counts.get(out.family) - 1);
+    if (x.family) counts.set(x.family, 1 + (counts.get(x.family) || 0));
+  }
+  function trade(out, accept) {
+    const options = remaining[out.scenario].filter(x => eligible(out, x) && accept(x));
+    const direct = options.find(x => x.domain === out.domain);
+    if (direct) { replace(out, direct); return true; }
+    // When this scenario has no spare item in the same domain, offset
+    // the exchange in a second scenario. Neither trade adds a repeat.
+    for (const x of options) {
+      for (const other of chosen) {
+        if (other.scenario === out.scenario || other.domain !== x.domain) continue;
+        const y = remaining[other.scenario].find(q => q.domain === out.domain
+          && eligible(other, q) && (!q.family || q.family !== x.family));
+        if (y) { replace(out, x); replace(other, y); return true; }
+      }
+    }
+    return false;
+  }
+  for (const q of chosen.slice().sort((a,b) => Number(multi(a)) - Number(multi(b)))) {
+    if (q.family && counts.get(q.family) > 1 && chosen.includes(q)) trade(q, () => true);
+  }
+  if (!chosen.some(multi)) chosen.some(q => trade(q, multi));
 }
 
 /** A form over a fixed list of question ids (e.g. the missed-questions drill), with the same seeded option shuffle as exams. */
@@ -226,6 +263,10 @@ export function snapshotQuestions(bank, form) {
 export function withSnapshot(bank, snapshot = {}) {
   const ids = new Set(bank.questions.map((q) => q.id));
   return { ...bank, questions: [...bank.questions.map((q) => snapshot[q.id] || q), ...Object.values(snapshot).filter((q) => !ids.has(q.id))] };
+}
+
+export function isComplete(q, selected = []) {
+  return selected.length === (q.select ?? 1);
 }
 
 export function isCorrect(q, selected) {
@@ -257,7 +298,7 @@ export function score(bank, form, answers, rawCut = EXAM.defaultRawCut) {
       map[key].total++;
       if (ok) map[key].correct++;
     }
-    return { id: q.id, ok, answered: (answers[it.id] || []).length > 0 };
+    return { id: q.id, ok, answered: isComplete(q, answers[it.id]) };
   });
   const total = form.items.length;
   const raw = total ? correct / total : 0;

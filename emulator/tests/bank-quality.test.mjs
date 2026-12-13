@@ -2,8 +2,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadBank } from '../server.mjs';
+import { styleAudit } from '../scripts/style-audit.mjs';
+import { mistakeTips } from '../public/training.js';
 
 const { questions } = await loadBank();
+test('writing style alone does not predict most single-answer keys', () => {
+  const { accuracy } = styleAudit(questions);
+  assert.ok(accuracy <= 0.40, `Style-only accuracy is ${(accuracy * 100).toFixed(1)}%. Inspect npm run audit -- --ids.`);
+});
+
+test('distractor analytics cover every wrong choice in the bundled bank', () => {
+  for (const q of questions) {
+    for (const o of q.options) {
+      if (o.correct) assert.ok(!o.trap, q.id);
+      else assert.ok(mistakeTips[o.trap], q.id + ': missing tip for ' + o.trap);
+    }
+  }
+});
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 

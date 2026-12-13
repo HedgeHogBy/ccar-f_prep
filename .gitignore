@@ -1,3 +1,4 @@
 node_modules/
 emulator/data/*.json
+emulator/data/*.json.tmp
 .DS_Store

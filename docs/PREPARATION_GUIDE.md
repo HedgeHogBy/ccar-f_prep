@@ -84,7 +84,7 @@ Reported effort ranges from 30–40 focused hours ([Learning Tree](https://www.l
 **Weeks 1–2: foundations**
 - Read the official exam guide end to end, especially §6 (task statements), §9 (sample questions) and §17 (scope).
 - Take the free Anthropic Academy courses: Building with the Claude API, Intro to MCP, and Claude Code in Action. If you're a partner, take the Partner Academy "Claude Architect" path.
-- Take the **emulator diagnostic** (`npm start`, then *Full exam*) cold, to get a baseline.
+- Run `npm start` in `emulator/`. Take a cold diagnostic immediately, or choose **Reserve unseen mock** before drilling to protect 60 questions for a later timed check.
 
 **Weeks 3–5: build (this matters most)**
 Do the four official exercises from guide §8:
@@ -96,14 +96,14 @@ Do the four official exercises from guide §8:
 ITOne warns that habits from Cursor or Codex can mislead you, so learn *Claude's* conventions specifically.
 
 **Weeks 6–8: practise like the exam**
-- Use the emulator's **domain drill** for your weakest domain each day, with explanations on.
-- Twice a week, sit a **full timed exam** in exam mode (no feedback, 120 minutes, flag and review).
+- Use **Adaptive practice** for new cases on missed tasks. Retry the original questions later and compare first attempts with repeats in history.
+- Take the reserved mock when ready. Use additional timed sessions for pacing and review.
 - Keep an "anti-patterns" sheet of every distractor that fooled you, and why it was wrong.
 - Optionally take a second opinion from a free mock such as [ccaf.cyberskill.world](https://ccaf.cyberskill.world) or the [utkarsh1agarwal 6×60 player](https://github.com/utkarsh1agarwal/claude-architect-exam-guide).
 
-**Rotate question banks.** This emulator's first full mock is its only clean reading: the second repeats about 15 of 60 items and the third about 36. After that, move to banks by other authors. For an honest score, use [utkarsh1agarwal's 6×60 player](https://github.com/utkarsh1agarwal/claude-architect-exam-guide), [ccaf.cyberskill.world](https://ccaf.cyberskill.world) and the [Practice Field Manual](https://lakkanna.github.io/architect-practice-lab/), and optionally a paid Udemy or Tutorials Dojo set. The recommended order and how to use several banks are in [COMPARISON.md → Other exam engines to try](COMPARISON.md#other-exam-engines-to-try-and-in-what-order).
+**Rotate question banks.** A second consecutive full mock repeats about 11 of 60 items on average, and a third about 33. Use the exposure counts to interpret scores. See [COMPARISON.md](COMPARISON.md#other-exam-engines-to-try-and-in-what-order) for alternatives.
 
-**Readiness bar:** a consistent **≥ 820** on unseen full mocks before booking. Takers say the real exam is harder than the mocks, so leave a buffer of about 100 points.
+**Readiness.** Consider accuracy on unseen questions, pace and whether you can explain the closest distractors. The simulator’s raw score conversion is a local estimate. A specific simulated score cannot predict a pass.
 
 ## 5. Exam day
 

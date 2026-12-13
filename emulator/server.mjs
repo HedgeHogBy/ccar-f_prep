@@ -1,7 +1,7 @@
 // CCAR-F exam emulator: zero-dependency local server.
 // Serves the UI, the question bank, and persists attempt history to data/history.json.
 import { createServer } from 'node:http';
-import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,9 +50,18 @@ export function validate(bank) {
     ids.add(q.id);
     if (!scen.has(q.scenario)) errs.push(`${where} unknown scenario ${q.scenario}`);
     if (!dom.has(q.domain)) errs.push(`${where} unknown domain ${q.domain}`);
-    const correct = (q.options || []).filter((o) => o.correct).length;
-    const need = q.select || 1;
-    if (!Array.isArray(q.options) || q.options.length < 4) errs.push(`${where} needs >= 4 options`);
+    if (!q.id || !q.stem || !q.explanation || typeof q.task !== 'string'
+        || !q.task.startsWith(String(q.domain).slice(1) + '.')) {
+      errs.push(`${where} missing content or task/domain mismatch`);
+    }
+    if (!Array.isArray(q.options) || q.options.length < 4 || q.options.length > 8) {
+      errs.push(`${where} needs 4–8 options`); continue;
+    }
+    if (q.options.some(o => !o?.text || !o.why) || new Set(q.options.map(o => o.text)).size !== q.options.length)
+      errs.push(`${where} requires unique options with rationales`);
+    const correct = q.options.filter((o) => o?.correct).length;
+    const need = q.select ?? 1;
+    if (!Number.isInteger(need) || need < 1 || need >= q.options.length) errs.push(`${where} invalid select`);
     if (correct !== need) errs.push(`${where} has ${correct} correct options but select=${need}`);
   }
   return errs;
@@ -61,6 +70,22 @@ export function validate(bank) {
 async function readHistory() {
   if (!existsSync(HISTORY)) return [];
   try { return JSON.parse(await readFile(HISTORY, 'utf8')); } catch { return []; }
+}
+
+// Serialize local history writes. Two tabs may submit the same timer at once.
+let pending = Promise.resolve();
+function updateHistory(attempt) {
+  const write = pending.then(async () => {
+    const hist = attempt ? await readHistory() : [];
+    if (attempt?.attemptId && hist.some(h => h.attemptId === attempt.attemptId)) return hist.length;
+    if (attempt) hist.push(attempt);
+    await mkdir(DATA, { recursive: true });
+    await writeFile(HISTORY + '.tmp', JSON.stringify(hist, null, 2));
+    await rename(HISTORY + '.tmp', HISTORY);
+    return hist.length;
+  });
+  pending = write.catch(() => {});
+  return write;
 }
 
 function send(res, code, body, type = 'application/json; charset=utf-8') {
@@ -84,15 +109,11 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/history' && req.method === 'GET') return send(res, 200, await readHistory());
     if (url.pathname === '/api/history' && req.method === 'POST') {
       const attempt = await readBody(req);
-      const hist = await readHistory();
-      hist.push(attempt);
-      await mkdir(DATA, { recursive: true });
-      await writeFile(HISTORY, JSON.stringify(hist, null, 2));
-      return send(res, 200, { ok: true, count: hist.length });
+      if (!attempt || typeof attempt !== 'object' || Array.isArray(attempt)) return send(res, 400, { error: 'Invalid attempt' });
+      return send(res, 200, { ok: true, count: await updateHistory(attempt) });
     }
     if (url.pathname === '/api/history' && req.method === 'DELETE') {
-      await mkdir(DATA, { recursive: true });
-      await writeFile(HISTORY, '[]');
+      await updateHistory(null);
       return send(res, 200, { ok: true });
     }
     let p = url.pathname === '/' ? '/index.html' : url.pathname;

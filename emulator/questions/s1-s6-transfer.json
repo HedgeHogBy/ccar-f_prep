@@ -1,0 +1,136 @@
+{
+  "questions": [
+    {
+      "id": "S2-26", "scenario": "S2", "domain": "D2", "task": "2.5",
+      "stem": "Quillstone is replacing an event type called `OrderAccepted`. Generated files contain thousands of mentions. Engineers need the lines that import the symbol from `@quill/events` in handwritten TypeScript under `apps/`. Imports here fit on one line. The first step must produce a short list of likely call sites with line numbers. Which approach fits?",
+      "options": [
+        { "text": "Use Glob to list TypeScript files named after the event, then read the imports in those files.", "trap": "Incomplete coverage", "why": "Event consumers can have unrelated filenames. Restricting the search by filename would miss them." },
+        { "text": "Search with Grep for matching import lines, limit paths to application TypeScript, exclude generated directories and include line numbers.", "correct": true, "why": "Both the path and the content constraints can be applied before returning matches." },
+        { "text": "Use Grep for every occurrence of `OrderAccepted` and have Claude discard generated code and declarations from the returned lines.", "trap": "Context overload", "why": "A repository-wide search spends most of its output budget on generated files and unrelated occurrences." },
+        { "text": "Read the package export index and follow its re-exports to identify which application files depend on the symbol.", "trap": "Incomplete coverage", "why": "The export chain describes where the symbol is defined. Consumer imports still need to be located." }
+      ],
+      "explanation": "Use path filters to narrow the files and a content search to identify relevant lines. Verify candidates before editing.",
+      "ref": "Exam Guide task 2.5"
+    },
+    {
+      "id": "S5-23", "scenario": "S5", "domain": "D2", "task": "2.2",
+      "stem": "A CI reviewer calls an MCP tool to list unresolved discussions. A valid empty list permits a clean review. On a timeout the tool also returns an empty list, and the bot reports several disputed changes as resolved. The workflow can retry one failed request and must distinguish an incomplete check. What contract should the tool expose?",
+      "options": [
+        { "text": "Use a normal empty list for either outcome and place the timeout warning in the CI job summary.", "trap": "Misleading success", "why": "The reviewer still receives the same response for both outcomes. It can publish a false clean result." },
+        { "text": "Use an error result with a retryable category for both outcomes, then treat an empty retry as confirmation.", "trap": "Blind retry", "why": "A second timeout still leaves the state unknown. A successful empty query needs no retry." },
+        { "text": "Use a normal list for a completed query and a retryable MCP error result for a timeout.", "correct": true, "why": "Return `isError: true` and a retryable timeout category. Only a completed query can confirm a clean review." },
+        { "text": "Return the last successful list from the cache on timeout and confirm resolution when that list contains no discussions.", "trap": "Stale context", "why": "Cached data may predate a discussion opened on the current revision." }
+      ],
+      "explanation": "Make the difference between confirmed absence and failed retrieval explicit. A failed retry leaves the check incomplete.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S6-23", "scenario": "S6", "domain": "D2", "task": "2.4",
+      "stem": "Corvid stores versioned supplier instructions behind an MCP server. An operator wants to browse available versions and attach a specific read-only document to an extraction request. The model may also need to ask the registry to recalculate a supplier’s risk rating. Both operations already enforce access rights on the server. How should the integration present them?",
+      "options": [
+        { "text": "Expose versioned documents as listable MCP resources and provide a separate tool for requesting a recalculation.", "correct": true, "why": "The operator can identify and attach a specific document while the model can request a computation through a tool." },
+        { "text": "Create an MCP resource for each version and make reading its URI refresh the risk rating whenever the document is attached.", "trap": "Wrong scope", "why": "Reading reference data would trigger a separate operation even when no reassessment was requested." },
+        { "text": "Create a single MCP tool that returns the latest document and recalculates risk on every extraction request.", "trap": "Ignored constraint", "why": "Consumers lose the ability to select a historical version and incur an unnecessary computation." },
+        { "text": "Register a separate tool for each document version and include the risk score in each tool description.", "trap": "Unnecessary complexity", "why": "This expands the tool inventory with each version and supplies no operation for an on-demand recalculation." }
+      ],
+      "explanation": "Reference documents benefit from stable resource identifiers. A separate action tool keeps a computation independent from reading a selected version.",
+      "ref": "Exam Guide task 2.4"
+    },
+    {
+      "id": "S1-26", "scenario": "S1", "domain": "D3", "task": "3.3",
+      "stem": "The support team uses Claude Code to maintain an evaluator. Only files ending in `.refund.case.json` need the rule that a negative test must start with an unverified customer. Test fixtures and production examples share directories. Engineers want a single version-controlled rule that loads automatically for matching files added anywhere. Which change best meets those constraints?",
+      "options": [
+        { "text": "Maintain a CLAUDE.md in each fixture directory and copy the nearest one whenever a new folder is added.", "trap": "Wrong scope", "why": "Directory scope includes production examples in the same folder and creates several copies to maintain." },
+        { "text": "Commit a root CLAUDE.md section for the fixture suffix and include a worked negative example of the rule.", "trap": "Wrong scope", "why": "The section is present even in unrelated sessions. Naming a suffix in prose does not control loading." },
+        { "text": "Define a project skill and add a review checklist asking contributors to invoke it before changing refund fixtures.", "trap": "Manual overhead", "why": "A manual reminder still requires the contributor to recognise the relevant files and invoke the skill." },
+        { "text": "Create a rule under `.claude/rules/` with `paths` frontmatter matching `**/*.refund.case.json` and commit it.", "correct": true, "why": "Conditional path matching handles current and future fixtures in any directory without loading the rule for neighbouring files." }
+      ],
+      "explanation": "Use a path-scoped rule when the naming pattern carries the distinction across directory boundaries.",
+      "ref": "Exam Guide task 3.3"
+    },
+    {
+      "id": "S3-28", "scenario": "S3", "domain": "D3", "task": "3.4",
+      "stem": "Meridian will change how source IDs are generated. Three services and a weekly report reader share the format. Existing citations must remain resolvable. The coordinator team prefers an adapter, while the reporting team wants to backfill old IDs. Before approving edits, the architect wants a comparison based on actual consumers. How should the engineer use Claude Code?",
+      "options": [
+        { "text": "Implement the adapter in a forked session and compare its test results with those of the current production version.", "trap": "Ignored constraint", "why": "The architect needs evidence about both approaches before code changes. A passing adapter alone does not provide it." },
+        { "text": "Use plan mode to trace reads and writes of source IDs, compare migration risks, then seek approval before implementation.", "correct": true, "why": "This investigates the consumers without editing them and gives the architect evidence to choose a migration strategy." },
+        { "text": "Start a backfill in a temporary branch and ask Claude to add compatibility handling wherever a test breaks.", "trap": "Unverified assumption", "why": "The team has yet to select a migration strategy. Tests may also miss historical report readers." },
+        { "text": "Ask Claude for a comparison based on the two proposals and defer code exploration until the architect selects one.", "trap": "Incomplete coverage", "why": "The comparison would lack the requested evidence from actual consumers." }
+      ],
+      "explanation": "Plan mode supports investigation while an architectural choice is still open. Make the compatibility decision before executing a migration.",
+      "ref": "Exam Guide task 3.4"
+    },
+    {
+      "id": "S6-24", "scenario": "S6", "domain": "D3", "task": "3.5",
+      "stem": "A date parser maintained with Claude Code now passes all German invoice samples but fails two UK credit notes. The engineer can provide the raw strings and the expected ISO dates. A separate reviewer requests clearer error messages. What feedback should the engineer give first to resolve the regression while protecting existing behaviour?",
+      "options": [
+        { "text": "Describe the UK formatting rules more precisely and ask for a new implementation covering both regions from scratch.", "trap": "Unclear instructions", "why": "A replacement based only on prose can miss the observed boundary or break German dates." },
+        { "text": "Ask for three implementations of the parser and choose the one with the shortest regional rules and clearest diagnostics.", "trap": "Unverified assumption", "why": "Code size does not establish correctness on the failing or previously supported dates." },
+        { "text": "Supply both failures as executable examples, retain the German cases as regression tests and request a focused parser change.", "correct": true, "why": "The new examples define the discrepancy and the existing tests constrain unwanted changes. The message change can follow separately." },
+        { "text": "Provide the UK documents, request updated error messages and accept the result if the two credit notes now pass.", "trap": "Incomplete coverage", "why": "Testing the new examples alone gives no evidence that the earlier German behaviour survived." }
+      ],
+      "explanation": "Make the disputed behaviour reproducible with expected results. Include the earlier success cases in the same verification run.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S6-25", "scenario": "S6", "domain": "D3", "task": "3.2",
+      "stem": "Corvid’s schema migration checklist is used by a release engineer twice per quarter. It includes a comparison against archived schemas that produces thousands of lines. All maintainers should receive checklist changes through Git. They want the comparison to run on demand and leave only its summary in the conversation about release decisions. Which setup fits?",
+      "options": [
+        { "text": "Commit the checklist in the root CLAUDE.md and instruct Claude to discard comparison details once the release summary is written.", "trap": "Context overload", "why": "The instructions load for unrelated work, and comparison output can accumulate in the main conversation." },
+        { "text": "Install a skill with `context: fork` in the release engineer’s home directory and share its name in the repository.", "trap": "Wrong scope", "why": "Isolation works for that engineer. The shared repository does not distribute the skill definition." },
+        { "text": "Store a checklist in `.claude/rules/` scoped to schema files and include a final step to summarise the comparison.", "trap": "Context overload", "why": "File-based activation is broader than an on-demand release task and leaves the work in the main context." },
+        { "text": "Commit a project skill under `.claude/skills/` with `context: fork` and instructions to return the migration summary.", "correct": true, "why": "The project distributes the skill and the fork isolates the comparison output from the release discussion." }
+      ],
+      "explanation": "Project scope controls distribution. Forked execution keeps verbose intermediate results in a separate context.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S1-27", "scenario": "S1", "domain": "D5", "task": "5.3",
+      "stem": "A support coordinator delegates shipment tracing and payment review for one order. Payment review succeeds. The carrier subagent checks two parcels, confirms one delivery and exhausts its retry budget on the second. The coordinator can still contact an alternate carrier service. What should the shipping subagent return so the coordinator can recover without repeating completed work?",
+      "options": [
+        { "text": "Return the confirmed parcel and its evidence, identify the unresolved parcel and timeout, and include the remaining lookup alternative.", "correct": true, "why": "The coordinator knows precisely which result to keep and which parcel needs a separate recovery decision." },
+        { "text": "Return one shipment failure with the order ID and recommend that both subagents repeat their checks against the latest records.", "trap": "Lost evidence", "why": "This discards the confirmed delivery and needlessly repeats completed payment work." },
+        { "text": "Return a successful shipment result with the confirmed parcel and retain the second lookup’s timeout in the subagent log.", "trap": "Misleading success", "why": "The coordinator would have no evidence that coverage was incomplete." },
+        { "text": "Return the unresolved parcel as undelivered and recommend an immediate replacement based on the carrier’s missing confirmation.", "trap": "Unverified assumption", "why": "A timeout establishes no delivery status. Treating it as a negative result could trigger an unwarranted replacement." }
+      ],
+      "explanation": "Partial success is actionable when the caller can identify what succeeded, what remains unknown and which recovery choices remain.",
+      "ref": "Exam Guide task 5.3"
+    },
+    {
+      "id": "S6-26", "scenario": "S6", "domain": "D2", "task": "2.1",
+      "stem": "The extraction agent can use `find_invoice` with a supplier-issued number and `find_posting` with an ERP ID. Both identifiers are ten digits long. The agent often chooses the wrong tool when users paste an ID with a label such as “ERP reference”. The backends cannot be merged. Which first change should improve routing?",
+      "options": [
+        { "text": "Add a ten-digit pattern to both input schemas and reject requests with any other identifier length.", "why": "Both identifiers already satisfy that pattern. Input length cannot distinguish their origin.", "trap": "Ignored constraint" },
+        { "text": "Use one shared description for both tools and document the expected ID sources in a separate operations manual.", "why": "The similarity persists at selection time and the manual is outside the information the agent sees.", "trap": "Unclear instructions" },
+        { "text": "Describe each ID’s origin, give examples of typical labels and specify when the other lookup applies.", "correct": true, "why": "The labels identify the system that issued each number. Tool descriptions can make those distinctions available before a call." },
+        { "text": "Start with the posting lookup for every request and try the invoice lookup when no result is returned.", "why": "A number might exist in both systems. A successful lookup would still be unreliable evidence of intent.", "trap": "Unverified assumption" }
+      ],
+      "explanation": "When identifiers share a format, describe their meaning and the cues that distinguish each operation.",
+      "ref": "Exam Guide task 2.1"
+    },
+    {
+      "id": "S2-27", "scenario": "S2", "domain": "D1", "task": "1.4",
+      "stem": "Quillstone’s release assistant must run the API compatibility check against the proposed package before publication. A successful check is recorded against a build digest. Last week an engineer rebuilt the package after the check and the assistant published the replacement using the earlier result. What should the publication step require?",
+      "options": [
+        { "text": "A successful compatibility result in the current conversation and an explicit confirmation of the planned package name.", "why": "The conversation still contains the success from the earlier build.", "trap": "Stale context" },
+        { "text": "A successful check recorded by the build service for the digest of the package being published.", "correct": true, "why": "The gate verifies the exact artifact against independently recorded evidence. A rebuilt package has to qualify again." },
+        { "text": "A compatibility check completed within the last five minutes by the engineer who requested the release.", "why": "A second build can be produced inside the freshness window.", "trap": "Stale context" },
+        { "text": "A release summary listing the earlier compatibility result and the digest copied from the package manifest.", "why": "Listing both values does not establish that the check covered this digest.", "trap": "Weak enforcement" }
+      ],
+      "explanation": "Bind prerequisite checks to the exact artifact being acted on. Time, operator identity and chat history are weaker evidence.",
+      "ref": "Exam Guide task 1.4"
+    },
+    {
+      "id": "S2-28", "scenario": "S2", "domain": "D1", "task": "1.6",
+      "stem": "Quillstone has agreed on a new interface for its shared pricing package. Each consuming application can migrate independently once the package exports both interfaces. The old interface can disappear only after every consumer has migrated. A reviewer wants to isolate regressions by application and keep the main branch buildable at each merge. How should the work be decomposed?",
+      "options": [
+        { "text": "Migrate each application on a separate branch, merge the consumers as they pass local tests and update the package last.", "why": "The consumers require the new export, which is absent on the main branch until the package update.", "trap": "Ignored constraint" },
+        { "text": "Replace the package interface first, then assign each affected application to an independent migration agent.", "why": "Removing the old contract immediately breaks consumers that still depend on it.", "trap": "Incomplete coverage" },
+        { "text": "Prepare all package and application changes in one pass and merge a single patch after the integration tests pass.", "why": "One combined change makes it difficult to isolate failures and review the applications independently.", "trap": "Ignored constraint" },
+        { "text": "Publish both interfaces first, migrate and verify each consumer independently, then remove the old export after checking all uses.", "correct": true, "why": "The compatible intermediate state allows parallel work and independent merges while the final check protects remaining consumers." }
+      ],
+      "explanation": "Enforce dependencies between stages while keeping independent work separate, particularly when each intermediate state has to build.",
+      "ref": "Exam Guide task 1.6"
+    }
+  ]
+}

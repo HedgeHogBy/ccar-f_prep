@@ -1,13 +1,13 @@
 {
   "questions": [
     {
-      "id": "S1-01", "scenario": "S1", "domain": "D1", "task": "1.4",
+      "id": "S1-01", "scenario": "S1", "domain": "D1", "task": "1.4", "family": "refund-gate",
       "stem": "An audit of 2,000 refund conversations found that in 7% of them the agent called `process_refund` before `get_customer` had returned a verified identity. Most of these began with the customer quoting an order number in the first message. The system prompt already contains \"Always verify the customer before issuing a refund,\" and two few-shot examples demonstrate the order. Compliance requires that **zero** unverified refunds occur. What should you change?",
       "options": [
         { "text": "Add a PreToolUse hook that blocks `process_refund` unless session state holds a verified `customer_id` that `get_customer` returned.", "correct": true, "why": "\"Zero\" needs a deterministic guarantee. A gate on tool-produced state is the only option that provides one." },
-        { "text": "Add few-shot examples that start with an order number and still verify first, since that is the exact failing pattern.", "why": "Plausible, because it targets the observed pattern. But examples only lower the rate, and the requirement is zero." },
-        { "text": "Move the verification rule to the end of the system prompt and restate it after every tool result, so it stays salient.", "why": "Recency tricks can reduce failures, but they remain probabilistic. The prompt already holds the rule." },
-        { "text": "Make `process_refund` require a `verified: true` argument, and instruct the agent to pass it only after verification.", "why": "It looks structural, but the flag is the model's own claim. A gate must check tool-returned state, not a self-reported argument." }
+        { "text": "Add examples of order-first conversations and test the revised prompt against the failed audit cases.", "why": "Plausible, because it targets the observed pattern. But examples only lower the rate, and the requirement is zero.", "trap": "Prompt alone" },
+        { "text": "Repeat the rule at the end of the prompt and after each order lookup to keep it salient.", "why": "Recency tricks can reduce failures, but they remain probabilistic. The prompt already holds the rule.", "trap": "Prompt alone" },
+        { "text": "Make `process_refund` require a `verified: true` argument, and instruct the agent to pass it only after verification.", "why": "It looks structural, but the flag is the model's own claim. A gate must check tool-returned state, not a self-reported argument.", "trap": "Weak enforcement" }
       ],
       "explanation": "Several options would lower the failure rate. Only a programmatic gate that checks state produced by the tool meets a \"zero\" requirement. Watch for options that look structural but still trust the model's word.",
       "ref": "Exam Guide task 1.4"
@@ -16,22 +16,22 @@
       "id": "S1-02", "scenario": "S1", "domain": "D1", "task": "1.5",
       "stem": "Finance now requires human approval for any refund above $500. Refunds above $500 make up about 4% of refund requests. The product manager insists that when a large refund comes up, the agent must keep helping the customer in the same chat (collecting details and setting expectations) instead of ending the conversation or making them wait for a callback. Which design best satisfies both Finance and Product?",
       "options": [
-        { "text": "Intercept `process_refund` calls over $500 in a hook and block them, returning a message that tells the agent to escalate with a summary and keep helping.", "correct": true, "why": "This gives a deterministic block, and the instructive result keeps the conversation going. It satisfies both stakeholders." },
-        { "text": "Route every refund conversation to a refund-specialist subagent whose system prompt enforces the $500 threshold and the approval flow.", "why": "Better separation, but the threshold is still enforced by a prompt. It also adds orchestration for 100% of refunds to handle 4%." },
-        { "text": "Remove `process_refund` for amounts over $500 by giving the agent two tools, `refund_small` and `request_refund_approval`.", "why": "This is reasonable tool design, but nothing stops the agent calling `refund_small` with a large amount unless code enforces the limit." },
-        { "text": "Let the refund go through, and have a reconciliation job reverse unapproved refunds over $500 within one hour.", "why": "This keeps the chat flowing, but it detects the violation after money has moved." }
+        { "text": "Use a pre-execution hook to deny the refund with instructions for an immediate handoff and continued assistance.", "correct": true, "why": "This gives a deterministic block, and the instructive result keeps the conversation going. It satisfies both stakeholders." },
+        { "text": "Route every refund conversation to a refund-specialist subagent whose system prompt enforces the $500 threshold and the approval flow.", "why": "Better separation, but the threshold is still enforced by a prompt. It also adds orchestration for 100% of refunds to handle 4%.", "trap": "Weak enforcement" },
+        { "text": "Remove `process_refund` for amounts over $500 by giving the agent two tools, `refund_small` and `request_refund_approval`.", "why": "This is reasonable tool design, but nothing stops the agent calling `refund_small` with a large amount unless code enforces the limit.", "trap": "Weak enforcement" },
+        { "text": "Let the refund go through, and have a reconciliation job reverse unapproved refunds over $500 within one hour.", "why": "This keeps the chat flowing, but it detects the violation after money has moved.", "trap": "Ignored constraint" }
       ],
       "explanation": "The best answer meets both constraints in the question: a hard financial control (code) and an uninterrupted conversation (an instructive block, not a crash).",
       "ref": "Exam Guide task 1.5"
     },
     {
       "id": "S1-03", "scenario": "S1", "domain": "D1", "task": "1.1",
-      "stem": "The team's agent loop decides that a turn is finished when the assistant's text matches phrases such as \"Is there anything else\" or \"I've completed\". Last week, in 1.2% of conversations, the loop returned control to the customer while a `lookup_order` call the model had requested was never executed. The customer then saw a half-finished answer. A developer has proposed three fixes. What should the loop use to decide whether to continue?",
+      "stem": "The team's agent loop decides that a turn is finished when the assistant's text matches phrases such as \"Is there anything else\" or \"I've completed\". Last week, in 1.2% of conversations, the loop returned control to the customer while a `lookup_order` call the model had requested was never executed. The customer then saw a half-finished answer. What should the loop use to decide whether to continue?",
       "options": [
-        { "text": "The response's `stop_reason`: run the requested tools and loop while it is `tool_use`, and finish when it is `end_turn`.", "correct": true, "why": "`stop_reason` is the API's structured signal for loop control. It fixes the root cause." },
-        { "text": "Keep the phrase matching, but also continue the loop whenever the response contains any `tool_use` content block.", "why": "This would patch the symptom, but phrase matching stays the primary signal and will misfire in other ways." },
-        { "text": "Have the model end each message with `[CONTINUE]` or `[DONE]` and branch on that marker, falling back to phrase matching.", "why": "This is more explicit, but it is still parsing natural-language output that the model can omit or misplace." },
-        { "text": "Replace phrase matching with a fixed limit of eight iterations per turn, which covers 99% of observed conversations.", "why": "A cap is fine as a backstop. As the main stop condition, it truncates long legitimate turns and ignores the model's signal." }
+        { "text": "Use `stop_reason` to distinguish a request for tools (`tool_use`) from a completed turn (`end_turn`).", "correct": true, "why": "`stop_reason` is the API's structured signal for loop control. It fixes the root cause." },
+        { "text": "Keep the phrase matching, but also continue the loop whenever the response contains any `tool_use` content block.", "why": "This would patch the symptom, but phrase matching stays the primary signal and will misfire in other ways.", "trap": "Tool contract" },
+        { "text": "Have the model end each message with `[CONTINUE]` or `[DONE]` and branch on that marker, falling back to phrase matching.", "why": "This is more explicit, but it is still parsing natural-language output that the model can omit or misplace.", "trap": "Tool contract" },
+        { "text": "Replace phrase matching with a fixed limit of eight iterations per turn, which covers 99% of observed conversations.", "why": "A cap is fine as a backstop. As the main stop condition, it truncates long legitimate turns and ignores the model's signal.", "trap": "Ignored constraint" }
       ],
       "explanation": "Use `stop_reason` for loop control. Parsing text, using markers, or relying on caps as the primary stop condition are anti-patterns, even when they appear to work.",
       "ref": "Exam Guide task 1.1"
@@ -40,22 +40,22 @@
       "id": "S1-04", "scenario": "S1", "domain": "D2", "task": "2.1",
       "stem": "Logs show that in 9% of conversations the agent calls `lookup_order` with an email address, or `get_customer` with an order number. Both calls fail and add a wasted round-trip. The tools' descriptions are one line each: \"Gets customer\" and \"Gets order\". Order IDs always look like `ORD-` followed by 8 digits. The team has one sprint and wants the most effective **first** step. What should they do?",
       "options": [
-        { "text": "Merge the two tools into one `lookup(query)` tool that detects whether the input is an email or an order ID and calls the right backend.", "why": "This hides the ambiguity in a generic tool, takes more work, and loses the clear separation that helps the model reason." },
-        { "text": "Add a lightweight routing classifier in front of the agent that predicts the correct tool from each customer message.", "why": "It could work, but it is over-engineered as a first step when the root cause is the thin descriptions." },
-        { "text": "Rewrite both descriptions with input formats (for example `ORD-########`), example queries, and when to use each tool rather than the other.", "correct": true, "why": "Descriptions are the model's main signal for choosing a tool, so this is the proportionate root-cause fix." },
-        { "text": "Add three few-shot conversations to the system prompt that show customers giving emails versus order numbers and the correct calls.", "why": "Helpful, but less direct than fixing the descriptions that cause the confusion, and it costs tokens on every request." }
+        { "text": "Merge the two tools into one `lookup(query)` tool that detects whether the input is an email or an order ID and calls the right backend.", "why": "This hides the ambiguity in a generic tool, takes more work, and loses the clear separation that helps the model reason.", "trap": "Unnecessary complexity" },
+        { "text": "Add a lightweight routing classifier in front of the agent that predicts the correct tool from each customer message.", "why": "It could work, but it is over-engineered as a first step when the root cause is the thin descriptions.", "trap": "Unnecessary infrastructure" },
+        { "text": "Document accepted identifiers, example queries and routing boundaries in both descriptions, including the `ORD-########` pattern.", "correct": true, "why": "Descriptions are the model's main signal for choosing a tool, so this is the proportionate root-cause fix." },
+        { "text": "Add three few-shot conversations to the system prompt that show customers giving emails versus order numbers and the correct calls.", "why": "Helpful, but less direct than fixing the descriptions that cause the confusion, and it costs tokens on every request.", "trap": "Prompt alone" }
       ],
       "explanation": "Several options would reduce misrouting. The question asks for the most effective first step, which is to fix the thin descriptions at the source.",
       "ref": "Exam Guide task 2.1"
     },
     {
-      "id": "S1-05", "scenario": "S1", "domain": "D2", "task": "2.2",
+      "id": "S1-05", "scenario": "S1", "domain": "D2", "task": "2.2", "family": "distinguish-error",
       "stem": "`process_refund` fails in three ways: the payment gateway times out (about 2% of calls), the amount exceeds the original charge, or the order is outside the 90-day window. Every failure returns the string `\"Error: refund failed\"`, so the agent retries all failures three times and then apologises vaguely. Customers whose orders are outside the window wait about 40 seconds before getting an unclear answer. How should the MCP tool report failures?",
       "options": [
-        { "text": "Retry gateway timeouts with backoff inside the tool, and keep returning the generic message for anything that still fails.", "why": "Retrying inside the tool is a good idea for timeouts. But policy failures still come back unexplained." },
-        { "text": "Keep the generic error, and add retry guidance to the system prompt describing which situations are worth retrying.", "why": "The agent still can't tell which situation occurred, because the error carries no information." },
-        { "text": "Return `isError: true` with an error category, an `isRetryable` flag and a customer-safe reason. The 90-day case is then a non-retryable business error.", "correct": true, "why": "Structured errors let the agent retry only transient failures and explain policy denials immediately." },
-        { "text": "Return distinct HTTP-style status codes (408, 409, 422) in the error text, so the agent can infer the cause from the code.", "why": "Closer, but the agent must still map codes to retryability and wording. Explicit categories, retryability and a reason are clearer." }
+        { "text": "Retry timeouts internally with backoff and supply the same `isError: true` message for every remaining failure.", "why": "Retrying inside the tool is a good idea for timeouts. But policy failures still come back unexplained.", "trap": "Lost evidence" },
+        { "text": "Return `isError: true` for every failure and describe retryable conditions in the system prompt without changing the message.", "why": "The agent still can't tell which situation occurred, because the error carries no information.", "trap": "Prompt alone" },
+        { "text": "Report the failure category, retryability and a safe message in an error result with `isError: true`.", "correct": true, "why": "Structured errors let the agent retry only transient failures and explain policy denials immediately." },
+        { "text": "Return distinct HTTP-style status codes (408, 409, 422) in the error text, so the agent can infer the cause from the code.", "why": "Closer, but the agent must still map codes to retryability and wording. Explicit categories, retryability and a reason are clearer.", "trap": "Tool contract" }
       ],
       "explanation": "Structured MCP errors (`isError`, a category, retryability and a readable reason) drive the correct recovery path.",
       "ref": "Exam Guide task 2.2"
@@ -64,22 +64,22 @@
       "id": "S1-06", "scenario": "S1", "domain": "D5", "task": "5.2",
       "stem": "Midway through a return dispute about a $42 jacket, a customer writes: \"Stop. I want to talk to a real person.\" The agent has already verified the customer, confirmed that the order is within the return window, and is confident that one `process_refund` call would resolve the case within policy. Tier-2 queues currently take about 25 minutes. What should the agent do?",
       "options": [
-        { "text": "Offer the instant $42 refund, explain that it resolves the issue now, and escalate if the customer still asks for a person.", "why": "Tempting, given the 25-minute queue, but it overrides an explicit request. Honour the request first." },
+        { "text": "Offer the instant $42 refund, explain that it resolves the issue now, and escalate if the customer still asks for a person.", "why": "Tempting, given the 25-minute queue, but it overrides an explicit request. Honour the request first.", "trap": "Missed escalation" },
         { "text": "Escalate immediately with `escalate_to_human`, passing a structured summary that includes the verified status and the proposed $42 resolution.", "correct": true, "why": "An explicit request for a human is honoured immediately, and the summary preserves the agent's work for Tier-2." },
-        { "text": "Issue the $42 refund, since it is within policy and clearly in the customer's interest, then hand off to a human to confirm.", "why": "Acting on the case after the customer has asked for a human ignores their request." },
-        { "text": "Check the conversation's sentiment score, and escalate immediately only if frustration is above the configured threshold.", "why": "Sentiment is an unreliable proxy, and the customer has stated the need explicitly." }
+        { "text": "Process the in-policy refund and include its confirmation number when transferring the customer to Tier 2.", "why": "Acting on the case after the customer has asked for a human ignores their request.", "trap": "Missed escalation" },
+        { "text": "Check the conversation's sentiment score, and escalate immediately only if frustration is above the configured threshold.", "why": "Sentiment is an unreliable proxy, and the customer has stated the need explicitly.", "trap": "Uncalibrated confidence" }
       ],
       "explanation": "An explicit request for a human is a hard escalation trigger. The agent's confidence or the queue time doesn't override it. A structured summary keeps its work useful.",
       "ref": "Exam Guide task 5.2"
     },
     {
-      "id": "S1-07", "scenario": "S1", "domain": "D5", "task": "5.2",
+      "id": "S1-07", "scenario": "S1", "domain": "D5", "task": "5.2", "family": "escalation-policy",
       "stem": "First-contact resolution is 58% against the 80% target. A review of 300 escalations shows that 41% were routine \"where is my order\" cases the agent could have resolved. Meanwhile, the agent tried to settle 23 warranty-exception cases that no written policy covers, and got 9 of them wrong. Leadership wants a fix this quarter, without new infrastructure. Which change best calibrates escalation?",
       "options": [
-        { "text": "Have the agent rate its own confidence from 0 to 1 at each turn, and escalate automatically when the rating falls below 0.7.", "why": "Cheap and quick, but self-reported confidence is poorly calibrated, and it doesn't encode which cases are policy gaps." },
-        { "text": "Train a classifier on historical tickets labelled escalated or resolved, and let it make the escalation decision.", "why": "This needs new infrastructure, which leadership ruled out, and the labels reflect today's miscalibrated behaviour." },
-        { "text": "Write explicit escalation criteria (policy gaps, explicit requests, no progress) with few-shot examples of routine and exception cases.", "correct": true, "why": "This targets both observed errors directly and needs no new infrastructure." },
-        { "text": "Escalate whenever the customer's language turns negative, since frustration usually signals a case the agent can't handle.", "why": "Sentiment doesn't track complexity. Routine cases with frustrated customers would still be escalated." }
+        { "text": "Have the agent rate its own confidence from 0 to 1 at each turn, and escalate automatically when the rating falls below 0.7.", "why": "Cheap and quick, but self-reported confidence is poorly calibrated, and it doesn't encode which cases are policy gaps.", "trap": "Uncalibrated confidence" },
+        { "text": "Train a classifier on historical tickets labelled escalated or resolved, and let it make the escalation decision.", "why": "This needs new infrastructure, which leadership ruled out, and the labels reflect today's miscalibrated behaviour.", "trap": "Unnecessary infrastructure" },
+        { "text": "Define triggers for escalation and demonstrate the boundary between routine tracking requests and warranty exceptions with examples.", "correct": true, "why": "This targets both observed errors directly and needs no new infrastructure." },
+        { "text": "Use customer sentiment as the escalation trigger and tune the negative sentiment threshold on escalated tickets.", "why": "Sentiment doesn't track complexity. Routine cases with frustrated customers would still be escalated.", "trap": "Uncalibrated confidence" }
       ],
       "explanation": "The stem gives two specific miscalibrations and a constraint (no new infrastructure). Explicit criteria plus examples address both within that constraint.",
       "ref": "Exam Guide task 5.2"
@@ -88,10 +88,10 @@
       "id": "S1-08", "scenario": "S1", "domain": "D5", "task": "5.1",
       "stem": "In conversations longer than 30 turns (about 6% of traffic), the agent sometimes quotes the wrong refund amount or delivery date. To control cost, the system progressively summarises everything older than the last 10 turns. A spot check of 50 such summaries found that 14 had dropped or rounded at least one amount or date. What is the most effective mitigation?",
       "options": [
-        { "text": "Instruct the summariser to preserve every number and date exactly, and add an example summary that does so.", "why": "This would help, but it keeps critical facts inside a lossy, probabilistic process." },
-        { "text": "Keep a structured \"case facts\" block (IDs, amounts, dates, decisions), filled from tool results and carried verbatim at the top of the context.", "correct": true, "why": "Critical facts come out of lossy summarisation and are kept exact, structured and prominent." },
-        { "text": "Stop summarising for conversations over 30 turns and send the full history, since they are only about 6% of traffic.", "why": "This contains the cost, but long raw histories suffer lost-in-the-middle effects, so the errors may persist." },
-        { "text": "Summarise every 5 turns instead of every 10, so each summary covers less text and is less likely to drop details.", "why": "More summarisation passes compound the loss of precise values." }
+        { "text": "Retain the generated summary with exact amounts and dates requested in the prompt and a worked example.", "why": "This would help, but it keeps critical facts inside a lossy, probabilistic process.", "trap": "Prompt alone" },
+        { "text": "Retain the verified amounts, dates and IDs directly from tool results so later summaries cannot alter them.", "correct": true, "why": "A separate record preserves exact values from the tools across repeated summaries." },
+        { "text": "Retain the full conversation for the 6% of cases exceeding 30 turns and summarise the remaining cases.", "why": "This contains the cost, but long raw histories suffer lost-in-the-middle effects, so the errors may persist.", "trap": "Context overload" },
+        { "text": "Retain shorter generated summaries covering five turns each, reducing the number of facts in each summarisation request.", "why": "More summarisation passes compound the loss of precise values.", "trap": "Ignored constraint" }
       ],
       "explanation": "Summaries are lossy. Facts that must stay exact belong in a persistent structured block populated from tool data.",
       "ref": "Exam Guide task 5.1"
@@ -100,10 +100,10 @@
       "id": "S1-09", "scenario": "S1", "domain": "D5", "task": "5.1",
       "stem": "`lookup_order` returns 46 fields per order, including warehouse bin codes, internal SKUs and twelve audit timestamps. The agent only ever uses about 6 of them. A typical conversation calls the tool 3–4 times, and answer quality drops noticeably after the fourth call. The order-service team can't change the API this quarter. What should you do?",
       "options": [
-        { "text": "Add a system-prompt section listing the six relevant fields and telling the agent to ignore every other field.", "why": "The irrelevant tokens still occupy context and compete for attention." },
+        { "text": "Add a system-prompt section listing the six relevant fields and telling the agent to ignore every other field.", "why": "The irrelevant tokens still occupy context and compete for attention.", "trap": "Prompt alone" },
         { "text": "Trim each `lookup_order` result to the needed fields in a PostToolUse hook, before it enters the conversation history.", "correct": true, "why": "This removes the bloat at the boundary without changing the upstream API, which matches the constraint." },
-        { "text": "Split the agent into an orders agent and a customers agent, so each has more room in its own context window.", "why": "The bloated payload still lands in the orders agent, and this adds orchestration." },
-        { "text": "Cache `lookup_order` results per order ID, so repeated calls in the same conversation don't add duplicate payloads.", "why": "This helps only with repeated calls of the same ID, and each payload is still 46 fields." }
+        { "text": "Separate order and customer lookups into agents with their own context windows and full tool responses.", "why": "The bloated payload still lands in the orders agent, and this adds orchestration.", "trap": "Unnecessary complexity" },
+        { "text": "Cache each order result by ID and replace subsequent copies of that order with references to the original.", "why": "This helps only with repeated calls of the same ID, and each payload is still 46 fields.", "trap": "Incomplete coverage" }
       ],
       "explanation": "Trim tool results to the fields the agent needs before they enter history. A hook does this when the upstream API can't change.",
       "ref": "Exam Guide task 5.1"
@@ -112,10 +112,10 @@
       "id": "S1-10", "scenario": "S1", "domain": "D1", "task": "1.4",
       "stem": "When the agent escalates, Tier-2 staff spend about 6 minutes per ticket re-reading the transcript. A survey shows that they most often need the verification status, the order IDs involved, what the agent already tried, and the amount in dispute. Currently `escalate_to_human` receives a free-text note the agent writes. What should it receive instead?",
       "options": [
-        { "text": "The complete raw transcript plus all tool results, attached in full, so the human has every detail the agent saw.", "why": "Complete, but this is exactly the re-reading burden staff are complaining about." },
-        { "text": "A note written by the agent, with a prompt telling it to always mention verification, order IDs, actions and amount.", "why": "Better, but in unstructured prose these fields are still easily omitted or buried." },
-        { "text": "The customer's last three messages plus the order ID, so the human immediately sees what the customer currently wants.", "why": "This lacks the verification status, the actions already taken and the root cause." },
-        { "text": "A structured summary: customer ID and verification, order IDs, root cause, actions taken, amount at stake and a recommended next step.", "correct": true, "why": "A structured handoff contains exactly what staff need, with nothing left to chance." }
+        { "text": "A complete transcript with indexed tool results, searchable by customer ID, order number and date of contact.", "why": "Complete, but this is exactly the re-reading burden staff are complaining about.", "trap": "Context overload" },
+        { "text": "A note written by the agent, with a prompt telling it to always mention verification, order IDs, actions and amount.", "why": "Better, but in unstructured prose these fields are still easily omitted or buried.", "trap": "Prompt alone" },
+        { "text": "The three most recent customer messages and associated order IDs, sorted with the latest request first.", "why": "This lacks the verification status, the actions already taken and the root cause.", "trap": "Incomplete coverage" },
+        { "text": "A structured handoff covering verification, order IDs, diagnosis, actions, disputed amount and the proposed next step.", "correct": true, "why": "A structured handoff contains exactly what staff need, with nothing left to chance." }
       ],
       "explanation": "Human handoffs should be structured summaries containing the identifiers, root cause, actions taken and a recommendation.",
       "ref": "Exam Guide task 1.4"
@@ -124,10 +124,10 @@
       "id": "S1-11", "scenario": "S1", "domain": "D5", "task": "5.2",
       "stem": "A customer says their name is \"Jordan Lee\" and asks to change the delivery address on an open order. `get_customer` returns three accounts named Jordan Lee, in Denver, Leeds and Toronto. Only the Denver account has an open order. Privacy policy forbids revealing any account details to an unverified person. What should the agent do?",
       "options": [
-        { "text": "Proceed with the Denver account, since it is the only one with an open order and so almost certainly the customer's.", "why": "This is a reasonable guess, but still a guess. Acting on it could change a stranger's delivery address." },
-        { "text": "Ask for an additional identifier, such as the email on file or the order number, before taking any account action.", "correct": true, "why": "Disambiguate with identifiers. No guessing, and nothing is disclosed." },
-        { "text": "Tell the customer an account in Denver has an open order and ask them to confirm it is theirs before proceeding.", "why": "This reveals account details to an unverified person." },
-        { "text": "Escalate to a human, because identity ambiguity is a security matter the agent should not resolve on its own.", "why": "Premature. Asking for one identifier resolves it quickly and preserves first-contact resolution." }
+        { "text": "Use the open order to identify the Denver account, then confirm the new delivery address and update that order.", "why": "This is a reasonable guess, but still a guess. Acting on it could change a stranger's delivery address.", "trap": "Unverified assumption" },
+        { "text": "Request the order number from the customer to disambiguate the accounts before proceeding with identity verification.", "correct": true, "why": "Disambiguate with identifiers. No guessing, and nothing is disclosed." },
+        { "text": "Tell the customer an account in Denver has an open order and ask them to confirm it is theirs before proceeding.", "why": "This reveals account details to an unverified person.", "trap": "Unverified assumption" },
+        { "text": "Send the case to a specialist for manual identity resolution before asking for any further customer details.", "why": "Premature. Asking for one identifier resolves it quickly and preserves first-contact resolution.", "trap": "Unnecessary escalation" }
       ],
       "explanation": "With multiple matches, ask for identifiers. The \"only one has an open order\" clue makes guessing tempting, but it is still a guess.",
       "ref": "Exam Guide task 5.2"
@@ -136,63 +136,63 @@
       "id": "S1-12", "scenario": "S1", "domain": "D2", "task": "2.3",
       "stem": "To \"future-proof\" the agent, a team proposes adding 14 more tools (inventory, marketing preferences, HR lookups, carrier APIs and others), for 18 in total. In a pilot with all 18, tool-selection accuracy fell from 96% to 81%, and the agent occasionally queried HR data during refund chats. What should the architecture be?",
       "options": [
-        { "text": "Keep all 18 tools, but give them name prefixes (`crm_`, `hr_`, `ship_`) and longer descriptions so the model can narrow its choice.", "why": "This might recover some accuracy, but the agent still holds HR tools it should never use in support chats." },
-        { "text": "Keep the 4–6 tools the support role needs, and put other capabilities behind separate scoped agents.", "correct": true, "why": "This restores selection accuracy and removes the excess privilege the pilot exposed." },
-        { "text": "Keep all 18 but enable prompt caching for the tool definitions, so the larger toolset doesn't increase latency or cost.", "why": "Caching addresses cost, not the accuracy drop or the HR access." },
-        { "text": "Keep all 18 and load tool descriptions lazily, only after the agent states which category of tool it needs.", "why": "This is a creative patch, but it relies on the model's self-routing and leaves HR tools within reach." }
+        { "text": "Keep all 18 tools, but give them name prefixes (`crm_`, `hr_`, `ship_`) and longer descriptions so the model can narrow its choice.", "why": "This might recover some accuracy, but the agent still holds HR tools it should never use in support chats.", "trap": "Too much access" },
+        { "text": "Restrict support to its core tools so queries about other capabilities go to agents with separate access.", "correct": true, "why": "This restores selection accuracy and removes the excess privilege the pilot exposed." },
+        { "text": "Keep all 18 but enable prompt caching for the tool definitions, so the larger toolset doesn't increase latency or cost.", "why": "Caching addresses cost, not the accuracy drop or the HR access.", "trap": "Unnecessary complexity" },
+        { "text": "Keep all 18 and load tool descriptions lazily, only after the agent states which category of tool it needs.", "why": "This is a creative patch, but it relies on the model's self-routing and leaves HR tools within reach.", "trap": "Too much access" }
       ],
       "explanation": "The pilot data shows two harms: accuracy and privilege. Only role-scoped toolsets fix both.",
       "ref": "Exam Guide task 2.3"
     },
     {
-      "id": "S1-13", "scenario": "S1", "domain": "D1", "task": "1.5",
+      "id": "S1-13", "scenario": "S1", "domain": "D1", "task": "1.5", "family": "normalise",
       "stem": "Depending on the region, the order system returns delivery dates as Unix epoch (US), `DD/MM/YYYY` (EU) or ISO 8601 (APAC). The agent tells about 3% of EU customers the wrong delivery date, typically swapping day and month. The order system won't change its formats. Where should the fix go?",
       "options": [
-        { "text": "A PostToolUse hook, or a wrapper around the tool, that converts every date to ISO 8601 before the model sees it.", "correct": true, "why": "Deterministic normalisation at the tool boundary removes the ambiguity." },
-        { "text": "A system-prompt section describing the three regional formats and telling the model to convert dates before answering.", "why": "This might lower the error rate, but it remains probabilistic, and day/month swaps are exactly the error it can't prevent." },
-        { "text": "A check in which a second model reviews each reply for date errors before it is sent to the customer.", "why": "This is costly and late, and it is probabilistic as well." },
-        { "text": "Few-shot examples that show the model converting EU dates correctly when answering delivery questions.", "why": "Helpful, but it gives no guarantee, and only EU examples leave the other formats uncovered." }
+        { "text": "In a PostToolUse hook that uses the region to convert dates to ISO 8601 before Claude receives them.", "correct": true, "why": "Deterministic normalisation at the tool boundary removes the ambiguity." },
+        { "text": "A system-prompt section describing the three regional formats and telling the model to convert dates before answering.", "why": "This might lower the error rate, but it remains probabilistic, and day/month swaps are exactly the error it can't prevent.", "trap": "Prompt alone" },
+        { "text": "A check in which a second model reviews each reply for date errors before it is sent to the customer.", "why": "This is costly and late, and it is probabilistic as well.", "trap": "Unnecessary complexity" },
+        { "text": "Few-shot examples that show the model converting EU dates correctly when answering delivery questions.", "why": "Helpful, but it gives no guarantee, and only EU examples leave the other formats uncovered.", "trap": "Prompt alone" }
       ],
       "explanation": "Use hooks for deterministic data normalisation when upstream formats can't change.",
       "ref": "Exam Guide task 1.5"
     },
     {
-      "id": "S1-14", "scenario": "S1", "domain": "D1", "task": "1.4",
+      "id": "S1-14", "scenario": "S1", "domain": "D1", "task": "1.4", "family": "bundle",
       "stem": "A customer writes in one message: \"My jacket arrived torn (order ORD-48213377), I was charged shipping twice on that order, and I need to change my account email.\" The agent replied only about the torn jacket. The other two issues surfaced later as repeat contacts, and the case counted against first-contact resolution. Analytics shows that 22% of chats raise more than one issue. How should such messages be handled?",
       "options": [
-        { "text": "Resolve the most severe concern first, then ask the customer to open a new chat for each remaining concern.", "why": "This guarantees repeat contacts, which is the failure described." },
-        { "text": "Escalate messages with more than one concern, since they are too complex for reliable automated handling.", "why": "Each concern here is routine, so blanket escalation hurts first-contact resolution." },
-        { "text": "Issue one goodwill refund covering the jacket and the double shipping charge, then handle the email change.", "why": "This conflates separate issues and skips checking each one on its own merits." },
-        { "text": "Split the message into three concerns, resolve or escalate each with the right tools, and confirm each outcome.", "correct": true, "why": "Decomposing a multi-concern request means no issue gets dropped." }
+        { "text": "Resolve the most severe concern first, then ask the customer to open a new chat for each remaining concern.", "why": "This guarantees repeat contacts, which is the failure described.", "trap": "Ignored constraint" },
+        { "text": "Route multiple concerns as a single escalation to Tier 2 for coordinated resolution in one conversation.", "why": "Each concern here is routine, so blanket escalation hurts first-contact resolution.", "trap": "Unnecessary escalation" },
+        { "text": "Issue one goodwill refund covering the jacket and the double shipping charge, then handle the email change.", "why": "This conflates separate issues and skips checking each one on its own merits.", "trap": "Unverified assumption" },
+        { "text": "Create a checklist so each concern is resolved or escalated separately and the customer receives all three outcomes.", "correct": true, "why": "Decomposing a multi-concern request means no issue gets dropped." }
       ],
       "explanation": "Decompose multi-concern requests and track each one to resolution.",
       "ref": "Exam Guide task 1.4"
     },
     {
       "id": "S1-15", "scenario": "S1", "domain": "D2", "task": "2.2",
-      "stem": "During a 20-minute database outage last Tuesday, `lookup_order` returned `[]` for every call. The agent told 340 customers that their orders \"do not exist\", and several of them cancelled their accounts. In normal operation, `[]` legitimately means that the order ID wasn't found, usually because of a typo. Which TWO changes are most appropriate? (Select TWO.)",
+      "stem": "During a 20-minute database outage last Tuesday, `lookup_order` returned `[]` for every call. The agent told 340 customers that their orders \"do not exist\", and several of them cancelled their accounts. In normal operation, `[]` legitimately means that the order ID wasn't found, usually because of a typo. Which TWO changes are most appropriate?",
       "select": 2,
       "options": [
         { "text": "When the database is unreachable, return `isError: true` with a transient, retryable category, so the agent can tell an outage from no data.", "correct": true, "why": "An access failure must not look like a valid empty result." },
         { "text": "For an unknown ID, return a normal result with `found: false`, so the agent confidently asks the customer to check the ID.", "correct": true, "why": "A not-found result is a legitimate answer and should be clearly signalled as one." },
-        { "text": "Have the agent escalate every empty `lookup_order` result to a human, so outages can never mislead a customer again.", "why": "This prevents a repeat, but it floods Tier-2 with everyday typos." },
-        { "text": "Keep returning `[]`, and page the operations team on database errors so outages are fixed within minutes.", "why": "Faster outage fixes help, but the agent still misleads customers while the outage lasts." },
-        { "text": "Have the agent retry every empty result up to five times before telling the customer the order was not found.", "why": "This delays answers on genuine typos, and long outages still produce the wrong message." }
+        { "text": "Have the agent escalate every empty `lookup_order` result to a human, so outages can never mislead a customer again.", "why": "This prevents a repeat, but it floods Tier-2 with everyday typos.", "trap": "Unnecessary escalation" },
+        { "text": "Keep returning `[]`, and page the operations team on database errors so outages are fixed within minutes.", "why": "Faster outage fixes help, but the agent still misleads customers while the outage lasts.", "trap": "Misleading success" },
+        { "text": "Have the agent retry every empty result up to five times before telling the customer the order was not found.", "why": "This delays answers on genuine typos, and long outages still produce the wrong message.", "trap": "Blind retry" }
       ],
       "explanation": "Make access failures (errors, often retryable) distinguishable from valid empty results (success with no data).",
       "ref": "Exam Guide tasks 2.2 / 5.3"
     },
     {
-      "id": "S1-16", "scenario": "S1", "domain": "D4", "task": "4.3",
-      "stem": "Analytics needs every conversation to end with a record of `intent`, `resolution`, `refund_amount` and `escalated`. The agent currently writes this record as JSON in its final text message. About 3% of records fail to parse, usually because of a trailing comma or an unescaped quote from a product name. The dashboard silently drops them, which skews the weekly resolution metrics. What is the most reliable approach?",
+      "id": "S1-16", "scenario": "S1", "domain": "D4", "task": "4.3", "family": "strict",
+      "stem": "A conversation can require several order lookups before it closes. The final API request must invoke `record_outcome` with a schema-valid record. Earlier requests may answer directly, and all four tools must remain available throughout. The deployment supports forced and strict tool use. Which configuration meets these requirements?",
       "options": [
-        { "text": "Strengthen the instruction to output only valid JSON with escaped quotes, and add an example record with tricky product names.", "why": "Targeted and cheap, but it only lowers the rate. The metrics stay skewed." },
-        { "text": "Parse records with a lenient JSON repair library, and queue any record it can't repair for manual review.", "why": "This recovers most records, but repairs can corrupt values, and it treats the symptom." },
-        { "text": "Define a `record_outcome` tool whose input schema is the record, and force it on the final step with `tool_choice`.", "correct": true, "why": "Tool use with a JSON schema reliably produces schema-conformant output." },
-        { "text": "Have the agent wrap the record in a fenced code block and validate it, regenerating whenever parsing fails.", "why": "Retry loops help, but they add latency and cost and don't prevent malformed output." }
+        { "text": "Keep `auto` throughout, enable strict validation on `record_outcome`, and require the record in the final prompt.", "why": "The arguments would conform if the tool were called. The final response could still be plain text.", "trap": "Tool contract" },
+        { "text": "Use `auto` during the conversation, switch to `any` on the final request, and enable strict validation on all tools.", "why": "The last request can still select a different tool from the four available.", "trap": "Tool contract" },
+        { "text": "Force `record_outcome` throughout the conversation with strict validation and permit an interim status while the case remains open.", "why": "This also forces a record on turns that should be able to answer directly.", "trap": "Tool contract" },
+        { "text": "Use `auto` during the conversation, force `record_outcome` on the final request, and enable strict validation on that tool.", "correct": true, "why": "The last request targets the required tool, whose strict schema constrains the arguments. Earlier turns remain flexible." }
       ],
-      "explanation": "`tool_use` with an input schema, optionally forced, is the most reliable way to get structured output. Repair and retry are fallbacks, not the design.",
-      "ref": "Exam Guide task 4.3"
+      "explanation": "Tool choice controls which call is required. Strict tool use constrains its input. Handle an interrupted response before treating the record as complete.",
+      "ref": "Exam Guide task 4.3 · https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
     }
   ]
 }

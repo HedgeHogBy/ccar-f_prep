@@ -37,7 +37,7 @@
 
 ## Other exam engines to try, and in what order
 
-Any single question bank teaches its author's blind spots. Rotating through banks from different authors is the cheapest way to avoid that, and to avoid simply memorising items. This repo's bank has 149 questions, and a second mock already repeats about a quarter of the first, so only your first full mock is a clean reading. Plan the sequence below.
+Any single question bank teaches its author's blind spots. Rotating through banks from different authors is the cheapest way to avoid that, and to avoid simply memorising items. This repo’s bank has 160 questions. Reserve an unseen mock before drilling. A second consecutive regular mock repeats about 11 of the first 60 on average. Plan the sequence below.
 
 | # | Engine | Why try it | When | Cost |
 |---|---|---|---|---|

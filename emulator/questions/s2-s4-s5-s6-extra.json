@@ -1,13 +1,13 @@
 {
   "questions": [
     {
-      "id": "S2-17", "scenario": "S2", "domain": "D1", "task": "1.7",
+      "id": "S2-17", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "refresh",
       "stem": "An engineer resumes yesterday's session with `--resume auth-refactor`. Since then they've hand-edited two files. In `session.ts` they changed the token TTL logic. In `tokens.ts` they renamed `issueToken` to `mintToken` and `revokeToken` to `burnToken`. Yesterday the session read both files many times and planned changes around the old names. Its last message proposed edits to six call sites of `issueToken`. What is the most effective first message in the resumed session?",
       "options": [
-        { "text": "\"Continue where we left off\": the resumed session restores its earlier file view, which is enough to proceed.", "why": "Claude would plan around function names that no longer exist." },
-        { "text": "Name both changed files and what changed (TTL logic, two renames), and ask Claude to re-read them before continuing.", "correct": true, "why": "A targeted pointer replaces stale context with current facts." },
-        { "text": "Paste the full `git diff` for the branch since the session began, so Claude has a complete record of every change.", "why": "This is excessive bloat. A targeted pointer works better." },
-        { "text": "Run `/compact` first, so the stale tool results are summarised away before new work begins.", "why": "Compaction summarises the stale content. It doesn't refresh it." }
+        { "text": "\"Continue where we left off\": the resumed session restores its earlier file view, which is enough to proceed.", "why": "Claude would plan around function names that no longer exist.", "trap": "Stale context" },
+        { "text": "Identify the TTL change and both renames so Claude can re-read the two affected files before editing.", "correct": true, "why": "A targeted refresh preserves prior analysis and gives Claude the current names and TTL logic before editing." },
+        { "text": "Paste the full `git diff` for the branch since the session began, so Claude has a complete record of every change.", "why": "This is excessive bloat. A targeted pointer works better.", "trap": "Context overload" },
+        { "text": "Run `/compact` first, so the stale tool results are summarised away before new work begins.", "why": "Compaction summarises the stale content. It doesn't refresh it.", "trap": "Stale context" }
       ],
       "explanation": "When resuming after external changes, tell the session what changed so it re-reads those files.",
       "ref": "Exam Guide task 1.7"
@@ -16,10 +16,10 @@
       "id": "S2-18", "scenario": "S2", "domain": "D1", "task": "1.6",
       "stem": "A product director asks an engineer to \"make the web app faster\" before a sales demo in two weeks. There is no profiling data and no target metric. The app has about 400 React components, three API services and a 2.1 MB initial JS bundle, and nobody knows where the time goes. The engineer asks Claude Code to help. What is the best way to approach this open-ended task?",
       "options": [
-        { "text": "Apply a standard checklist across the whole app in one pass: memoise components, lazy-load routes, compress images.", "why": "Effort is spread blindly instead of going to the actual bottlenecks." },
-        { "text": "Map the system first (profile hot paths, bundle composition, slow endpoints), prioritise the biggest wins, then iterate.", "correct": true, "why": "Open-ended tasks need adaptive decomposition: map, prioritise, adapt." },
-        { "text": "Rewrite the slowest-looking pages to server-side rendering, judging from a quick read of their component trees.", "why": "This is a disproportionate change based on guesses." },
-        { "text": "Refuse to start until the director provides a written specification with target metrics per page.", "why": "Claude can investigate first, and can use the interview pattern to set targets." }
+        { "text": "Apply a standard checklist across the whole app in one pass: memoise components, lazy-load routes, compress images.", "why": "Effort is spread blindly instead of going to the actual bottlenecks.", "trap": "Unverified assumption" },
+        { "text": "Profile the major paths first and use measured bottlenecks to decide what to investigate and optimise next.", "correct": true, "why": "Open-ended tasks need adaptive decomposition: map, prioritise, adapt." },
+        { "text": "Rewrite the slowest-looking pages to server-side rendering, judging from a quick read of their component trees.", "why": "This is a disproportionate change based on guesses.", "trap": "Unverified assumption" },
+        { "text": "Refuse to start until the director provides a written specification with target metrics per page.", "why": "Claude can investigate first, and can use the interview pattern to set targets.", "trap": "Ignored constraint" }
       ],
       "explanation": "Decompose open-ended work adaptively: understand the system, prioritise, then iterate.",
       "ref": "Exam Guide task 1.6"
@@ -29,23 +29,23 @@
       "stem": "The API guild maintains `docs/api-style.md`, a 150-line style guide that they update monthly. The platform team wants Claude Code to follow it in every session. Last quarter someone copied an older version into CLAUDE.md, and for weeks Claude enforced outdated rules before anyone noticed. What is the cleanest approach?",
       "options": [
         { "text": "Reference the guide from CLAUDE.md with an import line, such as `@docs/api-style.md`.", "correct": true, "why": "An `@import` keeps one source of truth, so there's no copy to go stale." },
-        { "text": "Copy the guide into CLAUDE.md again, and add a CI check that fails whenever the two copies differ.", "why": "The CI check catches drift, but this keeps two copies plus extra machinery." },
-        { "text": "Move the guide into `.claude/settings.json` under a `styleGuide` key that Claude Code reads.", "why": "Settings don't hold memory content, and no such key exists." },
-        { "text": "Ask engineers to attach the guide manually at the start of any session that touches API code.", "why": "This is manual and error-prone, and sessions will miss it." }
+        { "text": "Copy the guide into CLAUDE.md again, and add a CI check that fails whenever the two copies differ.", "why": "The CI check catches drift, but this keeps two copies plus extra machinery.", "trap": "Manual overhead" },
+        { "text": "Move the guide into `.claude/settings.json` under a `styleGuide` key that Claude Code reads.", "why": "Settings don't hold memory content, and no such key exists.", "trap": "Unsupported configuration" },
+        { "text": "Ask engineers to attach the guide manually at the start of any session that touches API code.", "why": "This is manual and error-prone, and sessions will miss it.", "trap": "Manual overhead" }
       ],
       "explanation": "CLAUDE.md supports `@path` imports, which give modular memory without duplicated copies.",
       "ref": "Exam Guide task 3.1"
     },
     {
       "id": "S2-20", "scenario": "S2", "domain": "D3", "task": "3.3",
-      "stem": "Terraform conventions (naming, required tags, module layout) should apply only when Claude edits files under `infra/terraform/`. That tree has nested modules up to four levels deep, and about 20 engineers touch it. The same conventions must not appear in sessions about application code. Which TWO options correctly scope them? (Select TWO.)",
+      "stem": "Terraform conventions (naming, required tags, module layout) should apply only when Claude edits files under `infra/terraform/`. That tree has nested modules up to four levels deep, and about 20 engineers touch it. The same conventions must not appear in sessions about application code. Which TWO options correctly scope them?",
       "select": 2,
       "options": [
         { "text": "A `.claude/rules/terraform.md` file whose `paths:` frontmatter is `[\"infra/terraform/**/*\"]`.", "correct": true, "why": "A path-scoped rule loads only for files under that tree." },
         { "text": "A CLAUDE.md file placed in the `infra/terraform/` directory.", "correct": true, "why": "Directory-level memory applies only when working within that tree." },
-        { "text": "A root CLAUDE.md section titled \"Terraform: apply only when editing infra files\".", "why": "It is always loaded, so it appears in application sessions." },
-        { "text": "A personal skill in `~/.claude/skills/terraform/` that the 20 engineers invoke before changes.", "why": "It isn't shared, and it isn't automatic." },
-        { "text": "A Terraform docs MCP server in `.mcp.json`, so Claude can look up conventions when it needs them.", "why": "Useful for documentation lookups, but it isn't how team conventions get scoped." }
+        { "text": "A root CLAUDE.md section titled \"Terraform: apply only when editing infra files\".", "why": "It is always loaded, so it appears in application sessions.", "trap": "Wrong scope" },
+        { "text": "A personal skill in `~/.claude/skills/terraform/` that the 20 engineers invoke before changes.", "why": "It isn't shared, and it isn't automatic.", "trap": "Manual overhead" },
+        { "text": "A Terraform docs MCP server in `.mcp.json`, so Claude can look up conventions when it needs them.", "why": "Useful for documentation lookups, but it isn't how team conventions get scoped.", "trap": "Manual overhead" }
       ],
       "explanation": "Path-glob rules and directory CLAUDE.md both scope directory-bounded conventions.",
       "ref": "Exam Guide tasks 3.1 / 3.3"
@@ -54,10 +54,10 @@
       "id": "S2-21", "scenario": "S2", "domain": "D3", "task": "3.2",
       "stem": "The shared `/new-endpoint` command needs a resource name and an optional `--auth` flag. Usage logs show that 30% of invocations have no arguments or malformed ones, which produce scaffolds named `undefined` that engineers then delete. The command body doesn't currently reference its arguments explicitly. What helps most?",
       "options": [
-        { "text": "Document the expected arguments in the README, and link the README from the root CLAUDE.md.", "why": "Engineers won't see the README at the moment they invoke the command." },
-        { "text": "Create a separate command for each resource type, such as `/new-users-endpoint` and `/new-orders-endpoint`.", "why": "This creates an explosion of near-duplicate commands." },
+        { "text": "Document the expected arguments in the README, and link the README from the root CLAUDE.md.", "why": "Engineers won't see the README at the moment they invoke the command.", "trap": "Manual overhead" },
+        { "text": "Create a separate command for each resource type, such as `/new-users-endpoint` and `/new-orders-endpoint`.", "why": "This creates an explosion of near-duplicate commands.", "trap": "Unnecessary complexity" },
         { "text": "Reference `$ARGUMENTS` in the body, and declare an `argument-hint` such as `<resource-name> [--auth]`.", "correct": true, "why": "The command uses its input explicitly, and the hint shows the format at invocation." },
-        { "text": "Have the command infer the resource name from the current branch name, so no argument is needed.", "why": "This is fragile, because branch names don't reliably map to resources." }
+        { "text": "Have the command infer the resource name from the current branch name, so no argument is needed.", "why": "This is fragile, because branch names don't reliably map to resources.", "trap": "Unverified assumption" }
       ],
       "explanation": "Commands and skills accept arguments, and `argument-hint` tells users what to pass.",
       "ref": "Exam Guide task 3.2"
@@ -66,10 +66,10 @@
       "id": "S2-22", "scenario": "S2", "domain": "D5", "task": "5.4",
       "stem": "Before a security change, Claude Code must trace how `userId` flows from the HTTP layer through about 25 wrapper and middleware modules to the database layer. The modules total about 18,000 lines. The trace matters because a security reviewer will check it line by line next week. What is the most context-efficient way to explore?",
       "options": [
-        { "text": "Read all 25 modules in full up front, so Claude has the complete picture before tracing anything.", "why": "This floods the context with 18,000 mostly irrelevant lines." },
-        { "text": "Trace incrementally: Grep for entry points, follow usages wrapper by wrapper, and record the chain in a notes file.", "correct": true, "why": "Targeted exploration with persisted notes keeps context lean, and the reviewer gets an artefact to check." },
-        { "text": "Infer the flow from module and function names, and verify only the parts that look security-sensitive.", "why": "Inference is unreliable for a security-critical data flow." },
-        { "text": "Have the engineer sketch the call graph from memory, and ask Claude to check the sketch against the code.", "why": "Claude can trace the flow itself more reliably." }
+        { "text": "Read the full set of modules and trace the chain in one pass so every wrapper is visible.", "why": "This floods the context with 18,000 mostly irrelevant lines.", "trap": "Context overload" },
+        { "text": "Start with Grep to locate the entry point, then follow references incrementally while recording the verified path.", "correct": true, "why": "Targeted exploration with persisted notes keeps context lean, and the reviewer gets an artefact to check." },
+        { "text": "Infer the flow from module and function names, and verify only the parts that look security-sensitive.", "why": "Inference is unreliable for a security-critical data flow.", "trap": "Unverified assumption" },
+        { "text": "Have the engineer sketch the call graph from memory, and ask Claude to check the sketch against the code.", "why": "Claude can trace the flow itself more reliably.", "trap": "Ignored constraint" }
       ],
       "explanation": "Explore incrementally, trace usage across wrappers, and persist findings.",
       "ref": "Exam Guide tasks 2.5 / 5.4"
@@ -78,21 +78,21 @@
       "id": "S4-17", "scenario": "S4", "domain": "D1", "task": "1.2",
       "stem": "The assistant's coordinator has a \"code-search\" subagent (description: \"Searches the codebase\") and an \"issue-tracker\" subagent (description: \"Accesses Jira\"). For \"why was the payment retry limit changed from 3 to 5 last quarter?\", it queries only code-search, finds the commit, and answers \"for reliability\", missing the incident ticket that explains the real reason. The issue-tracker subagent works well when asked directly. What is the most likely cause?",
       "options": [
-        { "text": "Neither the coordinator prompt nor the descriptions say when ticket history matters (\"why/when was X changed\"), so selection missed it.", "correct": true, "why": "Dynamic subagent selection depends on clear descriptions and criteria." },
-        { "text": "The coordinator can only call one subagent per question, so it picked the one most likely to have data.", "why": "A coordinator can call several subagents." },
-        { "text": "The Jira MCP server is too slow, so the coordinator timed it out and fell back to code search.", "why": "It was never called, so its speed isn't the cause." },
-        { "text": "The commit message should have explained the reason, so code search alone should have been enough.", "why": "This ignores the routing gap the question describes." }
+        { "text": "The delegation instructions and descriptions omit the link between historical decisions and evidence from incident tickets.", "correct": true, "why": "Dynamic subagent selection depends on clear descriptions and criteria." },
+        { "text": "The coordinator can only call one subagent per question, so it picked the one most likely to have data.", "why": "A coordinator can call several subagents.", "trap": "Unsupported configuration" },
+        { "text": "The Jira MCP server is too slow, so the coordinator timed it out and fell back to code search.", "why": "It was never called, so its speed isn't the cause.", "trap": "Unverified assumption" },
+        { "text": "The commit message should have explained the reason, so code search alone should have been enough.", "why": "This ignores the routing gap the question describes.", "trap": "Unverified assumption" }
       ],
       "explanation": "Coordinators choose subagents from their descriptions and criteria. Vague descriptions cause routing gaps.",
       "ref": "Exam Guide tasks 1.2 / 2.1"
     },
     {
-      "id": "S4-18", "scenario": "S4", "domain": "D1", "task": "1.5",
+      "id": "S4-18", "scenario": "S4", "domain": "D1", "task": "1.5", "family": "normalise",
       "stem": "The issue tracker reports statuses as `\"DONE\"`, the deploy catalog uses `\"closed\"`, and a legacy system uses the integer `3`. Timestamps arrive in three formats too. Last week the assistant told an engineer that a fix \"isn't deployed yet\" when it had been, because it compared `\"closed\"` with `\"DONE\"`. None of the owning teams will change their APIs this year. Where should the fix go?",
       "options": [
-        { "text": "A system-prompt table documenting every server's status values and timestamp formats, with mappings.", "why": "This is probabilistic, and it must be maintained by hand per server." },
-        { "text": "Requests to each owning team to standardise statuses and formats in their next API version.", "why": "The question rules this out for this year." },
-        { "text": "A second model that checks each answer for status or date confusion before the engineer sees it.", "why": "This is costly, late and probabilistic." },
+        { "text": "A system-prompt table documenting every server's status values and timestamp formats, with mappings.", "why": "This is probabilistic, and it must be maintained by hand per server.", "trap": "Prompt alone" },
+        { "text": "Requests to each owning team to standardise statuses and formats in their next API version.", "why": "The question rules this out for this year.", "trap": "Ignored constraint" },
+        { "text": "A second model that checks each answer for status or date confusion before the engineer sees it.", "why": "This is costly, late and probabilistic.", "trap": "Unnecessary complexity" },
         { "text": "A PostToolUse hook that maps statuses to one canonical enum and timestamps to ISO 8601 before the model sees them.", "correct": true, "why": "Deterministic normalisation at the tool boundary works without upstream changes." }
       ],
       "explanation": "Use PostToolUse hooks to normalise data across heterogeneous tools.",
@@ -102,36 +102,36 @@
       "id": "S4-19", "scenario": "S4", "domain": "D1", "task": "1.4",
       "stem": "Policy says automated code changes must pass the test suite before the assistant opens a PR. In about 1 in 20 runs it opens a PR without running tests, usually after it judged a fix \"trivial\". Two of those PRs broke the main branch last month. The system prompt already states the rule, with an example of running tests even for trivial changes. What is the most reliable fix?",
       "options": [
-        { "text": "Strengthen the prompt further, with a dedicated section on why \"trivial\" changes still need tests, plus two more examples.", "why": "The prompt already states the rule. More prompting stays probabilistic." },
-        { "text": "Make the PR tool, or a hook on it, refuse unless the test tool recorded a passing run for the current commit.", "correct": true, "why": "A programmatic prerequisite gate guarantees the order of steps." },
-        { "text": "Require the assistant to state in the PR description that tests passed, and have reviewers verify the claim.", "why": "This is self-reported and checked only after the PR exists." },
-        { "text": "Run tests in CI after the PR opens, and auto-close PRs whose tests fail within an hour.", "why": "This is a good safety net, but the required order is still violated." }
+        { "text": "Strengthen the prompt further, with a dedicated section on why \"trivial\" changes still need tests, plus two more examples.", "why": "The prompt already states the rule. More prompting stays probabilistic.", "trap": "Prompt alone" },
+        { "text": "Require the PR tool to verify a passing test result tied to the exact commit before opening a PR.", "correct": true, "why": "A programmatic prerequisite gate guarantees the order of steps." },
+        { "text": "Require the assistant to state in the PR description that tests passed, and have reviewers verify the claim.", "why": "This is self-reported and checked only after the PR exists.", "trap": "Weak enforcement" },
+        { "text": "Run tests in CI after the PR opens, and auto-close PRs whose tests fail within an hour.", "why": "This is a good safety net, but the required order is still violated.", "trap": "Weak enforcement" }
       ],
       "explanation": "Enforce required step ordering with prerequisite gates based on state that tools record.",
       "ref": "Exam Guide task 1.4"
     },
     {
-      "id": "S4-20", "scenario": "S4", "domain": "D1", "task": "1.7",
-      "stem": "Ninety minutes into an analysis session, an engineer wants to try a risky refactor: inverting the dependency between `BillingCore` and `LedgerAdapter`. If it fails, they want to continue the original analysis down a different path. They don't want the abandoned refactor's reasoning to influence later suggestions. What should they do?",
+      "id": "S4-20", "scenario": "S4", "domain": "D1", "task": "1.7", "family": "fork",
+      "stem": "Ninety minutes into an analysis session, an engineer wants to try a risky refactor: inverting the dependency between `BillingCore` and `LedgerAdapter`. If it fails, they want to continue the original analysis down a different path. They don't want the abandoned refactor's edits or reasoning to influence later suggestions. What should they do?",
       "options": [
-        { "text": "Continue in the same session, and revert with git if the refactor fails, since the conversation can be ignored.", "why": "The abandoned path's reasoning stays in the context and will influence later suggestions." },
-        { "text": "Export the transcript to a file, and start a new session that reads it before trying the refactor.", "why": "This is manual and lossy, and forking does the same thing directly." },
-        { "text": "Switch to plan mode for the risky attempt, so none of its changes affect the session's state.", "why": "Plan mode doesn't create an independent branch." },
-        { "text": "Fork the session and try the refactor in the fork, leaving the original untouched.", "correct": true, "why": "The original stays clean, and both branches share the 90 minutes of analysis." }
+        { "text": "Continue in the same session and revert the changes with Git if the experiment fails.", "why": "The abandoned path's reasoning stays in the context and will influence later suggestions.", "trap": "Stale context" },
+        { "text": "Export the transcript to a file, and start a new session that reads it before trying the refactor.", "why": "This is manual and lossy, and forking does the same thing directly.", "trap": "Manual overhead" },
+        { "text": "Switch to plan mode for the risky attempt and return to direct execution to resume the analysis.", "why": "Plan mode doesn't create an independent branch.", "trap": "Unsupported configuration" },
+        { "text": "Use a session fork for the experiment and a separate working tree to contain its edits.", "correct": true, "why": "The original stays clean, and both branches share the 90 minutes of analysis." }
       ],
-      "explanation": "Session forking explores alternatives from the same starting point.",
+      "explanation": "Forking isolates conversation history. A separate working tree also keeps changes to the files out of the original session.",
       "ref": "Exam Guide task 1.7"
     },
     {
       "id": "S4-21", "scenario": "S4", "domain": "D2", "task": "2.1",
-      "stem": "The deployment-catalog MCP server exposes one tool, `query`, described as \"Query the catalog.\" It takes a filter string in a custom syntax (`service:checkout env:prod since:7d`). In 200 questions about deployments, the assistant used it only 31 times, and 12 of those calls had malformed filters. Which TWO changes help most? (Select TWO.)",
+      "stem": "The deployment-catalog MCP server exposes one tool, `query`, described as \"Query the catalog.\" It takes a filter string in a custom syntax (`service:checkout env:prod since:7d`). In 200 questions about deployments, the assistant used it only 31 times, and 12 of those calls had malformed filters. Which TWO changes help most?",
       "select": 2,
       "options": [
         { "text": "Rename it to something specific, such as `find_service_deployments`.", "correct": true, "why": "A specific name clarifies the tool's purpose and improves selection." },
         { "text": "Expand the description with the filter syntax, example queries, edge cases, and when to use it rather than the wiki.", "correct": true, "why": "The description drives both selection and correct inputs." },
-        { "text": "Force the tool with `tool_choice` whenever a question mentions deployments, services or releases.", "why": "Keyword-based forcing is brittle and breaks other tasks." },
-        { "text": "Wrap the catalog in a Bash script and remove the MCP tool, so the assistant calls it like any shell command.", "why": "This makes the tool less structured and harder to select correctly." },
-        { "text": "Remove the parameter schema, so the tool accepts free-form input and the server interprets it.", "why": "This makes the inputs worse, not better." }
+        { "text": "Force the tool with `tool_choice` whenever a question mentions deployments, services or releases.", "why": "Keyword-based forcing is brittle and breaks other tasks.", "trap": "Wrong scope" },
+        { "text": "Wrap the catalog in a Bash script and remove the MCP tool, so the assistant calls it like any shell command.", "why": "This makes the tool less structured and harder to select correctly.", "trap": "Unnecessary complexity" },
+        { "text": "Remove the parameter schema, so the tool accepts free-form input and the server interprets it.", "why": "This makes the inputs worse, not better.", "trap": "Tool contract" }
       ],
       "explanation": "Generic names and thin descriptions cause both selection errors and input errors.",
       "ref": "Exam Guide task 2.1"
@@ -140,10 +140,10 @@
       "id": "S4-22", "scenario": "S4", "domain": "D2", "task": "2.3",
       "stem": "Halyard wants a \"read-only Q&A\" mode for new hires in their first month. It should answer questions about code, tickets and deployments, but never modify files, tickets or deployments, even if asked. A pilot with a \"read-only\" system prompt had one new hire convince it to close a Jira ticket. How should the mode's tools be configured?",
       "options": [
-        { "text": "Keep the full toolset, and strengthen the system prompt with explicit refusals for every write action.", "why": "The pilot already showed a prompt-only restriction being talked around." },
-        { "text": "Allow only read-oriented tools (Read, Grep, Glob, read-only MCP tools), and exclude Write, Edit, mutating MCP tools and Bash.", "correct": true, "why": "Tool scoping enforces least privilege deterministically." },
-        { "text": "Keep every tool, but log all write operations and alert the platform team whenever one happens in this mode.", "why": "This detects the problem after the change has been made." },
-        { "text": "Use a smaller model for this mode, since it is less likely to act on its own initiative.", "why": "Model size isn't a control." }
+        { "text": "Keep the full toolset, and strengthen the system prompt with explicit refusals for every write action.", "why": "The pilot already showed a prompt-only restriction being talked around.", "trap": "Prompt alone" },
+        { "text": "Restrict the tool inventory to Read, Grep, Glob and MCP operations with read-only access.", "correct": true, "why": "Tool scoping enforces least privilege deterministically." },
+        { "text": "Keep every tool, but log all write operations and alert the platform team whenever one happens in this mode.", "why": "This detects the problem after the change has been made.", "trap": "Weak enforcement" },
+        { "text": "Keep the existing tool permissions and select a smaller model less inclined to take autonomous actions.", "why": "Model size isn't a control.", "trap": "Unverified assumption" }
       ],
       "explanation": "Restrict tools to what the role needs, which enforces boundaries structurally.",
       "ref": "Exam Guide task 2.3"
@@ -153,9 +153,9 @@
       "stem": "Brightwater now reviews each file in its own pass, then runs a cross-file pass that receives only the per-file findings. A PR changed `invoice.ts` to emit `amount` in dollars instead of cents, while `ledger.py` still divides it by 100. Both per-file passes reported no issues, so the cross-file pass had nothing to work with. What should the cross-file pass receive?",
       "options": [
         { "text": "The interface changes each per-file pass extracts, such as changed field units or signatures, plus where those fields are consumed.", "correct": true, "why": "The integration step needs a summary of contract changes and their consumers, not just local bug reports." },
-        { "text": "The full diff of every file in one request, so the integration reviewer sees all of the changes together.", "why": "This reintroduces the large-context dilution that per-file passes were adopted to fix." },
-        { "text": "The same per-file findings, but sent to a more capable model that is better at inferring cross-file problems.", "why": "No finding mentioned the unit change, so there is nothing for any model to infer from." },
-        { "text": "Re-run each per-file pass with an instruction to flag any change that might possibly affect other files.", "why": "A per-file pass can't see the consumers, so it either misses the break or floods reviewers with speculation." }
+        { "text": "The complete pull request and surrounding files in a single request to give the reviewer full context.", "why": "This reintroduces the large-context dilution that per-file passes were adopted to fix.", "trap": "Context overload" },
+        { "text": "The same per-file findings, but sent to a more capable model that is better at inferring cross-file problems.", "why": "No finding mentioned the unit change, so there is nothing for any model to infer from.", "trap": "Unverified assumption" },
+        { "text": "Re-run each per-file pass with an instruction to flag any change that might possibly affect other files.", "why": "A per-file pass can't see the consumers, so it either misses the break or floods reviewers with speculation.", "trap": "Prompt alone" }
       ],
       "explanation": "In a decomposed review, design what each stage hands to the next: per-file passes should extract interface changes so the integration pass can check them against their consumers.",
       "ref": "Exam Guide tasks 1.6 / 4.6"
@@ -164,34 +164,34 @@
       "id": "S5-18", "scenario": "S5", "domain": "D1", "task": "1.4",
       "stem": "The CI bot may auto-approve low-risk PRs (docs, test-only changes, dependency bumps). Compliance requires every PR touching `payments/` to get a human reviewer. Last month the bot auto-approved a PR that renamed a helper in `payments/refunds.py`, because it classified the change as \"low-risk refactor\". What is the most reliable enforcement?",
       "options": [
-        { "text": "Add a prominent line to the bot's prompt: \"Never approve any PR that touches payments/, however small.\"", "why": "The bot's judgement is what failed. A prompt keeps the rule in the model's hands." },
-        { "text": "Have the bot output a `touches_payments` boolean, and skip auto-approval whenever it is true.", "why": "This is still the model's self-report about the diff." },
-        { "text": "Block auto-approval in pipeline logic (CODEOWNERS or a required check) whenever the diff touches `payments/`.", "correct": true, "why": "Hard policy belongs in deterministic code, not in model judgement." },
-        { "text": "Audit all auto-approved PRs monthly, and revert any payments changes approved without a human.", "why": "This catches violations after they have merged." }
+        { "text": "Add a prominent line to the bot's prompt: \"Never approve any PR that touches payments/, however small.\"", "why": "The bot's judgement is what failed. A prompt keeps the rule in the model's hands.", "trap": "Prompt alone" },
+        { "text": "Have the bot output a `touches_payments` boolean, and skip auto-approval whenever it is true.", "why": "This is still the model's self-report about the diff.", "trap": "Weak enforcement" },
+        { "text": "Check the changed paths in the pipeline and require a human review for every change under `payments/`.", "correct": true, "why": "Hard policy belongs in deterministic code, not in model judgement." },
+        { "text": "Audit all auto-approved PRs monthly, and revert any payments changes approved without a human.", "why": "This catches violations after they have merged.", "trap": "Weak enforcement" }
       ],
       "explanation": "Enforce mandatory human-in-the-loop rules programmatically around the model.",
       "ref": "Exam Guide task 1.4"
     },
     {
       "id": "S5-19", "scenario": "S5", "domain": "D3", "task": "3.6",
-      "stem": "A new platform engineer is writing Brightwater's guidelines for running Claude Code in GitHub Actions. A colleague's draft contains four statements, and only one is correct. Which statement is correct?",
+      "stem": "A GitHub Actions reviewer requests JSON output with a schema that requires a `findings` array. The posting step reads the top-level `findings` field and treats a missing field as an empty list. A saved response contains `structured_output` with two findings, yet the check passed as clean. The team must also distinguish a failed review from a successful review with no findings. What should the posting step do?",
       "options": [
-        { "text": "CI must use a dedicated \"Claude CI\" binary, which ignores CLAUDE.md so runs are reproducible across repositories.", "why": "No such binary exists, and project memory is used in CI." },
-        { "text": "Run with `-p`. Committed CLAUDE.md and `.claude/` provide context, and `--output-format json` (plus `--json-schema`) gives structured output.", "correct": true, "why": "These are the documented building blocks for CI." },
-        { "text": "Interactive mode works in CI as long as the job timeout is long enough for the session to finish.", "why": "Interactive mode waits for input indefinitely." },
-        { "text": "In CI, Claude Code can only emit plain text, so results must be parsed from Markdown in a later step.", "why": "JSON output is supported." }
+        { "text": "Read `structured_output.findings` when present and treat a missing structured payload as an empty array after a successful process exit.", "why": "A missing structured payload can indicate a run that produced no valid review. Defaulting to an empty list still creates false clean results.", "trap": "Misleading success" },
+        { "text": "Require a completed review and a valid `structured_output.findings` array, treating an absent payload as an incomplete check.", "correct": true, "why": "The schema applies to the nested result. Only a valid empty array in a completed review indicates zero findings." },
+        { "text": "Read the top-level `result` string and extract a findings array from the text whenever the top-level field is missing.", "why": "This loses the structured contract and makes the outcome depend on a second free-text parser.", "trap": "Tool contract" },
+        { "text": "Require `findings` in the output schema and retry until the field appears at the top level of the response.", "why": "The schema already requires this field inside the structured payload. Retries preserve the same response envelope.", "trap": "Blind retry" }
       ],
-      "explanation": "CI integration rests on `-p`, project memory and structured output flags.",
-      "ref": "Exam Guide task 3.6"
+      "explanation": "Check the status and the structured payload before reporting a clean run. Keep a missing payload distinct from a valid empty array.",
+      "ref": "Exam Guide task 3.6 · https://code.claude.com/docs/en/headless"
     },
     {
       "id": "S5-20", "scenario": "S5", "domain": "D3", "task": "3.6",
       "stem": "Security wants the CI reviewer and the CI test-writer to have different powers. The reviewer must never modify files, while the test-writer may create files under `tests/` only. Today both run as one invocation with a prompt saying \"while reviewing, do not modify files\". Last week the combined run edited a source file while \"fixing\" a finding. What is the cleanest setup?",
       "options": [
-        { "text": "Keep the single invocation, but put the no-modification rule first in the prompt and repeat it near the end.", "why": "The rule is still probabilistic and has already failed once." },
-        { "text": "Give both full permissions, and add a final CI step that reverts any change outside `tests/` before committing.", "why": "This is unsafe in between and depends on cleanup." },
-        { "text": "Run only the test-writer, and treat its generated tests as an implicit correctness review of the PR.", "why": "This drops a required capability." },
-        { "text": "Use separate invocations with their own prompts and allowed tools: read-only for the reviewer, writes to `tests/` for the test-writer.", "correct": true, "why": "Separate, scoped instances enforce least privilege and keep review independent." }
+        { "text": "Keep the single invocation, but put the no-modification rule first in the prompt and repeat it near the end.", "why": "The rule is still probabilistic and has already failed once.", "trap": "Prompt alone" },
+        { "text": "Give both full permissions, and add a final CI step that reverts any change outside `tests/` before committing.", "why": "This is unsafe in between and depends on cleanup.", "trap": "Too much access" },
+        { "text": "Run only the test-writer, and treat its generated tests as an implicit correctness review of the PR.", "why": "This drops a required capability.", "trap": "Incomplete coverage" },
+        { "text": "Separate the invocations and restrict file writes to the test writer’s permitted directory with enforced permissions.", "correct": true, "why": "Separate, scoped instances enforce least privilege and keep review independent." }
       ],
       "explanation": "Give each CI role its own instance and tool permissions, which separates concerns and enforces boundaries.",
       "ref": "Exam Guide tasks 3.6 / 2.3"
@@ -200,34 +200,34 @@
       "id": "S5-21", "scenario": "S5", "domain": "D4", "task": "4.3",
       "stem": "Findings are submitted through a `report_findings` tool whose schema declares `severity` as a string. About once a day a finding arrives with `severity: \"urgent\"` or `\"high\"` instead of the dashboard's expected `critical`/`major`/`minor`. The dashboard then crashes for everyone until someone patches the record. What is the best fix at the schema level?",
       "options": [
-        { "text": "Map unknown severities to `minor` in the dashboard, and log a warning so the prompt can be improved later.", "why": "This patches downstream and silently misclassifies, so an \"urgent\" finding ends up as minor." },
-        { "text": "Declare `severity` as an enum (`critical`, `major`, `minor`) in the tool schema, and enable strict tool use.", "correct": true, "why": "Strict tool use makes outputs conform to the schema, so the enum becomes a guarantee rather than a hint." },
-        { "text": "List the allowed severities in the prompt, and ask the model to double-check its choice before submitting.", "why": "This is probabilistic, and the failures already happen once a day." },
-        { "text": "Remove `severity` from the schema, and have the dashboard compute it from keywords in each finding.", "why": "This replaces the model's judgement with brittle keyword matching." }
+        { "text": "Map unknown severities to `minor` in the dashboard, and log a warning so the prompt can be improved later.", "why": "This patches downstream and silently misclassifies, so an \"urgent\" finding ends up as minor.", "trap": "Misleading success" },
+        { "text": "Constrain `severity` to an enum of the three allowed values and enable strict tool use.", "correct": true, "why": "Strict tool use makes outputs conform to the schema, so the enum becomes a guarantee rather than a hint." },
+        { "text": "List the allowed severities in the prompt, and ask the model to double-check its choice before submitting.", "why": "This is probabilistic, and the failures already happen once a day.", "trap": "Prompt alone" },
+        { "text": "Remove `severity` from the schema, and have the dashboard compute it from keywords in each finding.", "why": "This replaces the model's judgement with brittle keyword matching.", "trap": "Unverified assumption" }
       ],
       "explanation": "Use enums for constrained categorical fields (adding `other`/`unclear` where appropriate). Without strict tool use the schema guides the model but does not guarantee conformance.",
       "ref": "Exam Guide task 4.3"
     },
     {
       "id": "S5-22", "scenario": "S5", "domain": "D4", "task": "4.6",
-      "stem": "Auto-generated fixes are reverted by humans 15% of the time. To reduce that, a developer proposes turning on extended thinking for a review step in the same session that generated the fix, rather than adding a separate review instance, arguing it costs less and needs no new infrastructure. What is the main weakness of this proposal?",
+      "stem": "Two independent reviewers inspect each pull request. On 200 labelled pull requests, reviewer A found 46 of 50 critical defects, reviewer B found 42, and both found the same 38. Human triage can handle all critical disagreements. The team wants fewer duplicate comments while ensuring every detected critical defect reaches a developer or human reviewer. Which policy meets both goals?",
       "options": [
-        { "text": "Extended thinking isn't available in non-interactive CI runs, so the proposal can't be implemented.", "why": "That isn't the core issue." },
-        { "text": "Extended thinking produces output that can't be combined with `--output-format json`.", "why": "Unrelated to whether the review is effective." },
-        { "text": "More thinking in the same context keeps the generator's assumptions; an independent instance is likelier to catch errors.", "correct": true, "why": "Independence matters more than extra deliberation for self-review." },
-        { "text": "There's no real weakness, since extended thinking gives an independent reviewer's benefit at lower cost.", "why": "Shared context means shared blind spots." }
+        { "text": "Publish only findings reported by both reviewers and use disagreements to refine the prompts during the next evaluation.", "why": "The intersection contains 38 critical defects. Twelve detected by exactly one reviewer would be dropped.", "trap": "Incomplete coverage" },
+        { "text": "Publish reviewer A’s findings and use reviewer B only to enrich the evidence on matching findings.", "why": "Reviewer B found four additional critical defects that reviewer A missed.", "trap": "Incomplete coverage" },
+        { "text": "Publish both sets separately and ask the pull request author to resolve duplicate findings during remediation.", "why": "This preserves coverage but leaves duplicate comments for the developer to sort through.", "trap": "Ignored constraint" },
+        { "text": "Merge findings about the same defect, publish confirmed matches once and route single-reviewer critical findings to human triage.", "correct": true, "why": "This preserves the 38 shared and 12 distinct critical findings while eliminating duplicate notifications." }
       ],
-      "explanation": "Independent review instances beat self-review, including self-review with extended thinking in the same session.",
+      "explanation": "Each reviewer contributes unique findings. A requirement for agreement would discard some critical issues. The available triage capacity makes a second path practical.",
       "ref": "Exam Guide task 4.6"
     },
     {
       "id": "S6-17", "scenario": "S6", "domain": "D1", "task": "1.6",
       "stem": "Corvid's per-document flow is: classify the document type, extract fields with that type's schema, validate, then post or route to review. Today one large prompt does all four steps. When a record is wrong, nobody can tell which step failed, and the model sometimes decides to post records that validation would have rejected. Which architecture fits best?",
       "options": [
-        { "text": "Keep the single prompt, but have it output an explanation for each step so failures can be traced.", "why": "Explanations help debugging, but the model still makes the posting decision." },
-        { "text": "Use a prompt chain with code between steps: classification selects the schema, then code validates and routes.", "correct": true, "why": "Each step can be traced, and deterministic code owns validation and posting." },
-        { "text": "Use a dynamic multi-agent coordinator for each document, which plans the steps that document needs.", "why": "This is overkill and unpredictable for a fixed four-step flow." },
-        { "text": "Use a single extraction step where the model picks which schema to apply based on what it sees.", "why": "Schemas chosen by the model are inconsistent for downstream systems." }
+        { "text": "Request an explanation of each step in the same prompt to trace errors in the output.", "why": "Explanations help debugging, but the model still makes the posting decision.", "trap": "Prompt alone" },
+        { "text": "Use a chain of prompts with application code to choose the schema, check results and decide on posting.", "correct": true, "why": "Each step can be traced, and deterministic code owns validation and posting." },
+        { "text": "Use a coordinator and several specialised agents so the coordinator can choose the order of operations per document.", "why": "This is overkill and unpredictable for a fixed four-step flow.", "trap": "Unnecessary complexity" },
+        { "text": "Use a single extraction step where the model picks which schema to apply based on what it sees.", "why": "Schemas chosen by the model are inconsistent for downstream systems.", "trap": "Missing validation" }
       ],
       "explanation": "Fixed pipelines use prompt chaining, with deterministic code for schema selection, validation and routing.",
       "ref": "Exam Guide tasks 1.6 / 4.4"
@@ -236,10 +236,10 @@
       "id": "S6-18", "scenario": "S6", "domain": "D1", "task": "1.4",
       "stem": "Finance requires that no invoice over €50,000 is auto-posted to the ERP, whatever the extraction confidence and whatever the supplier's history. Last month a €62,400 invoice from a long-trusted supplier was auto-posted, because its confidence score was 0.99 and the threshold logic treated that as safe. Where should this rule live?",
       "options": [
-        { "text": "In the extraction prompt, which tells the model to set `requires_approval` on any invoice over €50,000.", "why": "This makes the rule depend on the model applying it correctly." },
-        { "text": "In the confidence threshold, requiring 0.999 or higher before posting any high-value invoice.", "why": "The rule is about the amount, not confidence, and high confidence is exactly what bypassed it." },
-        { "text": "In the posting code: check the validated amount and route anything over €50,000 to human approval.", "correct": true, "why": "Financial controls must be enforced deterministically in code." },
-        { "text": "In a weekly finance report of large auto-posted invoices, reviewed and reversed where needed.", "why": "This catches the problem after posting." }
+        { "text": "In the extraction prompt, which tells the model to set `requires_approval` on any invoice over €50,000.", "why": "This makes the rule depend on the model applying it correctly.", "trap": "Prompt alone" },
+        { "text": "In the confidence threshold, requiring 0.999 or higher before posting any high-value invoice.", "why": "The rule is about the amount, not confidence, and high confidence is exactly what bypassed it.", "trap": "Uncalibrated confidence" },
+        { "text": "In the posting service, requiring human approval whenever the validated invoice amount exceeds €50,000.", "correct": true, "why": "Financial controls must be enforced deterministically in code." },
+        { "text": "In a weekly finance report of large auto-posted invoices, reviewed and reversed where needed.", "why": "This catches the problem after posting.", "trap": "Weak enforcement" }
       ],
       "explanation": "Hard business rules live in deterministic code around the model, independent of confidence.",
       "ref": "Exam Guide task 1.4"
@@ -248,47 +248,47 @@
       "id": "S6-19", "scenario": "S6", "domain": "D4", "task": "4.4",
       "stem": "On some customs-form layouts the model takes the \"declared value\" (box 22) from the adjacent \"insured value\" box. Both values are similar and plausible, so reviewers rarely notice. An auditor found 31 such errors last quarter, but only by comparing scans by hand. Which schema addition makes this kind of mistake easier to detect and debug?",
       "options": [
-        { "text": "A field recording where each key value was found (for example `declared_value_source: \"box 22\"`), so it can be checked.", "correct": true, "why": "Provenance fields make extraction errors visible and checkable." },
-        { "text": "A free-text `notes` field where the model mentions anything it found confusing about the document.", "why": "Unstructured notes can't be checked systematically." },
-        { "text": "Dropping `insured_value` from the schema, so the model no longer looks for a second value nearby.", "why": "The insured box is still on the page, so the confusion remains." },
-        { "text": "A higher sampling temperature, so repeated extractions differ and disagreement reveals uncertain values.", "why": "This is indirect and costly, and it adds noise rather than provenance." }
+        { "text": "A source box identifier for each extracted amount so a reviewer can check the field against the form.", "correct": true, "why": "Provenance fields make extraction errors visible and checkable." },
+        { "text": "A free-text `notes` field where the model mentions anything it found confusing about the document.", "why": "Unstructured notes can't be checked systematically.", "trap": "Unclear instructions" },
+        { "text": "Dropping `insured_value` from the schema, so the model no longer looks for a second value nearby.", "why": "The insured box is still on the page, so the confusion remains.", "trap": "Incomplete coverage" },
+        { "text": "A higher sampling temperature, so repeated extractions differ and disagreement reveals uncertain values.", "why": "This is indirect and costly, and it adds noise rather than provenance.", "trap": "Unverified assumption" }
       ],
       "explanation": "Fields such as the source location or `detected_pattern` support validation and debugging of extractions.",
       "ref": "Exam Guide task 4.4"
     },
     {
       "id": "S6-20", "scenario": "S6", "domain": "D4", "task": "4.3",
-      "stem": "Invoice dates arrive as `03/04/2026`, `4 Mar 2026` and `2026-03-04` from suppliers in the US, the UK and Germany. The ERP requires ISO 8601. Last month, 140 UK invoices were posted with day and month swapped, and payment terms were miscalculated. The extraction already returns each supplier's country. Which TWO measures are most appropriate? (Select TWO.)",
+      "stem": "Invoice dates arrive as `03/04/2026`, `4 Mar 2026` and `2026-03-04` from suppliers in the US, the UK and Germany. The ERP requires ISO 8601. Last month, 140 UK invoices were posted with day and month swapped, and payment terms were miscalculated. Supplier profiles record verified date conventions where known. Some UK suppliers use US formats. Which TWO measures are most appropriate?",
       "select": 2,
       "options": [
-        { "text": "State a normalisation rule in the prompt or schema (ISO 8601, with day/month order resolved by supplier country) with examples.", "correct": true, "why": "Explicit rules plus examples drive consistent conversion." },
-        { "text": "Check in code that each date parses as ISO 8601 and is plausible, and flag ambiguous ones for review.", "correct": true, "why": "Deterministic validation catches whatever errors remain." },
-        { "text": "Let the ERP's importer parse date formats, since it already supports several regional formats.", "why": "Ambiguous day/month dates get silently misparsed, as happened last month." },
-        { "text": "Store dates exactly as printed in a text field, and convert them later when finance actually needs them.", "why": "This breaks downstream integration and only defers the problem." },
-        { "text": "Assume US month/day order for all slash-separated dates, since most invoices are priced in US dollars.", "why": "Currency doesn't tell you the date format, and this is wrong for UK and German suppliers." }
+        { "text": "Specify the verified supplier date convention in the prompt with examples of the expected ISO 8601 conversion.", "correct": true, "why": "Explicit rules plus examples drive consistent conversion." },
+        { "text": "Retain the original date and check the conversion against supplier rules in code, flagging unresolved cases for review.", "correct": true, "why": "Checking against the original and the known convention catches a valid-looking swapped date. Unknown conventions can require review." },
+        { "text": "Submit the original strings to the ERP importer and rely on automatic date parsing for each regional format.", "why": "The ERP requires ISO 8601 and cannot disambiguate dates from the original strings alone.", "trap": "Tool contract" },
+        { "text": "Store dates exactly as printed in a text field, and convert them later when finance actually needs them.", "why": "This breaks downstream integration and only defers the problem.", "trap": "Ignored constraint" },
+        { "text": "Assume US month/day order for all slash-separated dates, since most invoices are priced in US dollars.", "why": "Currency doesn't tell you the date format, and this is wrong for UK and German suppliers.", "trap": "Unverified assumption" }
       ],
       "explanation": "Combine prompt or schema normalisation rules with deterministic validation.",
       "ref": "Exam Guide tasks 4.3 / 4.4"
     },
     {
-      "id": "S6-21", "scenario": "S6", "domain": "D5", "task": "5.5",
+      "id": "S6-21", "scenario": "S6", "domain": "D5", "task": "5.5", "family": "confidence",
       "stem": "Reviewers can handle about 1,500 documents a week. The pipeline currently flags 6,000 for review, because it routes any document with even one field below 0.9 raw confidence. The review backlog is now 11 days, and Finance close is slipping. How can review be made sustainable without losing safety?",
       "options": [
-        { "text": "Review a random 1,500 of the 6,000 flagged documents each week, and auto-post the remaining 4,500.", "why": "This auto-posts high-risk records at random." },
-        { "text": "Lower the confidence threshold step by step until only about 1,500 documents are flagged each week.", "why": "Tuning to fit capacity without calibration hides risk instead of measuring it." },
-        { "text": "Route only genuinely risky records (low-confidence critical fields, failed checks, conflicts) using calibrated scores, and sample the rest.", "correct": true, "why": "Targeted routing plus stratified sampling balances workload and safety." },
-        { "text": "Pause automated posting until enough reviewers are hired to clear 6,000 flagged documents a week.", "why": "This ignores the better routing that is already available." }
+        { "text": "Review a random 1,500 of the 6,000 flagged documents each week, and auto-post the remaining 4,500.", "why": "This auto-posts high-risk records at random.", "trap": "Incomplete coverage" },
+        { "text": "Lower the confidence threshold step by step until only about 1,500 documents are flagged each week.", "why": "Tuning to fit capacity without calibration hides risk instead of measuring it.", "trap": "Uncalibrated confidence" },
+        { "text": "Prioritise conflicts and low-confidence critical fields using calibrated thresholds, then sample the rest for ongoing quality checks.", "correct": true, "why": "Targeted routing plus stratified sampling balances workload and safety." },
+        { "text": "Pause automated posting until enough reviewers are hired to clear 6,000 flagged documents a week.", "why": "This ignores the better routing that is already available.", "trap": "Unnecessary escalation" }
       ],
       "explanation": "Target human review with calibrated confidence and validations, backed by stratified sampling.",
       "ref": "Exam Guide task 5.5"
     },
     {
-      "id": "S6-22", "scenario": "S6", "domain": "D2", "task": "2.3",
-      "stem": "The extraction step calls Claude with three tools: `extract_invoice`, `extract_bol` and `extract_customs`. The document type comes from the earlier classification step, which is 99.6% accurate and already validated by code. In about 1% of calls the model picks a different extractor than the classification indicates, producing records with the wrong schema. How should `tool_choice` be set?",
+      "id": "S6-22", "scenario": "S6", "domain": "D2", "task": "2.3", "family": "forced-choice",
+      "stem": "The extraction step calls Claude with three tools: `extract_invoice`, `extract_bol` and `extract_customs`. The model supports forced tool use. The document type comes from the earlier classification step, which is 99.6% accurate and already validated by code. In about 1% of calls the model picks a different extractor than the classification indicates, producing records with the wrong schema. How should `tool_choice` be set?",
       "options": [
-        { "text": "`auto`, so the model can confirm the classification and pick the extractor it believes fits best.", "why": "With `auto`, it might reply in text or override a reliable upstream decision." },
-        { "text": "`any`, so the model must use an extractor but can still correct a rare misclassification.", "why": "This is what lets the model choose the wrong extractor 1% of the time." },
-        { "text": "`none`, with the schema described in the prompt and JSON parsed from the model's text reply.", "why": "This loses schema enforcement entirely." },
+        { "text": "`auto`, so the model can confirm the classification and pick the extractor it believes fits best.", "why": "With `auto`, it might reply in text or override a reliable upstream decision.", "trap": "Tool contract" },
+        { "text": "`any`, so the model must use an extractor but can still correct a rare misclassification.", "why": "This is what lets the model choose the wrong extractor 1% of the time.", "trap": "Tool contract" },
+        { "text": "`none`, with the schema described in the prompt and JSON parsed from the model's text reply.", "why": "This loses schema enforcement entirely.", "trap": "Prompt alone" },
         { "text": "Force the known type's tool, for example `{\"type\": \"tool\", \"name\": \"extract_invoice\"}`.", "correct": true, "why": "When code already knows the right tool, force it." }
       ],
       "explanation": "Force a specific tool when the code already knows which structured output it needs.",
