@@ -356,7 +356,7 @@ function questionBody(q, it, { reveal }) {
     <div class="stem">${md(q.stem)}</div>
     ${multi ? `<div class="instr" role="status">${sel.length} of ${need} selected</div>` : ''}
     ${it.optionOrder.map((i, pos) => optionHtml(q, it, i, pos, { reveal, selected: sel, struck, multi })).join('')}
-    ${reveal ? `<div class="explain"><strong>${isCorrect(q, sel) ? '<span class="pass">Correct</span>' : '<span class="fail">Incorrect</span>'}</strong>${mistakeSummary(q, it, sel)} <span class="muted small">${esc(q.domain)} ${esc(domName(q.domain))}${q.task ? ` · Task ${esc(q.task)}` : ''}</span>${md(q.explanation)}${q.ref ? `<div class="small muted">Reference: ${esc(q.ref)}</div>` : ''}</div>` : ''}`;
+    ${reveal ? `<div class="explain"><strong>${isCorrect(q, sel) ? '<span class="pass">Correct</span>' : '<span class="fail">Incorrect</span>'}</strong>${mistakeSummary(q, it, sel)} <span class="muted small">${esc(q.domain)} ${esc(domName(q.domain))}${q.task ? ` · Task ${esc(q.task)}` : ''}${q.guideSample ? ` · Similar decision to public guide example ${esc(q.guideSample)}` : ''}</span>${md(q.explanation)}${q.ref ? `<div class="small muted">Reference: ${esc(q.ref)}</div>` : ''}</div>` : ''}`;
 }
 
 function exam() {
@@ -404,7 +404,15 @@ function summaryLine(items) {
   const fresh = items.filter(i => i.first);
   const repeat = items.filter(i => !i.first);
   const accuracy = list => list.filter(i => i.ok).length + '/' + list.length;
-  return [fresh.length && 'First attempts ' + accuracy(fresh), repeat.length && 'Repeats ' + accuracy(repeat)].filter(Boolean).join(' · ');
+  let first = fresh.length && 'First attempts ' + accuracy(fresh);
+  // Compare only first encounters. A topic match does not imply the learner saw the guide.
+  const similar = fresh.filter(i => i.guideSample);
+  if (similar.length) {
+    const other = fresh.filter(i => !i.guideSample);
+    first += ' (similar to guide examples ' + accuracy(similar)
+      + (other.length ? ' · other cases ' + accuracy(other) : '') + ')';
+  }
+  return [first, repeat.length && 'Repeats ' + accuracy(repeat)].filter(Boolean).join(' · ');
 }
 
 function insights(data) {
@@ -471,6 +479,10 @@ function history() {
   return `<div class="wrap"><div class="row"><h2>History</h2><span class="spacer"></span><button data-home>Home</button><button class="danger" data-clear ${h.length ? '' : 'disabled'}>Clear history</button></div>
     <div class="card"><h3>Accuracy by exposure</h3><div class="row"><strong>First attempts · ${metric(stats.first)}</strong><span>Repeats · ${metric(stats.repeats)}</span></div>
     <p class="muted small">First appearance of each question ID across all completed modes. Edits to familiar questions still count as repeats.</p></div>
+    ${Object.keys(stats.levels).length ? `<div class="card"><h3>First-attempt accuracy by estimated difficulty</h3>
+      <div class="row">${['straightforward', 'applied', 'demanding'].filter(k => stats.levels[k])
+        .map(k => `<span>${k[0].toUpperCase()+k.slice(1)} · ${metric(stats.levels[k])}</span>`).join('')}</div>
+      <p class="muted small">These editorial estimates describe the reasoning each case requires. Only attempts saved with an estimate appear here.</p></div>` : ''}
     ${insights(stats)}
     ${spark.length ? `<div class="card"><h3>Full-exam scaled scores (last ${spark.length})</h3><svg viewBox="-10 -10 ${W + 20} ${H + 20}" style="width:100%;max-height:170px">
       <line x1="0" x2="${W}" y1="${cutY}" y2="${cutY}" stroke="var(--bad)" stroke-dasharray="4 4"/><text x="${W}" y="${cutY - 4}" text-anchor="end" font-size="11" fill="var(--bad)">720</text>

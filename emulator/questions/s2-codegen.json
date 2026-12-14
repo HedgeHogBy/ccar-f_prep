@@ -1,7 +1,7 @@
 {
   "questions": [
     {
-      "id": "S2-01", "scenario": "S2", "domain": "D3", "task": "3.1", "family": "shared-memory",
+      "id": "S2-01", "scenario": "S2", "domain": "D3", "task": "3.1", "family": "shared-memory", "difficulty": "straightforward",
       "stem": "A staff engineer wrote the team's TypeScript conventions (error handling, import order, no barrel files) into their `~/.claude/CLAUDE.md`. Claude Code follows them on that engineer's laptop, but the other 59 engineers report that it ignores them. New hires must get the conventions automatically on their first day. What is the fix?",
       "options": [
         { "text": "Move the conventions to the project's root CLAUDE.md and include that file in version control.", "correct": true, "why": "Project memory travels with the repo, so every engineer, including new hires, gets it automatically." },
@@ -13,31 +13,31 @@
       "ref": "Exam Guide task 3.1"
     },
     {
-      "id": "S2-02", "scenario": "S2", "domain": "D3", "task": "3.3", "family": "scoped-rules",
-      "stem": "Testing conventions (fixture naming, no network calls, one `describe` per file) apply to every `*.test.ts` and `*.spec.tsx` file. There are about 1,100 such files spread across 40+ directories in `apps/` and `packages/`, and teams create new directories weekly. A previous attempt put the conventions in the root CLAUDE.md, but frontend engineers complained that Claude kept applying test rules while editing React components. Two teams then copied the section into their own directory CLAUDE.md files, and those copies have since diverged. The platform team wants the conventions applied automatically, only when relevant, with one file to maintain. What should they do?",
+      "id": "S2-02", "scenario": "S2", "domain": "D3", "task": "3.3", "family": "scoped-rules", "difficulty": "applied", "guideSample": 6,
+      "stem": "Your tests live beside production code in more than 40 directories. Local copies of testing conventions have diverged. You want one shared set of instructions that loads automatically for `*.test.ts` and `*.spec.tsx` files in any directory. Sessions working only on production code should skip it. What should you configure?",
       "options": [
-        { "text": "Add a CLAUDE.md to each directory that holds tests, plus a CI check that fails when a new test directory lacks one.", "why": "This works, but it means 40+ copies to maintain, which violates the one-file requirement.", "trap": "Manual overhead" },
+        { "text": "Place a CLAUDE.md that imports a shared testing guide in each directory that currently contains tests.", "why": "This loads testing rules for neighbouring production files and needs maintenance as directories change.", "trap": "Wrong scope" },
         { "text": "Add a \"Testing\" section to the root CLAUDE.md that begins \"Apply only when editing test files\".", "why": "One file, but it is always loaded and relies on inference to scope itself.", "trap": "Prompt alone" },
         { "text": "Put both test globs in the `paths` frontmatter of a single rule in `.claude/rules/testing.md`.", "correct": true, "why": "One file, loaded automatically, and only for matching files wherever they live." },
         { "text": "Create a `/testing-conventions` project skill and add a reminder to the PR template to invoke it.", "why": "One file, but not automatic, because it depends on someone invoking it.", "trap": "Manual overhead" }
       ],
-      "explanation": "Each wrong option satisfies some of the constraints. Only a path-scoped rule satisfies all of them: automatic, scoped, and a single file.",
+      "explanation": "A path-scoped rule can apply one set of instructions to matching files anywhere in the repository.",
       "ref": "Exam Guide task 3.3"
     },
     {
-      "id": "S2-03", "scenario": "S2", "domain": "D3", "task": "3.2",
-      "stem": "The platform team wants every engineer to have a `/new-endpoint` command that scaffolds an API route following house conventions. They expect to revise it every few weeks, and want updates to reach everyone without anyone running a setup step. What is the best home for it?",
+      "id": "S2-03", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "straightforward", "guideSample": 4,
+      "stem": "You're distributing a file-based `/new-endpoint` command to 60 engineers. It must work after cloning the repository, without a separate service or setup step. Where should you define it?",
       "options": [
         { "text": "Each engineer's `~/.claude/commands/`, populated by an onboarding script that engineers re-run whenever it changes.", "why": "Re-running a script is exactly the setup step the team wants to avoid.", "trap": "Manual overhead" },
-        { "text": "An internal MCP server that exposes `new-endpoint` as a prompt to every connected Claude Code client.", "why": "Possible, but it means operating infrastructure for something a committed file does.", "trap": "Unnecessary infrastructure" },
+        { "text": "A personal `~/.claude/skills/new-endpoint/SKILL.md` file synchronised by the platform team's workstation bootstrap process.", "why": "That depends on personal provisioning beyond the repository clone.", "trap": "Wrong scope" },
         { "text": "A `## Commands` section of the root CLAUDE.md that describes the steps and the trigger phrase `/new-endpoint`.", "why": "CLAUDE.md is memory. It doesn't define slash commands.", "trap": "Unsupported configuration" },
-        { "text": "`.claude/commands/new-endpoint.md` in the repository, committed with the code.", "correct": true, "why": "Project commands update through git with no extra steps." }
+        { "text": "A version-controlled project command at `.claude/commands/new-endpoint.md` in the shared repository.", "correct": true, "why": "Project command files travel with the checkout." }
       ],
-      "explanation": "Shared commands live in the project's `.claude/commands/`. Personal ones live in `~/.claude/commands/`.",
+      "explanation": "Project commands can ship in .claude/commands/. A committed project skill would also work if offered as an alternative.",
       "ref": "Exam Guide task 3.2"
     },
     {
-      "id": "S2-04", "scenario": "S2", "domain": "D3", "task": "3.2",
+      "id": "S2-04", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "applied",
       "stem": "The `/audit-deps` skill reads about 300 lockfile entries and dozens of changelogs, then writes a half-page risk report. Engineers like the report. But after running it, their sessions feel sluggish, and Claude forgets decisions made before the audit. The skill needs all the tools it currently uses. Which SKILL.md frontmatter change best fixes this?",
       "options": [
         { "text": "Narrow `allowed-tools` to `Read` and `Grep`, so the skill can't run commands that produce large outputs.", "why": "The question says the skill needs its current tools, and the reads alone still flood the session.", "trap": "Ignored constraint" },
@@ -49,7 +49,7 @@
       "ref": "Exam Guide task 3.2"
     },
     {
-      "id": "S2-05", "scenario": "S2", "domain": "D3", "task": "3.4", "family": "plan",
+      "id": "S2-05", "scenario": "S2", "domain": "D3", "task": "3.4", "family": "plan", "difficulty": "applied", "guideSample": 5,
       "stem": "An engineer must migrate 120 files from a deprecated logging library. Two strategies are on the table. A thin adapter is quick and keeps the old API. A full call-site rewrite is cleaner but touches every file and changes log formats that two dashboards depend on. The tech lead wants the choice justified before any file changes. How should the engineer use Claude Code?",
       "options": [
         { "text": "Direct execution with a prompt describing both strategies, letting Claude choose the better one as it works through the files.", "why": "The choice gets made implicitly and file by file, with no justification beforehand.", "trap": "Ignored constraint" },
@@ -61,19 +61,19 @@
       "ref": "Exam Guide task 3.4"
     },
     {
-      "id": "S2-06", "scenario": "S2", "domain": "D3", "task": "3.4",
-      "stem": "An engineer asks Claude Code to rename a misspelled local variable (`recieved` → `received`) inside a single 30-line function in `apps/api/src/orders/sync.ts`. The variable isn't exported, and the engineer has already confirmed that it isn't used anywhere else. Which approach fits best?",
+      "id": "S2-06", "scenario": "S2", "domain": "D3", "task": "3.4", "difficulty": "applied",
+      "stem": "A reviewer asks you to rename a local parser variable to `receivedAt`. A partner sends the misspelled field `recievedAt` over the wire, and your application must keep accepting it. The field is destructured in one function, and an existing fixture covers the partner payload. What should you ask Claude Code to do?",
       "options": [
-        { "text": "Run plan mode first to confirm the variable’s scope before making the local edit.", "why": "The engineer has already confirmed that, so planning adds nothing.", "trap": "Unnecessary complexity" },
-        { "text": "An Explore subagent to map references, followed by direct execution using the subagent's findings.", "why": "This is unnecessary indirection for a confirmed local change.", "trap": "Unnecessary complexity" },
-        { "text": "Direct execution, because the change is local, small and fully specified.", "correct": true, "why": "Planning overhead isn't justified for a trivial, clear edit." },
-        { "text": "Fork the current session to keep rollback available if the local rename affects other functions.", "why": "A conversation fork leaves files in a shared working tree. Git can revert such a local edit.", "trap": "Unnecessary complexity" }
+        { "text": "Enter plan mode to design a transition period during which callers can send either spelling.", "why": "The partner contract is fixed. A transition would expand the task.", "trap": "Wrong scope" },
+        { "text": "Rename the property at the destructuring site and update the partner fixture to use the corrected spelling.", "why": "That makes the test pass with a payload the partner does not send.", "trap": "Ignored constraint" },
+        { "text": "Alias the existing field to the corrected local name in the function and run the unchanged fixture.", "correct": true, "why": "The change is local, fully specified and testable without changing the contract." },
+        { "text": "Delegate a survey of all serialisation code and prepare a repository-wide field mapping before making the rename.", "why": "The requested local binding has a known boundary. A broad inventory adds little.", "trap": "Unnecessary complexity" }
       ],
-      "explanation": "Match the mode to the task: well-scoped, small changes go straight to execution.",
+      "explanation": "A precise local change can proceed directly when an existing check protects the external behaviour.",
       "ref": "Exam Guide task 3.4"
     },
     {
-      "id": "S2-07", "scenario": "S2", "domain": "D3", "task": "3.1",
+      "id": "S2-07", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "applied",
       "stem": "Claude Code keeps suggesting `moment.js`, which the team banned a month ago. The ban is documented in the root CLAUDE.md. The engineer suspects an older memory file, perhaps an imported one or one in a parent directory, still recommends it. They want to find and fix the source within a few minutes. What should they do?",
       "options": [
         { "text": "Search for CLAUDE.md under the checkout and home directory, then inspect each result for outdated advice.", "why": "This is slow and misses imported files and other memory sources.", "trap": "Manual overhead" },
@@ -85,11 +85,11 @@
       "ref": "Exam Guide task 3.1"
     },
     {
-      "id": "S2-08", "scenario": "S2", "domain": "D3", "task": "3.1",
-      "stem": "The root CLAUDE.md has grown to 900 lines: API style, Terraform rules, frontend patterns, release steps and on-call notes. Engineers report that instructions in the middle are often ignored. Frontend engineers also complain that Terraform rules show up in their sessions. What is the best restructuring?",
+      "id": "S2-08", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "applied",
+      "stem": "You've split a 900-line CLAUDE.md into shared conventions, frontend patterns, API guidance and Terraform rules. Every engineer needs the shared conventions. A UI-only session should start without the API and infrastructure instructions. Which arrangement best fits?",
       "options": [
-        { "text": "Keep one CLAUDE.md and summarise the examples in each section to reduce the total to 300 lines.", "why": "A shorter document still loads Terraform rules during unrelated frontend work.", "trap": "Context overload" },
-        { "text": "Keep one CLAUDE.md and reorder the most frequently overlooked sections to put them first or last.", "why": "This works around lost-in-the-middle but ignores the relevance complaint.", "trap": "Context overload" },
+        { "text": "Import the three area guides into a shorter root CLAUDE.md, keeping the shared conventions in the root file.", "why": "Imports still bring all three guides into the initial context.", "trap": "Context overload" },
+        { "text": "Place each area guide under .claude/rules/ with the same project-wide paths pattern and an area-specific title.", "why": "The broad pattern activates all three guides for the same files.", "trap": "Wrong scope" },
         { "text": "Create an on-demand skill for each section, including the shared conventions, and document when to invoke each one.", "why": "Always-needed conventions would then depend on someone remembering to invoke a skill.", "trap": "Wrong scope" },
         { "text": "Keep shared instructions in CLAUDE.md and move each area’s conventions to rules scoped to its files.", "correct": true, "why": "This solves both complaints: less always-loaded content, and conventions that load where they're relevant." }
       ],
@@ -97,7 +97,7 @@
       "ref": "Exam Guide task 3.1"
     },
     {
-      "id": "S2-09", "scenario": "S2", "domain": "D3", "task": "3.5",
+      "id": "S2-09", "scenario": "S2", "domain": "D3", "task": "3.5", "difficulty": "applied",
       "stem": "Claude has produced three versions of a `formatFiscalWeek()` helper. Each one mishandles different edge cases: fiscal years starting in February, ISO week 53, and users in UTC−10. The requirements are two paragraphs of prose that the product manager wrote, and both Claude and the engineer now interpret them differently. What is the most effective next step?",
       "options": [
         { "text": "Agree on concrete examples for the disputed cases and iterate on tests until each expected result matches.", "correct": true, "why": "Concrete cases resolve the ambiguity in the prose, which is the root problem." },
@@ -109,19 +109,19 @@
       "ref": "Exam Guide task 3.5"
     },
     {
-      "id": "S2-10", "scenario": "S2", "domain": "D5", "task": "5.4", "family": "summarise",
-      "stem": "After two hours exploring the billing module, Claude's answers are vaguer, and it has contradicted two conclusions it confirmed an hour earlier: which service owns invoice numbering, and where proration happens. The engineer still needs to implement a change that depends on both. What should they do?",
+      "id": "S2-10", "scenario": "S2", "domain": "D5", "task": "5.4", "family": "summarise", "difficulty": "applied",
+      "stem": "After a long billing investigation, you have verified which service assigns invoice numbers and where proration happens. Two engineers will start separate Claude Code sessions tomorrow. Both need these findings and the evidence behind them without replaying several thousand lines of tool output. What should you do now?",
       "options": [
-        { "text": "Keep going, but restate the two confirmed conclusions at the start of each new prompt so they stay near the end of the context.", "why": "This patches the two known facts, but the degraded context remains and will drop others.", "trap": "Context overload" },
-        { "text": "Write both findings to a notes file so a fresh session can start with the verified decisions.", "correct": true, "why": "Persisting findings and resetting the context directly counters long-session degradation." },
-        { "text": "Paste the billing module source into the chat again, so Claude reasons from complete, fresh information.", "why": "More bloat makes the degradation worse.", "trap": "Context overload" },
+        { "text": "Restate the conclusions at the end of the current conversation and ask Claude to rely on that message going forward.", "why": "New conversations do not automatically inherit this exchange.", "trap": "Incomplete coverage" },
+        { "text": "Save a short investigation note with the two decisions and supporting file references for both sessions to read.", "correct": true, "why": "The new sessions share checkable findings without the raw transcript." },
+        { "text": "Share the relevant modules and all matching search output so each engineer can reconstruct the trace independently.", "why": "This repeats expensive discovery and consumes the context the team wants to preserve.", "trap": "Context overload" },
         { "text": "Switch to a model with a larger context window and replay the session, so nothing from the exploration is lost.", "why": "This is costly, and a larger window doesn't stop attention from diluting over a long session.", "trap": "Context overload" }
       ],
       "explanation": "Persist findings, compact or summarise, and continue in a fresh context.",
       "ref": "Exam Guide task 5.4"
     },
     {
-      "id": "S2-11", "scenario": "S2", "domain": "D5", "task": "5.4",
+      "id": "S2-11", "scenario": "S2", "domain": "D5", "task": "5.4", "difficulty": "applied",
       "stem": "Before changing the auth flow, an engineer wants a survey of how 30 services call the auth library: which functions, which options and any wrappers. The main session already holds important design decisions from the morning, and grep output for the library runs to about 4,000 lines. What is the best approach?",
       "options": [
         { "text": "Run the searches in the main session but tell Claude to keep only a running summary, ignoring the raw output.", "why": "The raw output still lands in the main context.", "trap": "Context overload" },
@@ -133,31 +133,31 @@
       "ref": "Exam Guide tasks 3.4 / 5.4"
     },
     {
-      "id": "S2-12", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "refresh",
-      "stem": "Yesterday an engineer worked on a feature in a named session, `orders-v2`. Overnight a teammate merged a refactor that renamed `OrderService` to `OrderCoordinator`, moved four functions into new files, and changed two of the signatures the feature depends on. The engineer wants to continue efficiently. What should they do?",
+      "id": "S2-12", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "refresh", "difficulty": "straightforward",
+      "stem": "Yesterday you traced the order flow in the named session `orders-v2`. Your checkout now includes a teammate's refactor that moved four functions, changed two signatures and renamed `OrderService`. Most of the earlier analysis still applies. How should you continue?",
       "options": [
         { "text": "Resume `orders-v2` and rely on automatic change detection to refresh the session’s earlier file reads.", "why": "Claude would reason from the stale file contents still in its history.", "trap": "Stale context" },
         { "text": "Fork `orders-v2` so yesterday's state is preserved, and continue the feature in the fork.", "why": "A fork inherits the same stale context.", "trap": "Stale context" },
-        { "text": "Rebase the feature branch onto the pre-refactor commit, so the files match the session's view.", "why": "This works against merged team work and only postpones the conflict.", "trap": "Stale context" },
+        { "text": "Check out the earlier revision to finish the feature, then port the patch to the refactored code once tests pass.", "why": "This implements against signatures already known to have changed.", "trap": "Stale context" },
         { "text": "Resume `orders-v2` with a description of the refactor and request a fresh read of the affected files.", "correct": true, "why": "Refreshing the files affected by the refactor preserves useful analysis while correcting the stale assumptions." }
       ],
       "explanation": "After significant external changes, tell a resumed session what changed, or start fresh with a summary.",
       "ref": "Exam Guide task 1.7"
     },
     {
-      "id": "S2-13", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "fork",
-      "stem": "After 40 minutes analysing the caching layer, an engineer wants to compare two implementations, write-through and write-behind, starting from that same analysis. Each attempt should see none of the other's reasoning, so the comparison is fair. What should they do?",
+      "id": "S2-13", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "fork", "difficulty": "applied",
+      "stem": "You spent 40 minutes analysing cache invalidation with Claude Code. You now want two independent design discussions, one about write-through and one about write-behind. Each needs the complete analysis, and you want to keep the original session available unchanged. No files will be edited. What should you do?",
       "options": [
-        { "text": "Use `--fork-session` with `--resume` to start each attempt from the saved analysis in a separate conversation.", "correct": true, "why": "Both branches share the analysis and stay independent of each other." },
-        { "text": "Try write-through first, run `/compact`, then try write-behind in the same session using the compacted history.", "why": "The compacted summary still carries the first attempt's reasoning into the second.", "trap": "Stale context" },
-        { "text": "Open a brand-new session for the second attempt and paste in a summary of the 40-minute analysis.", "why": "This works, but the summary loses detail, so the two attempts don't start from the same point.", "trap": "Lost evidence" },
-        { "text": "Use plan mode for one attempt and direct execution for the other, which keeps their reasoning separate.", "why": "Modes don't isolate context.", "trap": "Unnecessary complexity" }
+        { "text": "Fork the original analysis twice using `claude --resume <session-id> --fork-session`, once per design discussion.", "correct": true, "why": "Each fork inherits the original analysis but records new messages separately." },
+        { "text": "Discuss write-through in the original session, run `/compact` and continue with write-behind using the compacted history.", "why": "The compacted summary still carries the first attempt's reasoning into the second.", "trap": "Stale context" },
+        { "text": "Fork the first discussion using `--fork-session`, then start a fresh session with a summary for the second.", "why": "This works, but the summary loses detail, so the two attempts don't start from the same point.", "trap": "Lost evidence" },
+        { "text": "Resume the analysis with `--resume` for write-through, then run `--fork-session` with that updated session for write-behind.", "why": "The second discussion would inherit the first proposal and the starting session would have changed.", "trap": "Stale context" }
       ],
-      "explanation": "Forking separates conversation histories. Use separate worktrees too if the implementations need independent files.",
+      "explanation": "A fork separates subsequent conversation histories. Independent filesystem edits would require separate working copies as well.",
       "ref": "Exam Guide task 1.7"
     },
     {
-      "id": "S2-14", "scenario": "S2", "domain": "D2", "task": "2.4",
+      "id": "S2-14", "scenario": "S2", "domain": "D2", "task": "2.4", "difficulty": "applied",
       "stem": "Every engineer's Claude Code should connect to the company's issue-tracker MCP server. Each engineer has a personal API token, because the tracker records who made each change. Security forbids committing secrets, and the platform team wants the server definition version-controlled. How should this be configured?",
       "options": [
         { "text": "Each engineer adds the server and their token to user-level `~/.claude.json`, following a wiki setup page.", "why": "Tokens stay private, but the server definition isn't version-controlled.", "trap": "Manual overhead" },
@@ -169,29 +169,29 @@
       "ref": "Exam Guide task 2.4"
     },
     {
-      "id": "S2-15", "scenario": "S2", "domain": "D5", "task": "5.4",
-      "stem": "A modernisation spanning 14 phases and about 400 files has been interrupted twice this week, once by a laptop crash and once by an automatic compaction. Each time, Claude redid some finished files and skipped others it believed were done. Which TWO practices make this work reliably resumable?",
+      "id": "S2-15", "scenario": "S2", "domain": "D5", "task": "5.4", "difficulty": "demanding",
+      "stem": "A 400-file migration spans 14 phases. After two restarts, Claude repeated some edits and skipped other files because partial conversions looked complete. Your last commit contains one fully migrated file and two files still awaiting verification. Some exceptions must remain until a separate library ships. You need to resume at the next unfinished file and preserve why exceptions were deferred. Which TWO practices would best support recovery?",
       "select": 2,
       "options": [
-        { "text": "A manifest file listing each file or phase with its status, which Claude updates as it works and reads on restart.", "correct": true, "why": "Progress becomes durable outside the context window." },
-        { "text": "A short notes file summarising each completed phase, written before the next phase begins.", "correct": true, "why": "Phase summaries carry the essential state forward compactly." },
-        { "text": "Relying on `--resume` after a crash, since it restores the full conversation, including what was done.", "why": "The conversation isn't a reliable progress ledger, and it may hold stale state.", "trap": "Stale context" },
-        { "text": "Raising the output token limit, so Claude processes bigger batches and finishes before compaction is needed.", "why": "Output limits don't govern context growth or crash recovery.", "trap": "Ignored constraint" },
-        { "text": "Committing to git after every file, so the commit history itself shows which files are already migrated.", "why": "Helpful for safety, but inferring status from commit history is indirect and error-prone without an explicit ledger.", "trap": "Incomplete coverage" }
+        { "text": "Track each file's phase and completion state in a durable manifest updated as work progresses.", "correct": true, "why": "A checkpoint distinguishes completed work from an interrupted edit, including uncommitted changes." },
+        { "text": "Save the reason for each deferral and its next verification step in notes linked to the affected file.", "correct": true, "why": "The next session can distinguish intentional exceptions from skipped work and knows how to revisit them." },
+        { "text": "Use `--resume` after an interruption and reconstruct each file's status from the conversation and the latest commit.", "why": "The conversation isn't a reliable progress ledger, and it may hold stale state.", "trap": "Stale context" },
+        { "text": "Checkpoint the last completed phase and start work at the following phase after an interruption.", "why": "The checkpoint cannot distinguish the states of files in a partly completed phase.", "trap": "Incomplete coverage" },
+        { "text": "Infer progress from the files changed since the migration began and use the latest passing build as a completion marker.", "why": "A modified file may be incomplete, and neither signal captures the reason for deferral.", "trap": "Lost evidence" }
       ],
-      "explanation": "Durable external state (manifests, notes) plus phase summaries make long-running work robust.",
+      "explanation": "Track execution state separately from the reasoning needed to resume unresolved work.",
       "ref": "Exam Guide task 5.4"
     },
     {
-      "id": "S2-16", "scenario": "S2", "domain": "D3", "task": "3.2",
-      "stem": "The team shares a `/review` skill in `.claude/skills/review/`. One senior engineer prefers a much more verbose variant that explains the reasoning behind every suggestion. The team voted to keep the shared skill concise, and the engineer still runs the shared `/review` on team PRs, so both versions must stay available. How should the engineer get the variant?",
+      "id": "S2-16", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "straightforward",
+      "stem": "You want a detailed personal variant of your team's `/review` skill. You must still be able to run the original by name and cannot change any shared files. How should you install the variant?",
       "options": [
-        { "text": "Add a `--verbose` argument to the shared skill and commit it, so anyone can opt in to the detailed behaviour.", "why": "Reasonable in general, but it changes the shared asset that the team voted to keep as is.", "trap": "Ignored constraint" },
-        { "text": "Create a personal skill under a different name, such as `review-verbose`, in `~/.claude/skills/`.", "correct": true, "why": "The variant is personal, uses a distinct name, and leaves the shared skill untouched." },
+        { "text": "Add an optional `--verbose` branch to the project skill, keeping its concise behaviour as the default.", "why": "The optional branch still requires changing a shared file.", "trap": "Ignored constraint" },
+        { "text": "Install the verbose variant as `~/.claude/skills/review-verbose/SKILL.md` and invoke it with `/review-verbose`.", "correct": true, "why": "The variant is personal, uses a distinct name, and leaves the shared skill untouched." },
         { "text": "Create a personal skill with the same name, `review`, in `~/.claude/skills/`, so it overrides the team version locally.", "why": "Personal skills take precedence over project skills with the same name, so this hides the shared `/review` the engineer still needs.", "trap": "Wrong scope" },
-        { "text": "Add \"when I run /review, explain every suggestion\" to the project's root CLAUDE.md file.", "why": "This changes behaviour for the whole team and adds always-loaded content.", "trap": "Wrong scope" }
+        { "text": "Place the verbose instructions in a personal CLAUDE.md that applies whenever you invoke the shared `/review` skill.", "why": "A standing preference for the same invocation would affect the concise review too.", "trap": "Wrong scope" }
       ],
-      "explanation": "Keep personal variations in user scope. A same-name personal skill shadows the project one (personal wins), so use a distinct name when you still need both.",
+      "explanation": "Give the personal variant a distinct name so both behaviours can be selected explicitly without modifying the project.",
       "ref": "Exam Guide task 3.2"
     }
   ]

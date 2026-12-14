@@ -1,0 +1,284 @@
+{
+  "questions": [
+    {
+      "id": "S1-28", "scenario": "S1", "domain": "D1", "task": "1.1", "difficulty": "applied",
+      "stem": "You're checking public carrier notices through a server-side search tool in the Messages API. After several searches Claude returns `stop_reason: \"pause_turn\"`. You have budget to continue. There is no outstanding client request. What should you send next?",
+      "options": [
+        { "text": "Continue the request with the returned assistant content appended to the conversation and the server tool available.", "correct": true, "why": "The server-side loop has paused and can continue from its existing work." },
+        { "text": "Close the turn and present the most recent search result as the assistant's final explanation.", "trap": "Misleading success", "why": "A paused turn does not establish that the assistant has completed its answer." },
+        { "text": "Construct a client `tool_result` for the latest server search and mark the lookup as successful.", "trap": "Tool contract", "why": "The server owns this search and there is no pending client operation." },
+        { "text": "Reissue the original question with the last search query in a new user message and retain the same tools.", "trap": "Lost evidence", "why": "This restarts the work without preserving the completed search context." }
+      ],
+      "explanation": "A server-side tool loop can pause before finishing. Continue from the returned assistant content. This API case extends the basic client tool loop in task 1.1.",
+      "ref": "Exam Guide task 1.1 · https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+    },
+    {
+      "id": "S1-29", "scenario": "S1", "domain": "D1", "task": "1.1", "difficulty": "straightforward",
+      "stem": "You receive a confirmed refund receipt. The next assistant response explains the refund but stops midway through the settlement terms with `stop_reason: \"max_tokens\"`. The payment gateway processes each submission separately. What should the application do?",
+      "options": [
+        { "text": "Attach a second copy of the receipt as another result for the completed tool call and request a shorter answer.", "trap": "Tool contract", "why": "There is no new tool use block awaiting a result." },
+        { "text": "Close the case using the receipt as proof of completion and queue a new explanation only if the customer follows up.", "trap": "Incomplete coverage", "why": "The required explanation was interrupted." },
+        { "text": "Generate a shorter explanation from the confirmed receipt in a follow-up request with payment tools disabled.", "correct": true, "why": "Only the response needs recovery. The external action already succeeded." },
+        { "text": "Restart from the last customer message with a larger output budget and replay the tool sequence to rebuild the response.", "trap": "Blind retry", "why": "Replaying the payment can issue a second refund." }
+      ],
+      "explanation": "Identify the last completed action before recovering from a response cutoff.",
+      "ref": "Exam Guide task 1.1"
+    },
+    {
+      "id": "S1-30", "scenario": "S1", "domain": "D1", "task": "1.1", "difficulty": "straightforward",
+      "stem": "The payment tool confirms a refund. Claude explains the five-day settlement window and returns `end_turn`. You also need to track whether settlement occurs. Where should control go next?",
+      "options": [
+        { "text": "Return the explanation to the customer and let a separate workflow monitor settlement against the receipt.", "correct": true, "why": "The conversation turn is complete even though the bank event is still pending." },
+        { "text": "Poll the payment service and continue the loop while the result still indicates a pending payment.", "trap": "Latency risk", "why": "This ties a conversation to a potentially multi-day process." },
+        { "text": "End the turn as soon as the payment tool returns and send the receipt without the assistant's explanation.", "trap": "Incomplete coverage", "why": "This skips the useful explanation that completes the turn." },
+        { "text": "Leave the model turn open until the payment service sends a settlement event, then deliver both confirmations together.", "trap": "Latency risk", "why": "The customer would wait days for a response that is ready to deliver." }
+      ],
+      "explanation": "Completion of a model turn and completion of an external business process can occur at different times.",
+      "ref": "Exam Guide task 1.1"
+    },
+    {
+      "id": "S1-31", "scenario": "S1", "domain": "D1", "task": "1.2", "difficulty": "applied",
+      "stem": "Larkspur adds a loyalty specialist and a returns specialist. A damaged gift order qualifies for a replacement or a points credit, but policy permits only one remedy. Each specialist can assess eligibility independently. In a pilot they issued both remedies before the customer could choose. Which redesign preserves the parallel assessments?",
+      "options": [
+        { "text": "Let specialists propose eligible remedies and give the coordinator exclusive authority to apply the selected remedy.", "correct": true, "why": "The coordinator can reconcile both proposals and record the customer’s choice before acting." },
+        { "text": "Run the specialists sequentially and accept the first remedy that passes its own eligibility checks.", "trap": "Ignored constraint", "why": "The customer loses the choice between eligible alternatives." },
+        { "text": "Let each specialist issue its remedy after reading the other specialist’s most recent progress message.", "trap": "Weak enforcement", "why": "Both can read an earlier state before either has acted." },
+        { "text": "Give both specialists execution access and reconcile duplicate remedies when the case closes.", "trap": "Misleading success", "why": "The duplicate action has already occurred." }
+      ],
+      "explanation": "Independent assessments can run concurrently while one component owns the final decision.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S1-32", "scenario": "S1", "domain": "D1", "task": "1.3", "difficulty": "straightforward",
+      "stem": "A coordinator sends a returns specialist the latest customer message, “Actually make that the blue one.” It omits the prior discussion. The specialist selects the blue jacket from the order, but the customer was choosing between two replacement scarves. Sending the entire support transcript would expose unrelated payment details. What should the coordinator provide?",
+      "options": [
+        { "text": "Put the customer’s current product selection in the specialist’s reusable system instructions.", "trap": "Wrong scope", "why": "Case-specific facts would leak into future assignments." },
+        { "text": "Include the complete order and the latest message with all blue items highlighted.", "trap": "Context overload", "why": "The original order still contains more than one plausible referent." },
+        { "text": "Ask the customer to repeat the order number and describe the desired item from scratch.", "trap": "Unnecessary escalation", "why": "The coordinator already has the missing context." },
+        { "text": "Pass the active item ID, replacement candidates and the latest preference as a scoped assignment.", "correct": true, "why": "The specialist can resolve the reference without receiving the payment discussion." }
+      ],
+      "explanation": "Resolve conversational references at delegation time using the minimum relevant case state.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S1-33", "scenario": "S1", "domain": "D1", "task": "1.4", "difficulty": "demanding",
+      "stem": "A customer returns two identical shirts from one order. Each return is approved independently for $35 and has its own authorisation ID. Your first payment submission times out after leaving the server. The payment processor accepts an idempotency key and returns the original payment for subsequent requests with that key. Which key should your agent use to handle a retry and the second return correctly?",
+      "options": [
+        { "text": "The verified customer ID combined with the order number, retained until the order is closed.", "trap": "Unverified assumption", "why": "Both legitimate credits share the same customer and order." },
+        { "text": "A hash of the order number, SKU and refund amount computed before each attempt.", "trap": "Unverified assumption", "why": "The two identical shirts also have identical refund amounts." },
+        { "text": "The tool use ID assigned to each new call from Claude, stored alongside its payment response.", "trap": "Blind retry", "why": "A model retry can generate a different call ID for the same payment." },
+        { "text": "The approved return's authorisation ID, persisted with the payment request before the first submission.", "correct": true, "why": "The ID remains stable on retry and differs for the independently approved return." }
+      ],
+      "explanation": "Use a key that identifies the business operation across attempts and distinguishes other valid operations on the same order.",
+      "ref": "Exam Guide task 1.4"
+    },
+    {
+      "id": "S1-34", "scenario": "S1", "domain": "D1", "task": "1.4", "difficulty": "applied",
+      "stem": "A customer has two orders open. An agent verifies the account for order A, then retrieves order B using a number supplied by the customer. Order B belongs to a different account. A hook checks only that a verification flag exists in the session. A customer can verify a second account in the same conversation. Which change directly closes the gap while allowing refunds on either order when authorised?",
+      "options": [
+        { "text": "Add examples of customers providing a second order number after verification to the system prompt.", "trap": "Prompt alone", "why": "Examples cannot enforce ownership at the point of action." },
+        { "text": "Require the refund call to include the verified ID and an order number supplied by the model.", "trap": "Weak enforcement", "why": "Supplying both values does not establish a relationship between them." },
+        { "text": "Expire the verification flag after five minutes and require another lookup for older sessions.", "trap": "Stale context", "why": "A recent verification can still belong to the wrong account." },
+        { "text": "Compare the target order’s owner from the backend with the verified customer ID before refund execution.", "correct": true, "why": "The gate now checks the relationship between the verified person and the affected resource." }
+      ],
+      "explanation": "A prerequisite must apply to the particular object affected by an operation.",
+      "ref": "Exam Guide task 1.4"
+    },
+    {
+      "id": "S1-35", "scenario": "S1", "domain": "D1", "task": "1.5", "difficulty": "applied",
+      "stem": "You control the hooks for a support agent. Another team maintains its MCP client and carrier integration. In your trace Claude submits `weight: 2.5, unit: kg` for a parcel. The service expects grams and forwards the number unchanged, so the booking is priced for 2.5 grams. Other calls already arrive in grams. Where should you correct this mismatch to avoid mispricing either kind of request?",
+      "options": [
+        { "text": "Convert the receipt to grams in PostToolUse and pass the revised weight to the pricing explanation.", "trap": "Wrong scope", "why": "The carrier calculated the price before returning the receipt." },
+        { "text": "Introduce a conversion in the shared MCP client wrapper that serialises the payload for the booking service.", "trap": "Ignored constraint", "why": "The wrapper is outside the components you control." },
+        { "text": "Compare the booked weight with the quoted weight after execution and request a corrected label on mismatch.", "trap": "Weak enforcement", "why": "This detects the error only after the incorrectly priced shipment is booked." },
+        { "text": "In PreToolUse, convert verified kilogram inputs to grams with the corresponding unit label. Pass gram inputs through unchanged.", "correct": true, "why": "The hook can correct the arguments before dispatch and reject unsupported or ambiguous units." }
+      ],
+      "explanation": "Apply deterministic conversions at a boundary you control before an external operation uses the value.",
+      "ref": "Exam Guide task 1.5"
+    },
+    {
+      "id": "S1-36", "scenario": "S1", "domain": "D1", "task": "1.5", "difficulty": "applied",
+      "stem": "The support platform needs two records for disputed refunds. One must show when the assistant attempted a prohibited action, including requests blocked by policy. The other must include the processor’s receipt for refunds that actually succeeded. Which TWO observations should the team capture?",
+      "select": 2,
+      "options": [
+        { "text": "Record each allowed request as completed when the pre-execution hook grants permission.", "trap": "Misleading success", "why": "An authorised operation may still fail." },
+        { "text": "Extract attempted refunds from assistant messages containing a promise to credit the customer.", "trap": "Unverified assumption", "why": "A statement of intent need not correspond to a call." },
+        { "text": "Record the attempted action and decision in the pre-execution policy hook, including denials.", "correct": true, "why": "A blocked call never reaches the processor." },
+        { "text": "Record only responses received by the post-execution hook and derive blocked attempts from missing receipts.", "trap": "Incomplete coverage", "why": "A denied request has no completed invocation to observe there." },
+        { "text": "Record successful processor receipts after execution with the originating call ID for correlation.", "correct": true, "why": "This ties a returned business outcome to a specific attempt." }
+      ],
+      "explanation": "Audit the decision to permit a call separately from the result of performing it.",
+      "ref": "Exam Guide task 1.5"
+    },
+    {
+      "id": "S1-37", "scenario": "S1", "domain": "D2", "task": "2.1", "difficulty": "straightforward",
+      "stem": "Your agent sometimes issues a credit when a customer asks for an estimate. Both `quote_refund` and `process_refund` are described as “Calculate the refund for an order.” An approval gate protects large credits. What should you try first to improve tool selection for all amounts?",
+      "options": [
+        { "text": "Add paired examples of quote requests and payment instructions to the system prompt while retaining the current tool definitions.", "trap": "Prompt alone", "why": "Examples may help, but every call still presents two indistinguishable descriptions." },
+        { "text": "Describe the side effect of each operation and give contrasting examples of estimates and confirmed requests.", "correct": true, "why": "The examples distinguish customer intent even when the arguments are identical." },
+        { "text": "Raise the approval requirement to include all credits and ask reviewers to reject requests for estimates.", "trap": "Wrong scope", "why": "This treats the consequence and adds review work without correcting selection." },
+        { "text": "Rename both tools to include the payment method and retain the current descriptions for compatibility.", "trap": "Wrong scope", "why": "Payment method does not distinguish an enquiry from an instruction." }
+      ],
+      "explanation": "Tool documentation should explain when a call changes external state.",
+      "ref": "Exam Guide task 2.1"
+    },
+    {
+      "id": "S1-38", "scenario": "S1", "domain": "D2", "task": "2.1", "difficulty": "straightforward",
+      "stem": "The returns tool expects the date of the carrier's first scan. Claude often supplies the case creation date instead. Both are valid ISO dates. Which change to the input schema would help most?",
+      "options": [
+        { "text": "Replace `date` with a required `return_date` and include an example showing its accepted ISO representation.", "trap": "Unclear instructions", "why": "A return can be initiated and scanned on different dates. The example only distinguishes formats." },
+        { "text": "Accept both dates and define the earlier one as the start of the return period.", "trap": "Unverified assumption", "why": "The earlier date may be the customer request, which is not the event the carrier uses." },
+        { "text": "Require `first_carrier_scan_date` and describe it as the first acceptance event in the carrier's tracking history.", "correct": true, "why": "The name and description identify the event that supplies the value." },
+        { "text": "Restrict the field to the ISO date format and reject timestamps containing an explicit time zone.", "trap": "Missing validation", "why": "Both candidate dates already satisfy the format." }
+      ],
+      "explanation": "Define inputs in terms of the facts the service consumes.",
+      "ref": "Exam Guide task 2.1"
+    },
+    {
+      "id": "S1-39", "scenario": "S1", "domain": "D2", "task": "2.2", "difficulty": "demanding",
+      "stem": "An MCP adapter reports a rejected store credit as `isError: true` with a clear reason. The Messages API client serialises that entire object as ordinary text in a successful `tool_result`. Claude sometimes treats the rejection as an issued credit. Which mapping best preserves the failure for the next turn?",
+      "options": [
+        { "text": "Include the reason in the original call’s `tool_result` marked `is_error: true`.", "correct": true, "why": "The client conveys the failure using the receiving API’s field and retains the reason." },
+        { "text": "Return a successful result containing a zero credit amount and add the rejection reason to the audit log.", "trap": "Misleading success", "why": "A successful zero-value operation has different semantics from a rejected request." },
+        { "text": "Omit the result block and send the rejection as a new customer message with the account number.", "trap": "Lost evidence", "why": "The outstanding tool call would lack a correlated response." },
+        { "text": "Preserve the MCP field `isError` on the API block and set `tool_use_id` to the original ID.", "trap": "Tool contract", "why": "The Messages API uses a different field name." }
+      ],
+      "explanation": "An adapter must preserve error semantics across the protocol boundary.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S1-40", "scenario": "S1", "domain": "D2", "task": "2.2", "difficulty": "applied",
+      "stem": "An exchange fails because the last medium jacket sold after your agent checked inventory. The service now offers small and large. Company policy requires consent for any size change. Which result lets the agent resolve this conflict with the fewest additional lookups?",
+      "options": [
+        { "text": "Return an availability error with the remaining sizes and indicate that a new selection is needed.", "correct": true, "why": "The agent can immediately offer the actual alternatives without submitting another request." },
+        { "text": "Report a generic non-retryable error and open a support ticket for every inventory conflict.", "trap": "Unnecessary escalation", "why": "A normal choice between available sizes can be handled in chat." },
+        { "text": "Report a transient infrastructure error and immediately retry the original size with exponential backoff.", "trap": "Blind retry", "why": "Inventory changed, so replaying the old selection does not resolve the conflict." },
+        { "text": "Return a business conflict with the unavailable SKU and direct the agent to query inventory again before offering alternatives.", "trap": "Incomplete coverage", "why": "An additional inventory lookup repeats information the exchange service already has." }
+      ],
+      "explanation": "A business error should tell the caller which input or decision could resolve it.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S1-41", "scenario": "S1", "domain": "D2", "task": "2.3", "family": "refund-gate", "difficulty": "applied",
+      "stem": "In the verification phase the model can call `get_customer`, `lookup_order` and `process_refund`. Audit staff now require that no refund capability be visible to the model until identity is resolved. The agent still needs to answer general questions before verification. What is the smallest change that satisfies this requirement?",
+      "options": [
+        { "text": "Document the restriction in the refund tool’s description and include an example of a blocked attempt.", "trap": "Prompt alone", "why": "The tool remains in the available inventory." },
+        { "text": "Leave the tools visible and intercept refund calls in a hook while identity is unresolved.", "trap": "Weak enforcement", "why": "Blocking execution alone leaves the capability visible." },
+        { "text": "Build the tool list from trusted session state and add `process_refund` only after successful verification.", "correct": true, "why": "The model never sees the restricted capability during the initial phase." },
+        { "text": "Force `get_customer` on every unverified turn and restore automatic choice once verification succeeds.", "trap": "Ignored constraint", "why": "General information requests would also force a customer lookup." }
+      ],
+      "explanation": "Availability, choice and execution controls address distinct requirements.",
+      "ref": "Exam Guide task 2.3"
+    },
+    {
+      "id": "S1-42", "scenario": "S1", "domain": "D2", "task": "2.3", "difficulty": "straightforward",
+      "stem": "After the last order lookup, the service renders a customer-facing explanation from the confirmed result. Repeated lookups on this final request sometimes return a newer status than the receipt shown in the same response. The application must retain the conversation and tool definitions but permit no new calls for this one request. Further lookups must remain possible on later turns. Which setting fits?",
+      "options": [
+        { "text": "Set `tool_choice` to `none` for the explanation request and restore normal selection on the next turn.", "correct": true, "why": "The definitions can remain present while invocation is disabled for one response." },
+        { "text": "Keep `auto` and append an instruction to use the receipt unless the status seems stale.", "trap": "Prompt alone", "why": "Automatic selection still permits a fresh call." },
+        { "text": "Keep `auto` and disable parallel tool use for the final request only.", "trap": "Unsupported configuration", "why": "A limit on concurrency still permits an individual call." },
+        { "text": "Use `any` and mark the previous receipt as the preferred source in the prompt.", "trap": "Tool contract", "why": "On supported models this choice requires a tool call." }
+      ],
+      "explanation": "Choose a request-level tool policy that matches what this stage is allowed to do.",
+      "ref": "Exam Guide task 2.3"
+    },
+    {
+      "id": "S1-43", "scenario": "S1", "domain": "D3", "task": "3.5", "family": "policy-precedence", "difficulty": "applied",
+      "stem": "You use Claude Code to implement refund rules. The owner has examples for a damaged return and a late return, but neither establishes what happens when both conditions apply. The two orderings produce different amounts. What is the most useful next step?",
+      "options": [
+        { "text": "Ask the owner to confirm a decision table for overlapping conditions before implementing the revised refund calculation.", "correct": true, "why": "The table exposes the precedence choice and supplies testable expectations." },
+        { "text": "Encode the amount produced by the current rule order in a regression test and use it to guide refactoring.", "trap": "Unverified assumption", "why": "That preserves an implementation choice before the owner confirms the business rule." },
+        { "text": "Implement the higher-value remedy whenever conditions overlap and ask the owner to review a sample of refunds.", "trap": "Unverified assumption", "why": "This silently chooses a policy the owner has not confirmed." },
+        { "text": "Run the two existing examples as regression tests and refactor the checks until both pass.", "trap": "Incomplete coverage", "why": "Neither example exercises the overlap." }
+      ],
+      "explanation": "Resolve ambiguity in observable behaviour before asking for another implementation.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S1-44", "scenario": "S1", "domain": "D4", "task": "4.1", "difficulty": "straightforward",
+      "stem": "Your agent queues “Don't cancel my replacement” and “Why was this cancelled?” for cancellation. It misses “Could you stop order 421 before it ships?” The last message is actionable under your policy. Which instruction best separates these cases?",
+      "options": [
+        { "text": "Accept requests containing “cancel” and an order reference. Reject those with a nearby negation.", "trap": "Incomplete coverage", "why": "This misses the request to stop shipment, which uses a different verb." },
+        { "text": "Ask for a confidence score and queue messages above the score observed on earlier confirmed cancellations.", "trap": "Uncalibrated confidence", "why": "A score cannot substitute for a definition of the class." },
+        { "text": "Classify by present intent to stop an order. Exclude negated requests and questions about prior cancellations.", "correct": true, "why": "The decision depends on the action requested now, including polite requests phrased as questions." },
+        { "text": "Exclude questions and negated sentences. Look for an instruction to stop or cancel a named order in the rest.", "trap": "Incomplete coverage", "why": "The valid request about order 421 is a question." }
+      ],
+      "explanation": "Contrast requests for action with questions about an earlier action. Sentence form alone cannot distinguish the two.",
+      "ref": "Exam Guide task 4.1"
+    },
+    {
+      "id": "S1-45", "scenario": "S1", "domain": "D4", "task": "4.2", "difficulty": "applied",
+      "stem": "Your agent treats a quoted “Please replace it” as a new request. In forwarded emails, the customer may confirm the earlier choice, withdraw it, or say “I'm not sure anymore.” The prompt already says to follow the latest intent. What examples should you add?",
+      "options": [
+        { "text": "Add several replacement requests written in different tones, keeping each conversation to a single turn.", "trap": "Incomplete coverage", "why": "These examples omit the source of the confusion." },
+        { "text": "Show the same quoted request followed by confirmation, withdrawal and uncertainty, asking for clarification only in the uncertain case.", "correct": true, "why": "The examples demonstrate the evidence that changes the response, including when no action is justified." },
+        { "text": "Pair each quoted request with a response that follows the last sentence, even inside a quotation.", "trap": "Unverified assumption", "why": "Position alone would teach another unreliable shortcut." },
+        { "text": "Show how to ask for fresh confirmation on each forwarded request, including messages that explicitly withdraw the request.", "trap": "Incomplete coverage", "why": "A withdrawal already resolves intent. Another confirmation creates needless friction." }
+      ],
+      "explanation": "Vary the feature that should change the answer and keep irrelevant features stable.",
+      "ref": "Exam Guide task 4.2"
+    },
+    {
+      "id": "S1-46", "scenario": "S1", "domain": "D5", "task": "5.1", "family": "record-versions", "difficulty": "applied",
+      "stem": "In a long exchange the customer originally asked for store credit, then explicitly selected a refund to their card. The running summary accurately records both statements. The assistant reads the earlier preference near the start of the summary and issues store credit. The system already preserves the transcript for audit. Which change best prevents superseded preferences from guiding future actions?",
+      "options": [
+        { "text": "Pin the original remedy and its confirmation at the start of the context as a stable reference.", "trap": "Stale context", "why": "The initial request is the one the customer subsequently withdrew." },
+        { "text": "Keep a current remedy field updated on every explicit change of preference, separate from the audit trail.", "correct": true, "why": "The active state identifies the latest confirmed preference without erasing prior decisions." },
+        { "text": "Include both requests with their timestamps in each payment prompt and rely on the transcript for disambiguation.", "trap": "Context overload", "why": "The model still has to resolve two competing instructions every time." },
+        { "text": "Drop all earlier customer messages each time the customer changes a preference during the conversation.", "trap": "Lost evidence", "why": "This can remove unrelated facts still needed to complete the return." }
+      ],
+      "explanation": "Distinguish mutable decisions from facts that must remain unchanged across summaries.",
+      "ref": "Exam Guide task 5.1"
+    },
+    {
+      "id": "S1-47", "scenario": "S1", "domain": "D5", "task": "5.2", "difficulty": "applied",
+      "stem": "You receive a complaint on the fourth business day after a refund. Policy allows five business days for normal settlement but requires same-day investigation of a rejected transfer. The order page says “refunded.” The processor log shows an initial rejection followed by a successful resubmission yesterday. Its settlement clock starts at acceptance. The customer asks when to check again. What should the agent do?",
+      "options": [
+        { "text": "Escalate as a rejected payment now and include both attempts in the case summary for payments staff.", "trap": "Unverified assumption", "why": "The later acceptance supersedes the earlier rejection." },
+        { "text": "Explain the ordinary settlement window using the date on the first refund request and advise checking again tomorrow.", "trap": "Stale context", "why": "The clock started when the processor accepted the resubmission." },
+        { "text": "Give the customer a settlement window of five business days starting from yesterday's accepted payment.", "correct": true, "why": "The latest payment event determines which rule applies and when to follow up." },
+        { "text": "Treat the order's refunded status as confirmation that the bank has credited the account and refer the customer to their bank.", "trap": "Misleading success", "why": "Issuance and bank settlement are different events." }
+      ],
+      "explanation": "Apply the policy to the latest authoritative payment state. An earlier failed attempt does not determine the new settlement deadline.",
+      "ref": "Exam Guide task 5.2"
+    },
+    {
+      "id": "S1-48", "scenario": "S1", "domain": "D5", "task": "5.2", "difficulty": "straightforward",
+      "stem": "A customer has uploaded the requested proof of purchase twice. Both uploads were readable to the agent, but the verification service rejected them for an unspecified mismatch. Policy allows staff to inspect a mismatch manually. The customer has not asked for a person and the agent has no other means of verification. Which response best balances resolution and verification requirements?",
+      "options": [
+        { "text": "Request a third upload in a different image format and repeat the same verification process.", "trap": "Blind retry", "why": "There is no evidence that readability caused either failure." },
+        { "text": "Decline the return permanently and explain that no verified transaction could be found.", "trap": "Missed escalation", "why": "The mismatch has an authorised review path." },
+        { "text": "Accept the proof because the agent can read both the merchant name and order number.", "trap": "Weak enforcement", "why": "A readable receipt does not override the failed service checks." },
+        { "text": "Escalate for manual verification with the two attempts and the outstanding mismatch documented.", "correct": true, "why": "A permitted human review can resolve the impasse without weakening the verification rule." }
+      ],
+      "explanation": "Escalate when automated attempts have stopped making progress and a human has a meaningful next action.",
+      "ref": "Exam Guide task 5.2"
+    },
+    {
+      "id": "S1-49", "scenario": "S1", "domain": "D5", "task": "5.3", "difficulty": "applied",
+      "stem": "Your policy specialist confirms that loss in transit qualifies for replacement and supplies the applicable policy version. Tracking times out for one of three parcels. Delivery of the other two is confirmed. An alternate service accepts individual tracking numbers and bills by lookup. The original policy result remains valid for the life of the claim. Which TWO actions should the coordinator take to reach a decision without repeating completed work?",
+      "select": 2,
+      "options": [
+        { "text": "Ask the carrier agent to refresh all three parcels using the alternate service and discard the original results.", "trap": "Blind retry", "why": "The two deliveries are already confirmed." },
+        { "text": "Clear the eligibility assessment and request a new policy decision once the carrier returns a final status.", "trap": "Lost evidence", "why": "The policy finding is reusable and has a known version." },
+        { "text": "Pass the missing parcel to fulfilment as lost, with a note that carrier confirmation is pending.", "trap": "Misleading success", "why": "A failed lookup cannot establish loss." },
+        { "text": "Ask the carrier agent to query the alternate service for the unresolved tracking number only.", "correct": true, "why": "This targets only the missing observation." },
+        { "text": "Store the policy version and its eligibility condition in the case record for the final replacement decision.", "correct": true, "why": "This preserves the completed policy work independently of the tracking outcome." }
+      ],
+      "explanation": "Preserve completed findings and direct recovery at the missing evidence. Only confirmed loss satisfies the recorded condition.",
+      "ref": "Exam Guide task 5.3"
+    },
+    {
+      "id": "S1-50", "scenario": "S1", "domain": "D5", "task": "5.5", "difficulty": "demanding",
+      "stem": "Support leadership wants to review 100 automatically resolved cases per week. A new policy affects only 2% of tickets. A proportional sample rarely contains enough affected tickets to estimate whether the new rule is working. Leadership also wants an unbiased estimate of overall error. Which sampling and reporting design meets both goals?",
+      "options": [
+        { "text": "Draw a simple random sample of 100 tickets and report separate rates for the two policy groups.", "trap": "Incomplete coverage", "why": "About two affected tickets per week provide little evidence on the new rule." },
+        { "text": "Sample fifty cases from each group and report the fraction of all sampled tickets with errors.", "trap": "Unverified assumption", "why": "The affected group would count as half of all traffic." },
+        { "text": "Review only affected tickets this month and use their error rate for the entire support queue.", "trap": "Wrong scope", "why": "The sampled cases do not represent the other 98% of tickets." },
+        { "text": "Oversample affected tickets and weight each group’s measured error by its actual share of traffic.", "correct": true, "why": "Extra observations improve visibility into the small group while weighting preserves the population estimate." }
+      ],
+      "explanation": "Design the sample for the subgroup question and the estimate for the population question.",
+      "ref": "Exam Guide task 5.5"
+    }
+  ]
+}

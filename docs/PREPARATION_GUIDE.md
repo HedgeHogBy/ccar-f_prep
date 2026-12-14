@@ -51,7 +51,7 @@ These come from the 12 official sample questions plus the passers' write-ups. Th
    - Prefer schemas, tool boundaries, explicit IDs and categorical criteria over "be conservative" or "only report high-confidence issues" 🟡 ([dev.to](https://dev.to/suraj_khaitan_f893c243958/i-passed-the-claude-certified-architect-foundations-cca-f-exam-my-journey-lessons-and-98j)).
 5. **Errors should be structured and honest.**
    - Report the failure type, the attempted query, partial results and alternatives.
-   - Never return an empty result as "success", never hide the error, and don't kill the whole workflow over one failure ✅ (Q8).
+   - A completed lookup can succeed with no matches. Report a timeout as a failure and preserve the parts of the search that succeeded ✅ (Q8).
 6. **Practise least privilege and small toolsets.**
    - Give each agent 4–5 scoped tools, plus a narrow cross-role tool such as `verify_fact` when round trips hurt ✅ (Q9).
 7. **Independent review beats self-review.**
@@ -75,7 +75,7 @@ These come from the 12 official sample questions plus the passers' write-ups. Th
 
 **Distractor anatomy.** Wrong answers are usually *technically valid but not production-grade*. They tend to be over-engineered (a new classifier, model or service), under-powered (a prompt tweak), or invented (a flag or file that doesn't exist) 🟡.
 
-**Answer-position quirk.** In the official guide, 11 of 12 sample answers are "A". The live exam shuffles answers, so this tells you nothing and you shouldn't rely on it.
+**Check whether the lesson transfers.** After reviewing a public example, try a different case on the same task. Explain which requirement rules out the closest alternative. The emulator identifies 12 close parallels in answer review and separates their first-attempt results from other cases.
 
 ## 4. Study plan (about 6–10 weeks, 30–60 hours)
 
@@ -101,7 +101,7 @@ ITOne warns that habits from Cursor or Codex can mislead you, so learn *Claude's
 - Keep an "anti-patterns" sheet of every distractor that fooled you, and why it was wrong.
 - Optionally take a second opinion from a free mock such as [ccaf.cyberskill.world](https://ccaf.cyberskill.world) or the [utkarsh1agarwal 6×60 player](https://github.com/utkarsh1agarwal/claude-architect-exam-guide).
 
-**Rotate question banks.** A second consecutive full mock repeats about 11 of 60 items on average, and a third about 33. Use the exposure counts to interpret scores. See [COMPARISON.md](COMPARISON.md#other-exam-engines-to-try-and-in-what-order) for alternatives.
+**Check how many questions are new.** In 1,000 simulated sequences using the 300-question bank, the second full mock averaged 0.13 previously seen items and the third averaged 2.50. Individual draws vary. Use the exposure counts in History to interpret your score, especially after drills. See [COMPARISON.md](COMPARISON.md#other-exam-engines-to-try-and-in-what-order) for other question banks.
 
 **Readiness.** Consider accuracy on unseen questions, pace and whether you can explain the closest distractors. The simulator’s raw score conversion is a local estimate. A specific simulated score cannot predict a pass.
 

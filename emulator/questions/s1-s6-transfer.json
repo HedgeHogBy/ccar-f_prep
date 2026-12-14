@@ -1,7 +1,7 @@
 {
   "questions": [
     {
-      "id": "S2-26", "scenario": "S2", "domain": "D2", "task": "2.5",
+      "id": "S2-26", "scenario": "S2", "domain": "D2", "task": "2.5", "difficulty": "applied",
       "stem": "Quillstone is replacing an event type called `OrderAccepted`. Generated files contain thousands of mentions. Engineers need the lines that import the symbol from `@quill/events` in handwritten TypeScript under `apps/`. Imports here fit on one line. The first step must produce a short list of likely call sites with line numbers. Which approach fits?",
       "options": [
         { "text": "Use Glob to list TypeScript files named after the event, then read the imports in those files.", "trap": "Incomplete coverage", "why": "Event consumers can have unrelated filenames. Restricting the search by filename would miss them." },
@@ -13,7 +13,7 @@
       "ref": "Exam Guide task 2.5"
     },
     {
-      "id": "S5-23", "scenario": "S5", "domain": "D2", "task": "2.2",
+      "id": "S5-23", "scenario": "S5", "domain": "D2", "task": "2.2", "difficulty": "applied",
       "stem": "A CI reviewer calls an MCP tool to list unresolved discussions. A valid empty list permits a clean review. On a timeout the tool also returns an empty list, and the bot reports several disputed changes as resolved. The workflow can retry one failed request and must distinguish an incomplete check. What contract should the tool expose?",
       "options": [
         { "text": "Use a normal empty list for either outcome and place the timeout warning in the CI job summary.", "trap": "Misleading success", "why": "The reviewer still receives the same response for both outcomes. It can publish a false clean result." },
@@ -25,7 +25,7 @@
       "ref": "Exam Guide task 2.2"
     },
     {
-      "id": "S6-23", "scenario": "S6", "domain": "D2", "task": "2.4",
+      "id": "S6-23", "scenario": "S6", "domain": "D2", "task": "2.4", "difficulty": "applied",
       "stem": "Corvid stores versioned supplier instructions behind an MCP server. An operator wants to browse available versions and attach a specific read-only document to an extraction request. The model may also need to ask the registry to recalculate a supplier’s risk rating. Both operations already enforce access rights on the server. How should the integration present them?",
       "options": [
         { "text": "Expose versioned documents as listable MCP resources and provide a separate tool for requesting a recalculation.", "correct": true, "why": "The operator can identify and attach a specific document while the model can request a computation through a tool." },
@@ -37,19 +37,19 @@
       "ref": "Exam Guide task 2.4"
     },
     {
-      "id": "S1-26", "scenario": "S1", "domain": "D3", "task": "3.3",
-      "stem": "The support team uses Claude Code to maintain an evaluator. Only files ending in `.refund.case.json` need the rule that a negative test must start with an unverified customer. Test fixtures and production examples share directories. Engineers want a single version-controlled rule that loads automatically for matching files added anywhere. Which change best meets those constraints?",
+      "id": "S1-26", "scenario": "S1", "domain": "D3", "task": "3.3", "difficulty": "applied", "family": "scoped-rules",
+      "stem": "You maintain the support agent's refund evaluation suite in Claude Code. Negative tests must start with an unverified customer, but the same directories also contain examples used in production. Only the test files end in `.refund.case.json`. You want sessions that access only the production examples to skip this instruction. Where should you put it so that it loads for matching files in new directories throughout the repository?",
       "options": [
-        { "text": "Maintain a CLAUDE.md in each fixture directory and copy the nearest one whenever a new folder is added.", "trap": "Wrong scope", "why": "Directory scope includes production examples in the same folder and creates several copies to maintain." },
-        { "text": "Commit a root CLAUDE.md section for the fixture suffix and include a worked negative example of the rule.", "trap": "Wrong scope", "why": "The section is present even in unrelated sessions. Naming a suffix in prose does not control loading." },
-        { "text": "Define a project skill and add a review checklist asking contributors to invoke it before changing refund fixtures.", "trap": "Manual overhead", "why": "A manual reminder still requires the contributor to recognise the relevant files and invoke the skill." },
-        { "text": "Create a rule under `.claude/rules/` with `paths` frontmatter matching `**/*.refund.case.json` and commit it.", "correct": true, "why": "Conditional path matching handles current and future fixtures in any directory without loading the rule for neighbouring files." }
+        { "text": "In each directory's CLAUDE.md alongside an import of the test conventions from a shared file.", "trap": "Wrong scope", "why": "That also loads the convention for adjacent production examples and misses future directories." },
+        { "text": "In a root CLAUDE.md section titled “Refund test files” with a separate example for `*.refund.case.json`.", "trap": "Wrong scope", "why": "The section is present even in unrelated sessions. Naming a suffix in prose does not control loading." },
+        { "text": "In a rule covering the entire evaluation subtree with the production exceptions listed in the body.", "trap": "Wrong scope", "why": "The test convention still loads when you work on the adjacent examples." },
+        { "text": "In a committed `.claude/rules/` file whose `paths` frontmatter specifies the glob `**/*.refund.case.json`.", "correct": true, "why": "Conditional path matching handles current and future fixtures in any directory without loading the rule for neighbouring files." }
       ],
       "explanation": "Use a path-scoped rule when the naming pattern carries the distinction across directory boundaries.",
       "ref": "Exam Guide task 3.3"
     },
     {
-      "id": "S3-28", "scenario": "S3", "domain": "D3", "task": "3.4",
+      "id": "S3-28", "scenario": "S3", "domain": "D3", "task": "3.4", "difficulty": "applied",
       "stem": "Meridian will change how source IDs are generated. Three services and a weekly report reader share the format. Existing citations must remain resolvable. The coordinator team prefers an adapter, while the reporting team wants to backfill old IDs. Before approving edits, the architect wants a comparison based on actual consumers. How should the engineer use Claude Code?",
       "options": [
         { "text": "Implement the adapter in a forked session and compare its test results with those of the current production version.", "trap": "Ignored constraint", "why": "The architect needs evidence about both approaches before code changes. A passing adapter alone does not provide it." },
@@ -61,7 +61,7 @@
       "ref": "Exam Guide task 3.4"
     },
     {
-      "id": "S6-24", "scenario": "S6", "domain": "D3", "task": "3.5",
+      "id": "S6-24", "scenario": "S6", "domain": "D3", "task": "3.5", "difficulty": "applied",
       "stem": "A date parser maintained with Claude Code now passes all German invoice samples but fails two UK credit notes. The engineer can provide the raw strings and the expected ISO dates. A separate reviewer requests clearer error messages. What feedback should the engineer give first to resolve the regression while protecting existing behaviour?",
       "options": [
         { "text": "Describe the UK formatting rules more precisely and ask for a new implementation covering both regions from scratch.", "trap": "Unclear instructions", "why": "A replacement based only on prose can miss the observed boundary or break German dates." },
@@ -73,7 +73,7 @@
       "ref": "Exam Guide task 3.5"
     },
     {
-      "id": "S6-25", "scenario": "S6", "domain": "D3", "task": "3.2",
+      "id": "S6-25", "scenario": "S6", "domain": "D3", "task": "3.2", "difficulty": "demanding",
       "stem": "Corvid’s schema migration checklist is used by a release engineer twice per quarter. It includes a comparison against archived schemas that produces thousands of lines. All maintainers should receive checklist changes through Git. They want the comparison to run on demand and leave only its summary in the conversation about release decisions. Which setup fits?",
       "options": [
         { "text": "Commit the checklist in the root CLAUDE.md and instruct Claude to discard comparison details once the release summary is written.", "trap": "Context overload", "why": "The instructions load for unrelated work, and comparison output can accumulate in the main conversation." },
@@ -85,7 +85,7 @@
       "ref": "Exam Guide task 3.2"
     },
     {
-      "id": "S1-27", "scenario": "S1", "domain": "D5", "task": "5.3",
+      "id": "S1-27", "scenario": "S1", "domain": "D5", "task": "5.3", "difficulty": "applied",
       "stem": "A support coordinator delegates shipment tracing and payment review for one order. Payment review succeeds. The carrier subagent checks two parcels, confirms one delivery and exhausts its retry budget on the second. The coordinator can still contact an alternate carrier service. What should the shipping subagent return so the coordinator can recover without repeating completed work?",
       "options": [
         { "text": "Return the confirmed parcel and its evidence, identify the unresolved parcel and timeout, and include the remaining lookup alternative.", "correct": true, "why": "The coordinator knows precisely which result to keep and which parcel needs a separate recovery decision." },
@@ -97,7 +97,7 @@
       "ref": "Exam Guide task 5.3"
     },
     {
-      "id": "S6-26", "scenario": "S6", "domain": "D2", "task": "2.1",
+      "id": "S6-26", "scenario": "S6", "domain": "D2", "task": "2.1", "difficulty": "applied",
       "stem": "The extraction agent can use `find_invoice` with a supplier-issued number and `find_posting` with an ERP ID. Both identifiers are ten digits long. The agent often chooses the wrong tool when users paste an ID with a label such as “ERP reference”. The backends cannot be merged. Which first change should improve routing?",
       "options": [
         { "text": "Add a ten-digit pattern to both input schemas and reject requests with any other identifier length.", "why": "Both identifiers already satisfy that pattern. Input length cannot distinguish their origin.", "trap": "Ignored constraint" },
@@ -109,7 +109,7 @@
       "ref": "Exam Guide task 2.1"
     },
     {
-      "id": "S2-27", "scenario": "S2", "domain": "D1", "task": "1.4",
+      "id": "S2-27", "scenario": "S2", "domain": "D1", "task": "1.4", "difficulty": "applied",
       "stem": "Quillstone’s release assistant must run the API compatibility check against the proposed package before publication. A successful check is recorded against a build digest. Last week an engineer rebuilt the package after the check and the assistant published the replacement using the earlier result. What should the publication step require?",
       "options": [
         { "text": "A successful compatibility result in the current conversation and an explicit confirmation of the planned package name.", "why": "The conversation still contains the success from the earlier build.", "trap": "Stale context" },
@@ -121,15 +121,15 @@
       "ref": "Exam Guide task 1.4"
     },
     {
-      "id": "S2-28", "scenario": "S2", "domain": "D1", "task": "1.6",
-      "stem": "Quillstone has agreed on a new interface for its shared pricing package. Each consuming application can migrate independently once the package exports both interfaces. The old interface can disappear only after every consumer has migrated. A reviewer wants to isolate regressions by application and keep the main branch buildable at each merge. How should the work be decomposed?",
+      "id": "S2-28", "scenario": "S2", "domain": "D1", "task": "1.6", "difficulty": "demanding",
+      "stem": "The pricing package and three applications deploy independently. Your first migration attempt removed `priceFor` when it added `quoteFor`. Two applications immediately failed to build with “no exported member priceFor.” Reverting the package fixed those builds but broke the migrated application. You must keep each merge deployable and make it possible to roll back one application without reverting the others. Which plan should you use?",
       "options": [
-        { "text": "Migrate each application on a separate branch, merge the consumers as they pass local tests and update the package last.", "why": "The consumers require the new export, which is absent on the main branch until the package update.", "trap": "Ignored constraint" },
-        { "text": "Replace the package interface first, then assign each affected application to an independent migration agent.", "why": "Removing the old contract immediately breaks consumers that still depend on it.", "trap": "Incomplete coverage" },
-        { "text": "Prepare all package and application changes in one pass and merge a single patch after the integration tests pass.", "why": "One combined change makes it difficult to isolate failures and review the applications independently.", "trap": "Ignored constraint" },
-        { "text": "Publish both interfaces first, migrate and verify each consumer independently, then remove the old export after checking all uses.", "correct": true, "why": "The compatible intermediate state allows parallel work and independent merges while the final check protects remaining consumers." }
+        { "text": "Merge callers of `quoteFor` behind a runtime feature flag before the package makes the new function available.", "why": "The missing static import breaks compilation even when the flag is off.", "trap": "Ignored constraint" },
+        { "text": "Replace `priceFor` in the package first and assign a separate migration agent to each affected application.", "why": "Removing the old contract immediately breaks consumers that still depend on it.", "trap": "Incomplete coverage" },
+        { "text": "Release the package and all three applications together, retaining the package that exports `priceFor` for emergency rollback.", "why": "Rolling back an individual caller against the new package would still fail.", "trap": "Ignored constraint" },
+        { "text": "Maintain both exports through the migration until no supported application release or rollback target requires `priceFor`.", "correct": true, "why": "Both caller versions remain compatible during the migration and its rollback window." }
       ],
-      "explanation": "Enforce dependencies between stages while keeping independent work separate, particularly when each intermediate state has to build.",
+      "explanation": "Design the transition around the combinations of versions that can coexist, including rollback versions.",
       "ref": "Exam Guide task 1.6"
     }
   ]

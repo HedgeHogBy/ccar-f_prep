@@ -72,7 +72,11 @@ test('legacy saves reject stale choices and missing questions, snapshots stay in
 test('adaptive practice uses other cases on weak tasks and respects recovered misses', () => {
   const history = [{ items: [{ id: 'S1-05', ok: false }, { id: 'S1-15', ok: true }] }];
   const form = adaptiveForm(bank, history, 9);
-  assert.equal(byId[form.items[0].id].scenario, 'S5');
+  const first = byId[form.items[0].id];
+  const missed = byId['S1-05'];
+  assert.ok(!history[0].items.some(item => item.id === first.id));
+  assert.notEqual(first.scenario, missed.scenario);
+  assert.notEqual(first.family, missed.family);
   for (const id of ids(form)) {
     assert.equal(byId[id].task, '2.2');
     assert.notEqual(id, 'S1-05');
@@ -87,10 +91,25 @@ test('legacy history counts as exposure without fabricating timing or mistake ta
     { id: 'S1-01', ok: false, elapsedSec: 22, answered: true, task: '1.4', mistakes: ['Prompt alone'] }
   ] }], byId);
   assert.deepEqual(stats.first, { total: 2, correct: 0 });
+  assert.deepEqual(stats.levels, {});
   assert.deepEqual(stats.repeats, { total: 1, correct: 1 });
   assert.deepEqual(stats.domains.D2, { total: 1, correct: 0 });
   assert.deepEqual(stats.timing, { '1.4': { seconds: 22, count: 1 }, '2.2': { seconds: 8, count: 1 } });
   assert.deepEqual(stats.mistakes, [['Prompt alone', 1]]);
+});
+
+test('difficulty reports use first encounters and retain the original editorial estimate', () => {
+  const stats = progress([{ items: [
+    { id: 'S1-05', ok: false, difficulty: 'applied' },
+    { id: 'S1-01', ok: false }
+  ] }, { items: [
+    { id: 'S1-05', ok: true, difficulty: 'demanding' },
+    { id: 'S1-01', ok: true, difficulty: 'applied' },
+    { id: 'S1-02', ok: true, difficulty: 'straightforward' }
+  ] }], byId);
+  assert.deepEqual(stats.levels, {
+    applied: { correct: 0, total: 1 }, straightforward: { correct: 1, total: 1 }
+  });
 });
 
 test('attempted errors take priority over skipped questions in adaptive practice', () => {

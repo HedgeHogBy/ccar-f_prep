@@ -106,16 +106,14 @@ export function buildExam(bank, { seed = Date.now(), totalItems = EXAM.totalItem
       // Expected demand on each scenario's free slots from the other open domains.
       const slack = (s, d) => free(s) - open.filter((o) => o.d !== d)
         .reduce((sum, o) => sum + o.need * o.avail.filter((x) => x.scenario === s).length / o.avail.length, 0);
-      let best = null, bestUrgency = 0;
-      for (const { d, need, avail } of open) {
-        const urgency = need / avail.length;
-        if (urgency > bestUrgency) {
-          bestUrgency = urgency;
-          // Take from the least contested scenario, preferring unseen items within it.
-          best = avail.sort((a, b) => (slack(b.scenario, d) - slack(a.scenario, d)) || (avoid.has(a.id) - avoid.has(b.id)))[0];
-        }
-      }
-      if (!best) break;
+      if (!open.length) break;
+      const { d, avail } = open.reduce((a, b) => b.need / b.avail.length > a.need / a.avail.length ? b : a);
+      // All candidates in a scenario share its slack until the next pick.
+      const room = new Map(scenarios.map(s => [s, slack(s, d)]));
+      const best = avail.reduce((a, b) => {
+        const diff = room.get(b.scenario) - room.get(a.scenario);
+        return diff > 0 || (diff === 0 && avoid.has(a.id) && !avoid.has(b.id)) ? b : a;
+      });
       take(best);
     }
   }

@@ -1,0 +1,332 @@
+{
+  "questions": [
+    {
+      "id": "S5-24", "scenario": "S5", "domain": "D1", "task": "1.2", "family": "coordinator-status", "difficulty": "applied",
+      "stem": "Brightwater runs one reviewer for database migrations and another for application code. A PR changes both. Each reviewer can submit a final check to GitHub under the same name. The migration reviewer reports a blocker, but a later clean application review changes the check to passing. Which design best prevents this outcome while allowing the two reviews to run concurrently?",
+      "options": [
+        { "text": "Have a coordinator collect required review outcomes and publish one combined check for the revision.", "correct": true, "why": "The coordinator can retain a blocking outcome regardless of arrival order." },
+        { "text": "Combine both domains in a single review request and remove the two specialized passes.", "trap": "Ignored constraint", "why": "The team wants the two reviews to proceed concurrently." },
+        { "text": "Start the migration reviewer last so its conclusions usually appear after the application review.", "trap": "Unverified assumption", "why": "Task duration can change the order and either reviewer can find a blocker." },
+        { "text": "Ask both reviewers to read the current check immediately before publishing their own result.", "trap": "Wrong scope", "why": "Concurrent updates can still overwrite each other." }
+      ],
+      "explanation": "Assign responsibility for a shared status to a component that can account for every required result.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S5-25", "scenario": "S5", "domain": "D1", "task": "1.3", "difficulty": "applied",
+      "stem": "A coordinator sends a diff to a test specialist and a reviewer in parallel. The reviewer must assess whether the tests proposed by the specialist actually reproduce the bug. On many runs it concludes that no tests were supplied, even though the specialist returns valid tests a few seconds later. Which change best preserves useful concurrency?",
+      "options": [
+        { "text": "Schedule the review after a fixed delay based on the median time required for test generation.", "trap": "Latency risk", "why": "Elapsed time does not establish that the current artifact is available." },
+        { "text": "Remind the reviewer that the other agent is preparing tests and ask it to wait before answering.", "trap": "Prompt alone", "why": "Waiting does not deliver another agent's results into its context." },
+        { "text": "Review the production diff during test generation and pass the proposed tests to a subsequent verification step.", "correct": true, "why": "The independent review overlaps generation while dependent verification waits for the artifact." },
+        { "text": "Supply the previous run's proposed tests to the reviewer at dispatch and generate replacements concurrently.", "trap": "Stale context", "why": "Earlier proposals may cover different changes." }
+      ],
+      "explanation": "Model dependencies between outputs explicitly. Only steps whose inputs already exist can run independently.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S5-26", "scenario": "S5", "domain": "D1", "task": "1.4", "difficulty": "applied",
+      "stem": "Two commits arrive on a pull request in quick succession. A review of the first commit finishes after the second commit has moved the code and fixed the issue. GitHub would still accept a general comment describing the old defect. Which check should the publishing step perform to keep obsolete findings off the current review?",
+      "options": [
+        { "text": "Compare the reviewed commit with the current PR head at publication and suppress superseded findings.", "correct": true, "why": "The decision is made against the actual revision that would receive the feedback." },
+        { "text": "Compare the target branch with the branch recorded when the review started and proceed if unchanged.", "trap": "Incomplete coverage", "why": "Both commits can target the same branch." },
+        { "text": "Cancel the earlier job when a later push arrives and rely on cancellation to prevent publication.", "trap": "Latency risk", "why": "An in-flight publishing step can still run before cancellation takes effect." },
+        { "text": "Publish the finding when its file path still exists in the latest revision of the pull request.", "trap": "Unverified assumption", "why": "The file can remain while the defect disappears." }
+      ],
+      "explanation": "Recheck mutable prerequisites at the boundary where an external action is taken.",
+      "ref": "Exam Guide task 1.4"
+    },
+    {
+      "id": "S5-27", "scenario": "S5", "domain": "D1", "task": "1.5", "difficulty": "applied",
+      "stem": "You want your CI reviewer to see the exit status and first failing assertion after each test run. A failed assertion produces a nonzero exit and the tool reports an error. Operations needs complete logs for both outcomes. Search commands use the same shell tool. How should you limit the output sent to the reviewer?",
+      "options": [
+        { "text": "Wrap test execution to archive both output streams and return a compact result on success and failure.", "correct": true, "why": "The wrapper can capture the status and diagnostics even on nonzero exits, leaving searches alone." },
+        { "text": "Forward every shell result to the reviewer and have it extract the first assertion for the run log.", "trap": "Context overload", "why": "The reviewer sees all the output and the run log loses details." },
+        { "text": "Archive results in a `PostToolUse` hook for successful test commands and summarize each archived result.", "trap": "Incomplete coverage", "why": "A tool error follows the failure path, so the failing assertions are missed." },
+        { "text": "Set the runner to emit just the status and first failure, and archive its output for each command.", "trap": "Lost evidence", "why": "Suppressing diagnostics at the source loses the full log that operations needs." }
+      ],
+      "explanation": "Scope output processing to the operation that produced the data and retain diagnostics outside the model's working context.",
+      "ref": "Exam Guide task 1.5 · https://code.claude.com/docs/en/hooks#posttoolusefailure"
+    },
+    {
+      "id": "S5-28", "scenario": "S5", "domain": "D1", "task": "1.6", "difficulty": "applied",
+      "stem": "A date library changes how it parses explicit formats. Your inventory shows 70 consumers, 19 of which pass a format on reachable paths. Only eight services can receive a detailed review. Five handle settlement dates with limited tests, and several others format internal reports with no tests at all. You need to minimize the business impact of missed regressions. How should you prioritize the work?",
+      "options": [
+        { "text": "Rank services that pass an explicit format by their test coverage and review the eight with the least coverage.", "trap": "Wrong scope", "why": "This can select low-impact reports ahead of settlement paths with only slightly better coverage." },
+        { "text": "Rank the 70 consumers by transaction volume and prioritize high-volume services that lack integration tests.", "trap": "Incomplete coverage", "why": "A high-volume service using the default format may be unaffected." },
+        { "text": "Review reachable uses of explicit formats in order of potential business loss and gaps in test coverage.", "correct": true, "why": "The first pass identifies exposure and gives the second pass evidence for selection." },
+        { "text": "Review the eight services with the most explicit formats, counting each call site as a separate exposure.", "trap": "Incomplete coverage", "why": "Call count alone omits the consequences of a regression and the safeguards already in place." }
+      ],
+      "explanation": "When exhaustive review is impossible, use a broad inexpensive pass to determine where deeper analysis is warranted.",
+      "ref": "Exam Guide task 1.6"
+    },
+    {
+      "id": "S5-29", "scenario": "S5", "domain": "D1", "task": "1.7", "difficulty": "straightforward",
+      "stem": "A nightly technical debt review has been resumed for 40 nights. Its context contains obsolete findings, long diffs and repeated summaries. The job now reports issues from archived modules. Each run is intended to assess the current checkout independently, except that reviewers must retain a short approved list of exceptions. The exceptions already live in a versioned file. How should the next run start?",
+      "options": [
+        { "text": "Resume the previous session after removing references to archived modules from its most recent summary.", "trap": "Stale context", "why": "The older investigation can still influence an assessment meant to be independent." },
+        { "text": "Start a fresh session using the current checkout and the approved exceptions file as explicit input.", "correct": true, "why": "This preserves the required decisions without importing irrelevant history." },
+        { "text": "Fork the most recent review and ask the fork to focus on modules with changes since yesterday.", "trap": "Wrong scope", "why": "A fork inherits the history and a changes-only review misses untouched current issues." },
+        { "text": "Omit all stored context and ask the reviewer to infer accepted exceptions from the patterns in the code.", "trap": "Lost evidence", "why": "Approved exceptions are available and cannot be inferred reliably from implementation patterns." }
+      ],
+      "explanation": "Start a new session when inherited history has become a liability and the required durable context is available separately.",
+      "ref": "Exam Guide task 1.7"
+    },
+    {
+      "id": "S5-30", "scenario": "S5", "domain": "D1", "task": "1.2", "difficulty": "applied",
+      "stem": "A review coordinator assigns one file at a time to an agent that suggests tests. After each suggestion, it adds the proposed test file to the queue as a new file to review. The logs show an endless series of tests for other generated tests. The team wants coverage suggestions for every file changed by the author. What is the most appropriate correction?",
+      "options": [
+        { "text": "Set a fixed turn limit based on historical PR sizes and reserve a final turn for reporting.", "trap": "Incomplete coverage", "why": "This can truncate legitimate large changes without fixing queue growth." },
+        { "text": "Limit the review queue to the original set of changed files on the submitted revision.", "correct": true, "why": "Generated artifacts no longer expand the set of inputs without bound." },
+        { "text": "Stop the run after the same test filename appears twice in the review queue.", "trap": "Blind retry", "why": "Each newly proposed test may have a different filename." },
+        { "text": "Ask the agent to recommend fewer tests when it recognizes a familiar test pattern.", "trap": "Unclear instructions", "why": "The coordinator would still feed every suggestion back into the queue." }
+      ],
+      "explanation": "Define the set of work and its completion condition independently of the artifacts produced along the way.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S5-31", "scenario": "S5", "domain": "D2", "task": "2.1", "difficulty": "applied",
+      "stem": "Your reviewer sends a source line number to a legacy wrapper that interprets it as a position in the diff. Comments drift after the first hunk. You are replacing the wrapper with a new GitHub review integration that must support both deleted and added lines. How should you define the tool's location arguments?",
+      "options": [
+        { "text": "Accept a path and positive integer line and check the number against the length of the head revision.", "trap": "Incomplete coverage", "why": "A deleted line refers to the old version. A valid number in the head can identify unrelated code." },
+        { "text": "Accept a path and a short quote from the diff and attach the comment to its first matching line.", "trap": "Unverified assumption", "why": "The same code can appear in both versions or in several hunks." },
+        { "text": "Accept a file path, file line and diff side, then validate the location against the reviewed diff.", "correct": true, "why": "The side distinguishes deletions on the left from additions on the right. Validation ties the coordinate to the reviewed change." },
+        { "text": "Accept the hunk number and line offset and pass that offset as GitHub's `line` for the chosen side.", "trap": "Tool contract", "why": "A hunk-relative offset is different from the file line that GitHub expects." }
+      ],
+      "explanation": "Use file coordinates on the appropriate side of the reviewed diff. GitHub is retiring the older position parameter.",
+      "ref": "Exam Guide task 2.1 · https://docs.github.com/en/rest/pulls/comments#create-a-review-comment-for-a-pull-request"
+    },
+    {
+      "id": "S5-32", "scenario": "S5", "domain": "D2", "task": "2.2", "difficulty": "demanding",
+      "stem": "GitHub accepts three of five inline comments in a publishing run. A fourth points outside the current diff and the fifth is temporarily rate limited. The MCP wrapper reports a single failed operation. On retries, developers receive copies of the three published comments. Which TWO changes should the team make to the result contract?",
+      "select": 2,
+      "options": [
+        { "text": "Report the entire run as retryable when at least one of the failed comments can be retried.", "trap": "Blind retry", "why": "Repeating the run can duplicate successful publications." },
+        { "text": "Distinguish the invalid location from the temporary limit and include the relevant correction or retry guidance.", "correct": true, "why": "The failed items need different responses." },
+        { "text": "Report the number of published comments as the result and send remaining diagnostics to a log file.", "trap": "Misleading success", "why": "A count cannot tell the caller which findings still need action." },
+        { "text": "Return only the first rejected comment and rely on the caller to infer which later items were skipped.", "trap": "Lost evidence", "why": "The fifth item was attempted and has its own recovery condition." },
+        { "text": "Return a status and published comment ID for each successful item keyed by the original finding.", "correct": true, "why": "The caller can exclude completed work when recovering." }
+      ],
+      "explanation": "When a write can succeed partially, return enough per-item information to retry only the outstanding operations.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S5-33", "scenario": "S5", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
+      "stem": "You maintain an approved MCP configuration containing only an issue reader. A shared CI runner may acquire additional servers through project or user settings. Which invocation keeps the reviewer's MCP inventory limited to the approved file?",
+      "options": [
+        { "text": "Add the issue reader to the project's MCP configuration and load the normal settings for the run.", "trap": "Incomplete coverage", "why": "This can still include servers from other scopes." },
+        { "text": "List the permitted servers in the prompt passed with `-p` and include the reviewed file as context.", "trap": "Prompt alone", "why": "Prompt instructions do not control the loaded configuration." },
+        { "text": "Pass the approved file through `--mcp-config` and grant the job permission to use the issue reader.", "trap": "Too much access", "why": "A grant for the issue reader does not remove servers loaded from other scopes." },
+        { "text": "Pass the reviewed file with `--mcp-config` and use `--strict-mcp-config` for the CI invocation.", "correct": true, "why": "This limits the invocation to the servers specified for the job." }
+      ],
+      "explanation": "Use strict MCP configuration to limit which servers load. The exact CLI switches are supplemental practice beyond the guide’s CI examples.",
+      "ref": "Exam Guide task 2.4"
+    },
+    {
+      "id": "S5-34", "scenario": "S5", "domain": "D2", "task": "2.5", "family": "indirect-usage", "difficulty": "applied",
+      "stem": "Your reviewer proposes deleting `parse_date` because it sees no direct calls. You find `from dates import parse_date as parse` in `util/__init__.py`, which re-exports `parse`. The pull request only touches `dates.py`. You have the full checkout and want to verify the finding before posting it. What should you do first?",
+      "options": [
+        { "text": "Search for `parse_date(` throughout the checkout and count uses outside the function's defining module.", "trap": "Incomplete coverage", "why": "Calls through the exported name use a different spelling." },
+        { "text": "Trace uses of `parse` inside `util/__init__.py` and check whether any other module imports `dates` directly.", "trap": "Incomplete coverage", "why": "Other modules can import the re-export from util without ever referring to dates." },
+        { "text": "Run the tests added by the pull request and infer that the function is unused if none exercise it.", "trap": "Unverified assumption", "why": "New tests do not represent every caller in the repository." },
+        { "text": "Use Grep to follow imports and re-exports across the checkout, then inspect calls through the aliases.", "correct": true, "why": "A consumer can call the function as parse or rename it again at import time." }
+      ],
+      "explanation": "The scope of a review comment can be narrower than the scope of the evidence needed to substantiate it.",
+      "ref": "Exam Guide task 2.5"
+    },
+    {
+      "id": "S5-35", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "demanding",
+      "stem": "Brightwater's review job runs Claude Code in print mode. A maintainer adds `--allowedTools \"Read\"` expecting the reviewer to have no other built-in tools. A trace shows that it can still request an edit. The maintainer wants the tool list itself restricted to Read and wants reads of ordinary files in the local checkout to proceed without prompts. What should the maintainer change?",
+      "options": [
+        { "text": "Append the instruction \"Use Read for every file operation\" to the system prompt for the review.", "trap": "Prompt alone", "why": "An instruction leaves the tool list unchanged." },
+        { "text": "Repeat `--allowedTools \"Read\"` in the project configuration to override the default list of tools.", "trap": "Unsupported configuration", "why": "Preapproval for one tool does not remove other tools." },
+        { "text": "Add `--disallowedTools \"Edit\"` while keeping the default built-in tools available to the job.", "trap": "Incomplete coverage", "why": "Other built-in tools outside the requested inventory remain available." },
+        { "text": "Use `--tools \"Read\"` to restrict the built-in inventory and retain the Read permission if needed.", "correct": true, "why": "Tool availability and permission to execute a tool without prompting are separate settings." }
+      ],
+      "explanation": "Use availability controls for the tool inventory and permission settings for approvals.",
+      "ref": "Exam Guide task 3.6"
+    },
+    {
+      "id": "S5-36", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
+      "stem": "A GitHub Actions job invokes Claude Code with `-p`. The team wants to display tool activity as the review runs and collect the final result for a downstream job. The current `--output-format json` invocation produces a single object at the end of the run. The team does not need individual text tokens. Which change best meets the requirement?",
+      "options": [
+        { "text": "Use `--output-format stream-json --verbose` and handle complete events, including the final result.", "correct": true, "why": "The job receives a stream of structured events it can process incrementally." },
+        { "text": "Use `--input-format stream-json` and send the review instructions as individual lines to the process.", "trap": "Wrong scope", "why": "Input framing has no effect on when output events are emitted." },
+        { "text": "Run with text output and identify completed tool calls by matching phrases in the assistant's response.", "trap": "Unverified assumption", "why": "Narrative text is an unreliable source of tool events." },
+        { "text": "Keep `--output-format json` and add a schema with one array element for each tool invocation.", "trap": "Unsupported configuration", "why": "The schema can change the final payload but does not enable incremental delivery." }
+      ],
+      "explanation": "Choose a streaming output format for live progress and handle the terminal event separately from intermediate activity.",
+      "ref": "Exam Guide task 3.6"
+    },
+    {
+      "id": "S5-37", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
+      "stem": "Your nightly job gives each module its own `claude -p` process and a budget of six agentic turns. A run uses the entire allowance after checking just two of five files. It has already identified one valid issue. The dashboard must retain confirmed findings and distinguish partial coverage from a completed review. How should the job handle this?",
+      "options": [
+        { "text": "Stop after six findings per invocation and mark modules with fewer results as fully reviewed.", "trap": "Misleading success", "why": "A finding count measures neither turns nor coverage." },
+        { "text": "Apply `--max-turns 6` to each process and discard its findings if the process stops at the limit.", "trap": "Lost evidence", "why": "This enforces the limit but drops a confirmed finding." },
+        { "text": "Enforce `--max-turns 6` on every process. Record a partial review with its confirmed findings on limit termination.", "correct": true, "why": "The process enforces the turn budget. Its termination reason lets the dashboard distinguish a partial review." },
+        { "text": "Set `--max-turns 6` for each process and mark the review complete when it emits a valid finding.", "trap": "Misleading success", "why": "Valid findings can arrive while several files remain unchecked." }
+      ],
+      "explanation": "Align the enforced budget with the resource being limited and the scope where it is consumed.",
+      "ref": "Exam Guide task 3.6"
+    },
+    {
+      "id": "S5-38", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "straightforward",
+      "stem": "You discover that the CI reviewer lost Claude Code's default instructions after a workflow began loading `review.md` using `--system-prompt-file`. The file changes weekly. Local sessions should stay unchanged, and the job should use the current contents on every run. What should you change?",
+      "options": [
+        { "text": "Replace the current switch with `--append-system-prompt-file review.md` on the CI invocation.", "correct": true, "why": "This extends the default instructions for that invocation with the current file contents." },
+        { "text": "Copy today's text from `review.md` into the workflow as the literal value of `--append-system-prompt`.", "trap": "Stale context", "why": "Later edits to the versioned file would not be picked up." },
+        { "text": "Import `review.md` from the repository's root CLAUDE.md and remove the current switch from CI.", "trap": "Wrong scope", "why": "Local sessions would also receive the review instructions." },
+        { "text": "Pass the same file with `--system-prompt-file` and append the project's README as a second instruction source.", "trap": "Ignored constraint", "why": "Supplying additional project context does not restore the default system prompt that the switch replaces." }
+      ],
+      "explanation": "A per-invocation addition keeps shared development instructions and the default system behavior intact.",
+      "ref": "Exam Guide task 3.6"
+    },
+    {
+      "id": "S5-39", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "straightforward",
+      "stem": "Your CI jobs start with fresh prompts and publish the final report as an artifact. On the shared runner, you can still resume past reviews. How do you prevent future print-mode reviews from being saved?",
+      "options": [
+        { "text": "Disable log uploads for successful reviews and leave the runner's default session configuration in place.", "trap": "Wrong scope", "why": "Workflow log retention does not control Claude Code session storage." },
+        { "text": "Add `--no-session-persistence` to the runner's print-mode invocation and keep publishing the review artifact.", "correct": true, "why": "This prevents a resumable session from being stored for that invocation." },
+        { "text": "Launch a fresh `claude -p` process for each job and omit `--continue` and `--resume` on the shared runner.", "trap": "Unverified assumption", "why": "A new conversation may still be saved when it ends." },
+        { "text": "Supply a unique `--session-id` per invocation and save the job's final report under that identifier.", "trap": "Incomplete coverage", "why": "Unique sessions can still be saved and resumed." }
+      ],
+      "explanation": "Starting fresh and preventing session persistence address different stages of the session lifecycle.",
+      "ref": "Exam Guide task 3.6"
+    },
+    {
+      "id": "S5-40", "scenario": "S5", "domain": "D3", "task": "3.1", "difficulty": "applied",
+      "stem": "Your CI job starts at the repository root and reviews a supplied diff without opening the changed files. Local sessions in `services/claims/` apply that directory's `CLAUDE.md`. The job must stay at the root and apply this guidance only to claims changes. What should you change?",
+      "options": [
+        { "text": "Import the claims instructions into the root `CLAUDE.md` alongside the repository's shared conventions.", "trap": "Wrong scope", "why": "An unconditional root import applies the instructions to unrelated changes too." },
+        { "text": "Prefix every supplied hunk with the absolute path of the file and its parent directory.", "trap": "Unverified assumption", "why": "A path in a prompt does not trigger a file read in the subtree." },
+        { "text": "Have the job read the applicable nested instructions for claims paths and include them with the relevant diff.", "correct": true, "why": "Explicitly supplying the guidance works even when the session reads no files under the matching path." },
+        { "text": "Move the instructions into a path-scoped rule for claims files and continue sending only the diff text.", "trap": "Unverified assumption", "why": "A rule scoped to file access still lacks a matching access when only the prompt contains a path." }
+      ],
+      "explanation": "Include the relevant local guidance when reviewing a supplied diff without accessing files in the subtree.",
+      "ref": "Exam Guide task 3.1"
+    },
+    {
+      "id": "S5-41", "scenario": "S5", "domain": "D3", "task": "3.2", "difficulty": "straightforward",
+      "stem": "A pull request upgrades a library from 2.1 to 2.5. Versions 2.2 through 2.4 were never deployed, and 2.6 was published yesterday. The workflow already extracts the base and head versions from the lockfiles. How should you make your team's review skill compare the intended releases in fresh sessions?",
+      "options": [
+        { "text": "Store the last successfully reviewed version in the skill and compare it with the head version on every run.", "trap": "Stale context", "why": "Other branches can have different baselines from the last successful review." },
+        { "text": "Pass the base and head versions as skill arguments and reference both throughout the comparison procedure.", "correct": true, "why": "The lockfiles supply the actual endpoints, even when the upgrade skips releases." },
+        { "text": "Pass the head version to the skill and resolve its immediate predecessor from the release history.", "trap": "Unverified assumption", "why": "The immediate predecessor of 2.5 is 2.4. This misses changes since 2.1." },
+        { "text": "Read the installed version from the base checkout and compare it with the latest release in the registry.", "trap": "Unverified assumption", "why": "This includes 2.6, which is outside the proposed upgrade." }
+      ],
+      "explanation": "A reusable procedure should make variable inputs explicit, especially in automation that starts without conversational history.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S5-42", "scenario": "S5", "domain": "D3", "task": "3.5", "family": "verify-test", "difficulty": "straightforward",
+      "stem": "The team asks Claude Code to improve tests for a parser. Its first patch adds twenty assertions, all of which pass on both the corrected parser and the earlier implementation containing the bug. The team can run either version in CI and has an example input that exposed the original defect. What is the most useful requirement for the next iteration?",
+      "options": [
+        { "text": "Use the corrected parser to generate expected outputs for its test inputs during each run.", "trap": "Unverified assumption", "why": "A test that computes its expectation from the implementation can reproduce the same error." },
+        { "text": "Require the new regression case to fail for the expected reason on the earlier parser and pass on the fix.", "correct": true, "why": "This directly demonstrates the test's ability to detect the original defect." },
+        { "text": "Set a higher branch coverage target for the parser and require the test suite to pass on the fix.", "trap": "Wrong scope", "why": "Branch execution does not establish that the faulty output would fail an assertion." },
+        { "text": "Request additional examples from the same input category and compare the number of assertions added.", "trap": "Incomplete coverage", "why": "Assertion count gives no evidence that the defect is detected." }
+      ],
+      "explanation": "Test a regression check against a known failure as well as against the intended behavior.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S5-43", "scenario": "S5", "domain": "D4", "task": "4.1", "difficulty": "applied",
+      "stem": "The bot frequently reports null dereferences in unchanged code beside a modified line. The team wants to report defects introduced by the PR, including cases where a changed caller now passes null to an unchanged helper. Older defects that are merely visible in the diff should stay out of the PR review. Which reporting criterion best captures that distinction?",
+      "options": [
+        { "text": "Require the statement that throws the exception to be among the lines added by the pull request.", "trap": "Wrong scope", "why": "The offending dereference may be in an unchanged helper." },
+        { "text": "Compare the finding text with prior bot comments and report any issue that has never been mentioned.", "trap": "Unverified assumption", "why": "An unreported defect may still predate the change." },
+        { "text": "Require a causal path from a changed line to the failure and identify the triggering change in the finding.", "correct": true, "why": "This covers newly reachable bugs and excludes incidental discoveries." },
+        { "text": "Report any issue in a function touched by the PR and provide the nearest changed line as its location.", "trap": "Incomplete coverage", "why": "Physical proximity does not establish that the change introduced the failure." }
+      ],
+      "explanation": "Define review scope using the behavior introduced by the change, including effects beyond the patch itself.",
+      "ref": "Exam Guide task 4.1"
+    },
+    {
+      "id": "S5-44", "scenario": "S5", "domain": "D4", "task": "4.2", "difficulty": "straightforward",
+      "stem": "Reviewers often encounter PRs with no actionable defects. Every example in the prompt shows two findings and a detailed recommendation. After a prompt update, the bot produces exactly two comments on most PRs, even for straightforward documentation corrections. The output schema accepts any number of findings. Which example set would best address this behavior?",
+      "options": [
+        { "text": "Show clean, single-defect and multiple-defect reviews with evidence explaining which candidates qualify in each case.", "correct": true, "why": "Varying the count teaches the decision boundary and the valid empty outcome." },
+        { "text": "Provide pairs of findings from a wider range of languages and documentation formats.", "trap": "Wrong scope", "why": "The number of findings remains constant across demonstrations." },
+        { "text": "Demonstrate a clean PR using two informational comments in place of defect reports.", "trap": "Incomplete coverage", "why": "This continues to model two unnecessary comments on a clean change." },
+        { "text": "Retain the original examples and append a detailed description of the fields required in each finding.", "trap": "Unclear instructions", "why": "The schema already permits an empty result and field descriptions do not demonstrate it." }
+      ],
+      "explanation": "Few-shot examples can imply an unintended quota. Include representative cases where no action is warranted.",
+      "ref": "Exam Guide task 4.2"
+    },
+    {
+      "id": "S5-45", "scenario": "S5", "domain": "D4", "task": "4.3", "difficulty": "applied",
+      "stem": "A review can contain both inline findings and a general concern about the design of a change. The publishing service requires a file and line for inline comments and no file location for a general comment. The current schema requires a line number on every finding. Claude often uses line 1 for design concerns. What is the best way to model these results?",
+      "options": [
+        { "text": "Use a separate array for each kind of finding and require locations only for inline comments.", "correct": true, "why": "The result shape expresses the two valid publishing destinations." },
+        { "text": "Allow an absent line number and infer the destination from the comment text when it is missing.", "trap": "Incomplete coverage", "why": "An incomplete inline item becomes indistinguishable from a general comment." },
+        { "text": "Reserve line 1 for design concerns and move genuine first-line findings to the next available line.", "trap": "Misleading success", "why": "That misrepresents real first-line defects and creates confusing locations." },
+        { "text": "Keep the required fields and add examples of design concerns without a line number to the prompt.", "trap": "Unclear instructions", "why": "The examples would contradict the enforced schema." }
+      ],
+      "explanation": "Represent distinct output variants explicitly when they require different sets of fields.",
+      "ref": "Exam Guide task 4.3"
+    },
+    {
+      "id": "S5-46", "scenario": "S5", "domain": "D4", "task": "4.5", "difficulty": "applied",
+      "stem": "Your nightly job submits one Message Batch with reviews of several modules at two commits. The same module can appear twice. Every request succeeds, and the number of results matches the number submitted. The importer assigns summaries to unrelated modules when it reads the file in submission order. You need to associate each response with the exact source reviewed. Which TWO changes should you make?",
+      "select": 2,
+      "options": [
+        { "text": "Resolve returned identifiers against the submission records and check the full set for missing or duplicate matches.", "correct": true, "why": "Matching by identity works regardless of download order. Reconciliation ensures each request is accounted for once." },
+        { "text": "Use the module path as `custom_id` for both revisions and group returned records by that path.", "trap": "Tool contract", "why": "Identifiers must be unique within the batch. The module path alone collapses the two revisions." },
+        { "text": "Sort the input by commit and module and pair results with the sorted input by index.", "trap": "Unverified assumption", "why": "A predictable submission order gives no guarantee about result order." },
+        { "text": "Assign a unique `custom_id` per request and record its module and commit at submission time.", "correct": true, "why": "The mapping distinguishes two reviews of the same module and is available when results arrive." },
+        { "text": "Ask Claude to repeat the module name at the end of each generated summary and parse that phrase.", "trap": "Unclear instructions", "why": "The API already supplies a reliable identifier independent of generated prose." }
+      ],
+      "explanation": "Batch results can arrive in a different order from the requests. Use request identity to reconcile them.",
+      "ref": "Exam Guide task 4.5"
+    },
+    {
+      "id": "S5-47", "scenario": "S5", "domain": "D4", "task": "4.6", "family": "verify-test", "difficulty": "applied",
+      "stem": "A second review pass is meant to check whether a proposed fix would address the reported bug. The reviewer receives only the finding title, the generated patch and an instruction to proofread it. Several approved patches make the error disappear by suppressing the symptom while leaving the underlying data wrong. What should the verification pass receive?",
+      "options": [
+        { "text": "The original failing case, the expected state after the operation and the proposed change to evaluate against them.", "correct": true, "why": "Verification now measures the behavior that motivated the fix." },
+        { "text": "The author's rationale for the patch and a checklist for readability and consistency with nearby code.", "trap": "Wrong scope", "why": "A well-explained change can still produce incorrect state." },
+        { "text": "The error log from the original build and instructions to verify the error message has disappeared.", "trap": "Incomplete coverage", "why": "Suppressing the message would still satisfy this test." },
+        { "text": "The original reviewer's severity and confidence along with the number of files touched by the fix.", "trap": "Uncalibrated confidence", "why": "These signals cannot establish the expected postcondition." }
+      ],
+      "explanation": "A verification pass needs an independent success criterion that distinguishes a repaired outcome from a hidden symptom.",
+      "ref": "Exam Guide task 4.6"
+    },
+    {
+      "id": "S5-48", "scenario": "S5", "domain": "D4", "task": "4.4", "difficulty": "applied",
+      "stem": "You receive a schema-valid inline suggestion quoting a line from a file that was renamed and edited in the pull request. The workflow has checkouts of both the base and reviewed head. How should it validate the suggestion before posting it against the new file?",
+      "options": [
+        { "text": "Match the quoted span anywhere in the head checkout and post at the first matching location.", "trap": "Unverified assumption", "why": "Repeated code can match a different file or line." },
+        { "text": "Resolve the old path using the rename map and verify the quotation against the base revision.", "trap": "Stale context", "why": "The base may still contain the old line even if the new version has changed." },
+        { "text": "Verify the new path exists at the reviewed head and the line falls within the file's range.", "trap": "Incomplete coverage", "why": "A line within the file can now contain unrelated code." },
+        { "text": "Verify the path and quoted span against the reviewed revision and request correction of mismatched findings.", "correct": true, "why": "This tests whether each suggestion can be applied at its claimed location." }
+      ],
+      "explanation": "Validate references against the external artifact they describe after checking the response structure.",
+      "ref": "Exam Guide task 4.4"
+    },
+    {
+      "id": "S5-49", "scenario": "S5", "domain": "D5", "task": "5.5", "difficulty": "applied",
+      "stem": "Developers can dismiss automated findings. The team uses the percentage of accepted comments to decide whether to reduce review effort. It has no record of defects the bot failed to report and no labels for pull requests that received zero comments. Which evaluation would best identify whether the bot is missing serious defects?",
+      "options": [
+        { "text": "Have two reviewers label a larger sample of the comments developers dismissed as irrelevant.", "trap": "Wrong scope", "why": "This can identify wrongly dismissed reports but misses defects that generated no comment." },
+        { "text": "Calculate the average confidence of accepted comments separately for each severity level.", "trap": "Uncalibrated confidence", "why": "Confidence on reported items does not measure omissions." },
+        { "text": "Compare the number of bot comments per thousand changed lines before and after the rollout.", "trap": "Incomplete coverage", "why": "Comment volume cannot distinguish fewer bugs from lower detection." },
+        { "text": "Independently review a representative sample including uncommented PRs and compare confirmed defects with the bot's findings.", "correct": true, "why": "This supplies a denominator that includes missed defects." }
+      ],
+      "explanation": "To estimate recall, look for defects independently of which items the model selected for reporting.",
+      "ref": "Exam Guide task 5.5"
+    },
+    {
+      "id": "S5-50", "scenario": "S5", "domain": "D5", "task": "5.1", "difficulty": "applied",
+      "stem": "A pull request contains a short change to an authorization decision and 14,000 lines of regenerated client code. The policy definition and its tests are in unchanged files. The review frequently spends its entire context on generated changes and misses the policy exception. Reviewers must still be told whether the generated artifacts changed. How should the input be assembled?",
+      "options": [
+        { "text": "Discard generated paths and all unchanged files and provide only the remaining added lines.", "trap": "Lost evidence", "why": "This removes required reporting information and the policy that defines correct behavior." },
+        { "text": "Review a random sample of changed lines from every file and use those samples to estimate risk.", "trap": "Wrong scope", "why": "A small decision change can be missed entirely among generated lines." },
+        { "text": "Place the full generated diff first and append the policy definition if the remaining context permits.", "trap": "Context overload", "why": "The same imbalance can exclude essential evidence." },
+        { "text": "Summarize generated changes separately and supply the decision diff alongside the relevant policy and tests.", "correct": true, "why": "This preserves visibility of generated artifacts and concentrates detailed context on the decision." }
+      ],
+      "explanation": "Allocate context according to the evidence needed for the review while making any summarized scope visible.",
+      "ref": "Exam Guide task 5.1"
+    }
+  ]
+}

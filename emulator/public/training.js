@@ -146,6 +146,8 @@ export function attemptItems(s, prior) {
     }));
     if (!answered) mistakes.add(selected.length ? 'Incomplete selection' : 'Unanswered');
     return { id, ok, answered, revision: questionRevision(q), domain: q.domain, task: q.task,
+      ...(q.guideSample && { guideSample: q.guideSample }),
+      ...(q.difficulty && { difficulty: q.difficulty }),
       selected, mistakes: [...mistakes], flagged: !!s.flags[id], checked: !!s.checked[id],
       elapsedSec: Math.round((s.itemMs[id] || 0) / 1000), first: !prior.has(id) };
   });
@@ -155,7 +157,7 @@ export function attemptItems(s, prior) {
 // Do not guess missing timing, selected distractors or scores by task.
 export function progress(history, byId = {}) {
   const seen = new Set(), first = { correct: 0, total: 0 }, repeats = { correct: 0, total: 0 };
-  const domains = {}, mistakes = new Map(), timing = {};
+  const domains = {}, mistakes = new Map(), timing = {}, levels = {};
   for (const h of history) for (const item of h.items || []) {
     const fresh = !seen.has(item.id);
     seen.add(item.id);
@@ -166,11 +168,16 @@ export function progress(history, byId = {}) {
       const v = domains[d] ??= { correct: 0, total: 0 };
       v.total++; if (item.ok) v.correct++;
     }
+    // Use the estimate saved on that attempt, never the current version of an old item.
+    if (fresh && ['straightforward', 'applied', 'demanding'].includes(item.difficulty)) {
+      const v = levels[item.difficulty] ??= { correct: 0, total: 0 };
+      v.total++; if (item.ok) v.correct++;
+    }
     if (item.answered && item.task && Number.isFinite(item.elapsedSec)) {
       const t = timing[item.task] ??= { seconds: 0, count: 0 };
       t.seconds += item.elapsedSec; t.count++;
     }
     for (const tag of item.mistakes || []) mistakes.set(tag, (mistakes.get(tag) || 0) + 1);
   }
-  return { first, repeats, domains, timing, mistakes: [...mistakes].sort((a,b) => b[1] - a[1]) };
+  return { first, repeats, domains, levels, timing, mistakes: [...mistakes].sort((a,b) => b[1] - a[1]) };
 }

@@ -47,7 +47,8 @@ Other official pages:
   - Beware decomposition that is too narrow. Partition scope to avoid duplicated work.
   - Route all communication through the coordinator.
 - **1.3 Subagent invocation.**
-  - Subagents are spawned with the Task tool, so `allowedTools` must include `"Task"`.
+  - The [Agent SDK](https://code.claude.com/docs/en/agent-sdk/subagents) can report the delegation tool as `Task` at startup and `Agent` in a call. Check both names when examining a trace.
+  - In normal permission mode, [`allowedTools` preapproves calls](https://code.claude.com/docs/en/agent-sdk/permissions). Omitting a tool there does not by itself remove it from the default inventory. A bare name in `disallowedTools` can remove a built-in tool.
   - Pass context **explicitly** in the prompt. Define agents with `AgentDefinition` (description, system prompt, tool restrictions).
   - Spawn in parallel with several Task calls in one response.
   - Coordinator prompts should state goals and quality criteria, not step-by-step procedures.
@@ -153,14 +154,14 @@ Other official pages:
 5. **Claude Code for Continuous Integration.** Review, test generation, low false positives. Domains D3, D4.
 6. **Structured Data Extraction.** JSON schema, validation, edge cases. Domains D4, D5.
 
-## 4. Official sample questions (12, paraphrased; the answer is A in 11 of 12)
+## 4. Decisions in the 12 public examples
 1. A support agent skips `get_customer` in 12% of cases. Fix: a programmatic prerequisite gate.
 2. The agent confuses two tools with minimal descriptions. Fix: expand the descriptions.
 3. First-contact resolution is 55% against an 80% target. Fix: explicit escalation criteria plus few-shot examples (not self-confidence or sentiment).
 4. Where should a shared `/review` command live? In `.claude/commands/` in the repo.
 5. A monolith-to-microservices restructure. Use plan mode first.
 6. Test-file conventions are scattered across directories. Use `.claude/rules/` with glob `paths`.
-7. A research report covers only the visual arts. Cause: the coordinator's decomposition was too narrow (answer **B**).
+7. A research report covers only the visual arts because the coordinator defined the research scope too narrowly.
 8. A search subagent times out. Return structured error context to the coordinator.
 9. Fact-check round trips add 40% latency. Give synthesis a scoped `verify_fact` tool.
 10. `claude "..."` hangs in CI. Use `-p`/`--print`.

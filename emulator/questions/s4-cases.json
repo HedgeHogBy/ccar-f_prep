@@ -1,0 +1,274 @@
+{
+  "questions": [
+    {
+      "id": "S4-29", "scenario": "S4", "domain": "D1", "task": "1.1", "difficulty": "straightforward",
+      "stem": "You inspect this trace from a Messages API client. Turn 1 returns `tool_use` for `compare_builds(A,B)` and the client runs that comparison. Turn 2 returns `tool_use` for `read_commit(C)` but the client runs `compare_builds(A,B)` again. Both calls have different IDs. What should you change?",
+      "options": [
+        { "text": "Cache the result of `compare_builds` by build pair and return that result whenever `tool_use` recurs.", "trap": "Stale context", "why": "The new request needs a commit, which a comparison result does not supply." },
+        { "text": "Use the original user request to choose a single tool for all turns of the investigation.", "trap": "Wrong scope", "why": "A comparison can lead to more specific follow-up operations." },
+        { "text": "Reuse the initial tool name with the arguments from the latest `tool_use` block on subsequent turns.", "trap": "Tool contract", "why": "The operation itself changed. The new input belongs to a different tool." },
+        { "text": "Dispatch the operation named in each new `tool_use` block using that block's input.", "correct": true, "why": "The stop reason indicates pending work while the block specifies the operation." }
+      ],
+      "explanation": "A repeated stop reason does not imply a repeated operation. Inspect each new tool request.",
+      "ref": "Exam Guide task 1.1"
+    },
+    {
+      "id": "S4-30", "scenario": "S4", "domain": "D1", "task": "1.2", "difficulty": "applied",
+      "stem": "An engineer requests a change to an event contract used by a Java publisher and two Python consumers. The coordinator delegates implementation to three workers in separate worktrees. Each worker changes its own service successfully, but their patches also contain incompatible edits to the same shared schema. The engineer wants parallel implementation to continue. How should the coordinator organize the work?",
+      "options": [
+        { "text": "Allow the workers to modify the schema and choose the version from the worker that finishes first.", "trap": "Unverified assumption", "why": "Completion order provides no compatibility guarantee." },
+        { "text": "Have one worker finish the entire publisher change and both consumer changes in a single sequence.", "trap": "Ignored constraint", "why": "This removes the requested parallel service work." },
+        { "text": "Give each worker a separate copy of the original schema and run its service tests before merging.", "trap": "Incomplete coverage", "why": "The local copies can diverge even when all local checks pass." },
+        { "text": "Assign one owner to the schema and give each service worker the agreed revision as input.", "correct": true, "why": "This resolves the shared dependency while keeping service implementation parallel." }
+      ],
+      "explanation": "Separate ownership of shared artifacts from work that can proceed independently against an agreed contract.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S4-31", "scenario": "S4", "domain": "D1", "task": "1.3", "difficulty": "applied",
+      "stem": "A coordinator investigating an outage sends one agent to inspect the Java service and another to search the issue tracker. Both return findings about release 8.2, but the code agent inspected the tip of the maintenance branch after a hotfix. The issue refers to the original deployment. What should the coordinator include in subsequent assignments to avoid this mismatch?",
+      "options": [
+        { "text": "Give the issue agent the current source path and the code agent the issue's severity and team.", "trap": "Wrong scope", "why": "These details help navigation but leave the deployed revision ambiguous." },
+        { "text": "Run the issue investigation first and start the code agent as soon as the issue summary arrives.", "trap": "Latency risk", "why": "Sequential execution does not specify which revision the code agent should inspect." },
+        { "text": "Include the release name and request the latest change on the corresponding branch in both investigations.", "trap": "Unverified assumption", "why": "The latest revision already contains a change absent from the deployment." },
+        { "text": "Resolve the affected deployment to a commit and provide the deployment ID and commit in both assignments.", "correct": true, "why": "This pins both investigations to the same deployed state." }
+      ],
+      "explanation": "Parallel investigations need a common reference point for mutable inputs such as branches and deployment history.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S4-32", "scenario": "S4", "domain": "D1", "task": "1.4", "difficulty": "applied",
+      "stem": "A team taking over your investigation cannot access your session or checkout. They must reproduce the original failure on the affected revision and continue testing a proposed patch without redoing completed checks. Which TWO handoff components should you supply?",
+      "select": 2,
+      "options": [
+        { "text": "A link to the patch and the number of successful checks, omitting which environments have already been tested.", "trap": "Lost evidence", "why": "A total does not show the recipient what remains unverified." },
+        { "text": "The failing input and error message against the latest development branch, with a link to the incident ticket.", "trap": "Lost evidence", "why": "The current branch may differ from the affected revision." },
+        { "text": "The failing revision, expected behaviour and a path to the reproducer in your local checkout.", "trap": "Lost evidence", "why": "The recipient cannot access the reproducer at that path." },
+        { "text": "Include the affected revision, reproduction steps and expected and observed behavior for the failing case.", "correct": true, "why": "The recipient can reproduce the starting condition on a known revision." },
+        { "text": "Attach an accessible patch reference and summarize checks already run and outstanding verification work.", "correct": true, "why": "The recipient can evaluate the proposed fix and continue from the known state." }
+      ],
+      "explanation": "A handoff must be usable in the recipient's environment without access to the originating conversation.",
+      "ref": "Exam Guide task 1.4"
+    },
+    {
+      "id": "S4-33", "scenario": "S4", "domain": "D1", "task": "1.5", "difficulty": "straightforward",
+      "stem": "A new policy requires Claude Code to run a fast formatter after it successfully edits a Python source file. Formatting the entire repository is slow and can introduce unrelated changes. Developers want the formatter to run even when Claude has already decided the task is complete. Which implementation best meets these requirements?",
+      "options": [
+        { "text": "Run the repository's complete formatting task in a stop hook at the end of the session.", "trap": "Latency risk", "why": "This still touches unrelated files and incurs the full formatting cost." },
+        { "text": "Use a PostToolUse hook for successful editing operations and pass the affected Python path to the formatter.", "correct": true, "why": "The hook runs on the change and can limit formatting to the modified file." },
+        { "text": "Add an instruction to the Python rules file requiring the assistant to format each file after editing.", "trap": "Prompt alone", "why": "The assistant could end its turn without requesting the formatter." },
+        { "text": "Use a PreToolUse hook that formats the target file immediately before the assistant applies each edit.", "trap": "Wrong scope", "why": "Newly inserted code can still require formatting and the edit anchor may change." }
+      ],
+      "explanation": "Choose an event after the relevant change succeeds and use its input to limit the scope of automation.",
+      "ref": "Exam Guide task 1.5"
+    },
+    {
+      "id": "S4-34", "scenario": "S4", "domain": "D1", "task": "1.6", "difficulty": "demanding",
+      "stem": "A customer's order carries jurisdiction CA. The Java default, a mobile override and a Python import can all produce that value. Your production trace shows a mobile request at 09:14 and a retry at 09:16. A routing flag changed at 09:15. Both requests reached the same persistence method, which records only the final value. You have the request IDs, commit log and flag history. How should Claude Code determine which rule produced the stored value?",
+      "options": [
+        { "text": "Trace the value from the database through the shared persistence method and inspect its default for missing jurisdictions.", "trap": "Incomplete coverage", "why": "Identical values reach that method through several paths. Its default cannot reveal which request supplied the value." },
+        { "text": "Identify the request that committed the order and trace its deployed path using the flag state at execution time.", "correct": true, "why": "The write identifies which attempt matters. Historical configuration distinguishes the default path from a mobile override." },
+        { "text": "Reproduce the original mobile payload against the current routing flags and compare its jurisdiction with the stored value.", "trap": "Stale context", "why": "A replay can produce CA even if a flag change sends the request through a different rule." },
+        { "text": "Follow the retry through the mobile override active at 09:16 and verify that it returns the recorded jurisdiction.", "trap": "Unverified assumption", "why": "The first attempt could have committed successfully. A matching value on the retry cannot prove which path wrote the order." }
+      ],
+      "explanation": "When several implementations exist, let the actual execution path determine which branches merit deeper investigation.",
+      "ref": "Exam Guide task 1.6"
+    },
+    {
+      "id": "S4-35", "scenario": "S4", "domain": "D2", "task": "2.5", "difficulty": "demanding",
+      "stem": "A customer build fails during Java packaging only when the optional ledger and tax profiles are enabled together. The original failure occurs on commit A. A teammate has applied the proposed patch to commit A in a disposable checkout, but the default branch has since disabled tax packaging. CI reports green for each profile in isolation and for a combined test run that stopped before packaging. You may run local builds. Which check gives the strongest evidence that the patch resolves the reported failure?",
+      "options": [
+        { "text": "Run two clean builds on the patched checkout, enabling ledger and tax individually and comparing their generated artifacts.", "trap": "Incomplete coverage", "why": "Separate builds never exercise the interaction." },
+        { "text": "Run both profiles on the latest default branch after applying the patch and confirm the build exits successfully.", "trap": "Unverified assumption", "why": "That branch can skip the affected packaging step entirely." },
+        { "text": "Run the original two-profile build on patched A and confirm the previously failing packaging step runs successfully.", "correct": true, "why": "The patch is tested under the original failure conditions." },
+        { "text": "Run both profiles on patched A through the test phase and compare the results with the failed build's test report.", "trap": "Incomplete coverage", "why": "A test-only run stops before packaging." }
+      ],
+      "explanation": "Use execution tools when the requested evidence is runtime behavior under a specified configuration.",
+      "ref": "Exam Guide task 2.5"
+    },
+    {
+      "id": "S4-36", "scenario": "S4", "domain": "D2", "task": "2.5", "difficulty": "straightforward",
+      "stem": "The assistant has read a configuration file and is ready to change the timeout for a single endpoint. Before the Edit call runs, an engineer updates the same endpoint's retry policy. The tool reports that the file has changed since it was read. The assistant still has the complete earlier version in context. What should it do next?",
+      "options": [
+        { "text": "Read the current endpoint block again and apply a targeted Edit that preserves the retry change.", "correct": true, "why": "The assistant can reconcile the concurrent update with the requested modification." },
+        { "text": "Use Write with the previously read file and ask the engineer to check the resulting diff.", "trap": "Stale context", "why": "This could overwrite the engineer's update before review." },
+        { "text": "Replace every occurrence of the old timeout value to avoid relying on the changed retry lines.", "trap": "Wrong scope", "why": "Other endpoints may share the same timeout." },
+        { "text": "Retry the original Edit after a delay to give the engineer time to finish saving changes.", "trap": "Blind retry", "why": "Waiting does not refresh the earlier view of the file." }
+      ],
+      "explanation": "A stale read is a signal to reconcile with the current file before editing.",
+      "ref": "Exam Guide task 2.5"
+    },
+    {
+      "id": "S4-37", "scenario": "S4", "domain": "D2", "task": "2.1", "difficulty": "applied",
+      "stem": "For incident reviews you need to identify every service that changed between two deployments and its revision at both endpoints. Your agent compares deployments 101 and 108 by loading two large manifests, even though only one service changed. The deployment catalog can compute a difference for any build pair. Other teams still need individual manifests. What interface would minimise context use without restricting the choice of deployments?",
+      "options": [
+        { "text": "Add a two-ID comparison operation returning just the affected services with their old and new revisions.", "correct": true, "why": "The client gets just the difference for the selected pair, with manifest retrieval still available." },
+        { "text": "Replace manifest retrieval with an endpoint that compares each deployment to its immediate predecessor.", "trap": "Ignored constraint", "why": "The requested builds need not be consecutive and other workflows still need manifests." },
+        { "text": "Add an optional comparison ID to the manifest tool and return both complete manifests alongside a highlighted list of differences.", "trap": "Context overload", "why": "The original large payloads still enter the conversation." },
+        { "text": "Provide a summary operation that returns a count of changed services by environment without their names or revisions.", "trap": "Lost evidence", "why": "A count alone cannot identify what changed between the deployments." }
+      ],
+      "explanation": "A narrowly defined operation can replace repeated model-side processing when the underlying service already provides it.",
+      "ref": "Exam Guide task 2.1"
+    },
+    {
+      "id": "S4-38", "scenario": "S4", "domain": "D2", "task": "2.2", "difficulty": "straightforward",
+      "stem": "The issue tracker rejects a search because the requested page size of 500 exceeds its maximum of 100. The MCP server catches the exception and returns \"Bad request.\" Agents frequently retry unchanged or abandon the search. The tracker can serve the entire result set using a continuation token. Which tool error would be most useful to the assistant?",
+      "options": [
+        { "text": "An internal error containing the exception class and the tracker request ID for support investigations.", "trap": "Wrong scope", "why": "The diagnostic reference does not explain how to correct the request." },
+        { "text": "A temporary capacity error suggesting a delay proportional to the requested page size.", "trap": "Blind retry", "why": "Waiting does not make an invalid size acceptable." },
+        { "text": "An invalid page_size error specifying the allowed range and how to continue after the first page.", "correct": true, "why": "The model can repair the argument and retrieve the remaining records." },
+        { "text": "A successful result containing the first 100 records with the original requested count in the metadata.", "trap": "Misleading success", "why": "Without an explicit indication of truncation the caller may treat the page as complete." }
+      ],
+      "explanation": "For invalid inputs, describe the rejected argument and a valid way to fulfill the original intent.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S4-39", "scenario": "S4", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
+      "stem": "Your team distributes a stdio MCP server. It works in a shell, but Claude Code fails during initialisation after an update. A capture shows an unframed startup banner, then a valid JSON-RPC response on the same stream. Engineers still need the diagnostics. Which change should you make first?",
+      "options": [
+        { "text": "Redirect the banner to standard error to keep it separate from the MCP message stream.", "correct": true, "why": "The client receives a clean protocol stream and diagnostics remain available." },
+        { "text": "Move the banner to the end of initialization and print it after the first successful tool call.", "trap": "Tool contract", "why": "An unexpected line still corrupts the protocol stream later." },
+        { "text": "Disable the banner in interactive terminals and keep startup diagnostics on standard output for background runs.", "trap": "Incomplete coverage", "why": "The failing client starts the server in a background process, so the stream remains contaminated." },
+        { "text": "Teach the client to ignore the first line of every server response before passing it to the JSON-RPC parser.", "trap": "Tool contract", "why": "That can discard valid messages when the banner is absent and makes the client dependent on the server's logging behaviour." }
+      ],
+      "explanation": "A stdio transport shares process streams with ordinary logging. Keep log output off the protocol channel.",
+      "ref": "Exam Guide task 2.4"
+    },
+    {
+      "id": "S4-40", "scenario": "S4", "domain": "D2", "task": "2.3", "difficulty": "applied",
+      "stem": "The assistant can read issues, add comments and close issues. A developer wants it to draft a response to each unresolved issue for a weekly review. The draft must stay local until the developer selects individual responses for publication. The tracker supports read-only credentials and separate permission to comment. Which TWO measures provide the appropriate separation?",
+      "select": 2,
+      "options": [
+        { "text": "Grant both steps the same tracker tools and include the approval policy in the drafting prompt.", "trap": "Prompt alone", "why": "The drafting step would retain the ability to publish prematurely." },
+        { "text": "Run the drafting step with read-only tracker access and return drafts for local review.", "correct": true, "why": "Draft generation cannot publish or change tracker state." },
+        { "text": "Use required tool choice for the tracker lookup on the first turn and automatic choice thereafter.", "trap": "Wrong scope", "why": "Controlling one turn leaves later publication calls available during drafting." },
+        { "text": "Expose a comment operation for the approved issue and text in the publication step.", "correct": true, "why": "This enables the authorized action without granting issue closure." },
+        { "text": "Enable the full issue management tool set for publication after the developer selects any draft.", "trap": "Too much access", "why": "Publication of selected comments does not require issue closure or edits to other issues." }
+      ],
+      "explanation": "Divide tools by the actions a workflow phase is authorized to perform.",
+      "ref": "Exam Guide task 2.3"
+    },
+    {
+      "id": "S4-41", "scenario": "S4", "domain": "D3", "task": "3.2", "difficulty": "applied", "family": "skill-invocation",
+      "stem": "Halyard has a project skill that explains internal service identifiers during code searches. Developers want Claude Code to continue selecting the skill automatically when it encounters those identifiers. Several teams have mistaken the skill for a command that changes a service registration, and the platform team wants to remove it from the list of commands developers can run. Which change meets both requirements?",
+      "options": [
+        { "text": "Set `disable-model-invocation: true` in the skill's frontmatter and keep its current command name.", "trap": "Unsupported configuration", "why": "That setting prevents automatic selection and leaves manual invocation available." },
+        { "text": "Move the skill to each developer's personal skills directory using its existing name and description.", "trap": "Wrong scope", "why": "Personal scope does not remove a command from that developer's menu." },
+        { "text": "Set `user-invocable: false` in the skill's frontmatter and keep its description of service identifiers.", "correct": true, "why": "The skill remains available to Claude as background knowledge." },
+        { "text": "Bundle the skill instructions into a command whose name describes the lookup more explicitly.", "trap": "Incomplete coverage", "why": "A clearer name still leaves a user-facing command." }
+      ],
+      "explanation": "Choose invocation controls according to who should initiate a skill.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S4-42", "scenario": "S4", "domain": "D3", "task": "3.2", "difficulty": "applied",
+      "stem": "The release investigation skill includes a short checklist and a 60-page catalog of error codes. Most investigations only need the checklist. When an engineer does encounter an error, Claude needs the entry for that code and its recommended diagnostic steps. Developers want to maintain the catalog alongside the skill and avoid loading it in full on each invocation. What should they do?",
+      "options": [
+        { "text": "Import the complete catalog into the root CLAUDE.md and retain only the checklist in the skill.", "trap": "Context overload", "why": "This moves the cost into sessions that never perform investigations." },
+        { "text": "Keep a reference file beside SKILL.md and direct Claude to look up the matching entry as needed.", "correct": true, "why": "The short procedure can guide selective access to the large reference." },
+        { "text": "Move both documents into a single path-scoped rule for the release configuration directory.", "trap": "Wrong scope", "why": "Investigations may start in unrelated files and would still load the entire catalog when triggered." },
+        { "text": "Place the checklist after the catalog in SKILL.md and ask Claude to skip irrelevant sections.", "trap": "Incomplete coverage", "why": "The full skill body is already in context when Claude reads this direction." }
+      ],
+      "explanation": "Separate frequently used instructions from large supporting material that has a natural lookup key.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S4-43", "scenario": "S4", "domain": "D3", "task": "3.3", "difficulty": "applied",
+      "stem": "A team has a path-scoped Claude Code rule for `services/*/api/*.py`. It applies when an engineer edits `services/orders/api/client.py` but is missing when editing `services/orders/api/v2/client.py`. The same conventions apply at every depth below each service's api directory. Client files under other directories in the service must remain unaffected. Which paths pattern should replace the original?",
+      "options": [
+        { "text": "`services/**/*.py` to include clients across all current and future service versions.", "trap": "Wrong scope", "why": "This includes non-API code that should stay outside the rule." },
+        { "text": "`services/*/api/**/*.py` to cover Python files throughout each service's API subtree.", "correct": true, "why": "The recursive segment allows zero or more intervening subdirectories below api." },
+        { "text": "`services/*/api/*/*.py` to match files underneath the new versioned API layout.", "trap": "Incomplete coverage", "why": "This requires exactly one intermediate directory and loses direct children." },
+        { "text": "`services/**/api/*.py` to allow multiple directory levels before the API directory.", "trap": "Incomplete coverage", "why": "This leaves the original one-level limit after api." }
+      ],
+      "explanation": "Place the recursive wildcard at the point where directory depth varies.",
+      "ref": "Exam Guide task 3.3"
+    },
+    {
+      "id": "S4-44", "scenario": "S4", "domain": "D3", "task": "3.5", "difficulty": "applied",
+      "stem": "You ask Claude Code to fix a flaky test. It increases the timeout from one second to a minute. A trace shows that the reader can start before worker subscription completes, usually within 50 ms. Every normal run must stay under one second. Which feedback should you give?",
+      "options": [
+        { "text": "Ask Claude to measure the slowest observed run and set the timeout just above its duration.", "trap": "Unverified assumption", "why": "A past maximum does not establish when the worker is ready." },
+        { "text": "Run the test repeatedly after the timeout increase and report the 95th percentile of execution time.", "trap": "Incomplete coverage", "why": "This measures symptoms without eliminating the race." },
+        { "text": "Poll the subscription state every two seconds and start the reader on the first successful poll after launch.", "trap": "Latency risk", "why": "This handles readiness but can add more latency than the entire runtime budget." },
+        { "text": "Ask Claude to synchronize on worker readiness and exercise both startup orders under the existing time budget.", "correct": true, "why": "A readiness check addresses the race and the timing requirement can be verified." }
+      ],
+      "explanation": "Feed the observed failure mechanism and the performance constraint into the next iteration.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S4-45", "scenario": "S4", "domain": "D3", "task": "3.4", "difficulty": "straightforward",
+      "stem": "You need a recommendation on consolidating clients used by a batch job and a latency-sensitive API. Your design review requires a comparison of observed timeout and failure behaviour. You have permission to investigate but not to change files. Which approach should you use?",
+      "options": [
+        { "text": "Ask an Explore subagent to catalogue client signatures and import counts, then recommend the client with fewer dependants.", "trap": "Incomplete coverage", "why": "That read-only inventory omits timeout and failure semantics at call sites." },
+        { "text": "Have Claude implement one consolidation in a temporary branch and present the resulting diff as the proposal.", "trap": "Ignored constraint", "why": "Even a temporary implementation goes beyond the authorized investigation." },
+        { "text": "Ask Claude to compare only the public type signatures and recommend the client with fewer methods.", "trap": "Incomplete coverage", "why": "Matching types can conceal differences in timeouts, retries and failure handling." },
+        { "text": "Trace timeout and error handling across both caller groups in plan mode, using the observed differences to assess feasibility.", "correct": true, "why": "This provides the requested behavioural evidence without implementing a change." }
+      ],
+      "explanation": "Match the mode to the requested deliverable. A decision about feasibility can require exploration without edits.",
+      "ref": "Exam Guide task 3.4"
+    },
+    {
+      "id": "S4-46", "scenario": "S4", "domain": "D4", "task": "4.1", "difficulty": "applied",
+      "stem": "When developers ask who owns a failing service, the assistant names the engineer who last committed to the repository. Halyard's policy assigns operational ownership to the on-call group in the deployment catalog and code review to the team in CODEOWNERS. Either record may be missing. Developers sometimes ask about both in one message. What instruction would best improve the answers?",
+      "options": [
+        { "text": "Use the designated sources and fall back to the latest committer for a missing assignment.", "trap": "Misleading success", "why": "A commit alone does not establish either responsibility." },
+        { "text": "List every contributor and on-call engineer associated with the service in reverse chronological order.", "trap": "Incomplete coverage", "why": "This leaves the developer to determine which responsibility each person holds." },
+        { "text": "Choose the most recently updated ownership record and use it to answer both kinds of questions.", "trap": "Unverified assumption", "why": "Recency cannot make a code reviewer responsible for incident response." },
+        { "text": "Use the designated source for each responsibility, reporting any role for which it has no assignment.", "correct": true, "why": "The response follows the two different ownership policies even when information is incomplete." }
+      ],
+      "explanation": "For overloaded terms, define the intended role, the authoritative evidence and how to represent missing information.",
+      "ref": "Exam Guide task 4.1"
+    },
+    {
+      "id": "S4-47", "scenario": "S4", "domain": "D5", "task": "5.4", "difficulty": "demanding",
+      "stem": "Production dispatches `PaymentPosted` through a routing table. The entry points to an alias, `payments.active`. In tests the container binds that alias to a recorder. In production two handler implementations ship in the same build and the active binding depends on the region. Searching the event literal returns thousands of generated references. You have the affected region's configuration and the deployed revision. Which TWO steps would most efficiently identify the active handler?",
+      "select": 2,
+      "options": [
+        { "text": "Resolve the alias in the integration test container built from the deployed revision and inspect its registered callback.", "trap": "Wrong scope", "why": "That binding points to the test recorder even though the revision matches." },
+        { "text": "Inspect the generated event schema and look for the package that defines its serialization code.", "trap": "Context overload", "why": "The event definition describes the payload. Routing is resolved separately." },
+        { "text": "Compare the implementations in the build and select the class whose method signature matches the event type.", "trap": "Unverified assumption", "why": "Both implementations can handle this type. Their signatures alone do not identify the active binding." },
+        { "text": "Find the registration for the event in the deployed routing declarations and verify the referenced alias.", "correct": true, "why": "The routing table links the literal to the identifier used in code." },
+        { "text": "Resolve the alias through the affected region's production bindings and follow the selected import to the implementation.", "correct": true, "why": "The selected implementation may only be reachable through a symbolic reference." }
+      ],
+      "explanation": "Follow changes in representation as you explore a codebase. A search term may become a different symbol at a registration boundary.",
+      "ref": "Exam Guide task 5.4"
+    },
+    {
+      "id": "S4-48", "scenario": "S4", "domain": "D5", "task": "5.1", "difficulty": "applied",
+      "stem": "Your patch must run on both Python 3.11 and 3.12. A recent iteration fixed the failing test on 3.12 by using a feature missing from 3.11. The two test logs together occupy most of the session context, and the full logs must remain available for audit. How should you prepare the next request so Claude retains the compatibility requirement without losing diagnostic evidence?",
+      "options": [
+        { "text": "Archive both full logs and provide the failing excerpt alongside an explicit requirement to pass on 3.11 and 3.12.", "correct": true, "why": "This preserves the full evidence and places the constraint beside the task." },
+        { "text": "Archive both logs and submit the failing excerpt with instructions to reproduce it under the current interpreter.", "trap": "Incomplete coverage", "why": "This reduces context but still omits the other supported interpreter." },
+        { "text": "Submit excerpts from both Python 3.11 and 3.12 with a compatibility requirement, then discard the original logs.", "trap": "Lost evidence", "why": "The team must retain the complete logs." },
+        { "text": "Supply both complete logs with their interpreter versions and ask Claude to infer the supported range from them.", "trap": "Context overload", "why": "The increased context still leaves the compatibility requirement implicit." }
+      ],
+      "explanation": "Preserve full diagnostic artifacts separately while keeping active constraints and relevant excerpts readily available.",
+      "ref": "Exam Guide task 5.1"
+    },
+    {
+      "id": "S4-49", "scenario": "S4", "domain": "D5", "task": "5.4", "family": "indirect-usage", "difficulty": "applied",
+      "stem": "A developer asks which callers would break if a method stopped accepting null. The assistant finds twelve direct callers, reads each one and concludes all are safe. A teammate points out that the method also implements an interface and that some services call through injected implementations. What additional investigation would most improve the reliability of the answer?",
+      "options": [
+        { "text": "Check arguments at interface call sites that can dispatch to the implementation through dependency injection.", "correct": true, "why": "This addresses the missing class of callers directly." },
+        { "text": "Inspect the method's own null handling and confirm that all return paths produce a value.", "trap": "Wrong scope", "why": "Return behavior does not determine what callers pass as arguments." },
+        { "text": "Run tests for the twelve known callers and raise confidence if they all pass without warnings.", "trap": "Uncalibrated confidence", "why": "The tests cover the same known subset that motivated the concern." },
+        { "text": "Repeat the search for the concrete class name with case sensitivity disabled and include test modules.", "trap": "Blind retry", "why": "Interface callers may never use the concrete class name." }
+      ],
+      "explanation": "State the limits of a reference search and investigate indirect dispatch when assessing change impact.",
+      "ref": "Exam Guide task 5.4"
+    },
+    {
+      "id": "S4-50", "scenario": "S4", "domain": "D5", "task": "5.3", "difficulty": "straightforward",
+      "stem": "Your catalog lookup confirms the deployed revision. The wiki agent claims it verified the rollback procedure, but its trace shows it could read only the page title. What should you report?",
+      "options": [
+        { "text": "Accept the specialist's summary as verification and include the access error only in internal diagnostics.", "trap": "Misleading success", "why": "The developer would receive an unsupported assurance." },
+        { "text": "Report the confirmed deployment and list the wiki title as evidence that the documented procedure applies to this revision.", "trap": "Misleading success", "why": "A matching title cannot establish the contents or applicability of the procedure." },
+        { "text": "Report what the catalog established and identify the wiki procedure as unverified pending access to its contents.", "correct": true, "why": "The evidence supports a partial answer with a specific unresolved check." },
+        { "text": "Report the deployment alone and mark the investigation complete, leaving the wiki result out of the report.", "trap": "Lost evidence", "why": "The unresolved rollback check is material to the developer." }
+      ],
+      "explanation": "Evaluate a specialist's completion claim against its evidence and pass unresolved limitations to the user.",
+      "ref": "Exam Guide task 5.3"
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "questions": [
+    {
+      "id": "S6-27", "scenario": "S6", "domain": "D1", "task": "1.1", "difficulty": "applied",
+      "stem": "Your worker rejects an invoice submission with an invalid supplier ID. Claude responds with a new `tool_use` ID, fixes the supplier and changes the currency, invalidating a previously checked conversion. The worker currently ignores the second submission as a duplicate. What should the worker do before posting any invoice?",
+      "options": [
+        { "text": "Recheck the supplier ID on the new submission and carry forward the earlier approvals for amounts and currency.", "trap": "Incomplete coverage", "why": "A change to the currency invalidates the earlier conversion even if the supplier ID now passes." },
+        { "text": "Merge corrected fields into the first submission and return the new validation result under the original tool use ID.", "trap": "Tool contract", "why": "The result belongs to the new tool call, and a field merge can mask other changes." },
+        { "text": "Revalidate the entire submission under its own call ID, accepting once or escalating after bounded retries.", "correct": true, "why": "A new proposal can affect previously valid fields. Only an accepted transaction should trigger posting." },
+        { "text": "Accept the most recent submission, then run all validation rules together after sending the record to the ERP.", "trap": "Blind retry", "why": "The corrected proposal may still be invalid at posting time." }
+      ],
+      "explanation": "Treat corrections as new proposals. Recheck all applicable rules, associate results with the right call and guard against duplicate posting.",
+      "ref": "Exam Guide task 1.1"
+    },
+    {
+      "id": "S6-28", "scenario": "S6", "domain": "D1", "task": "1.2", "difficulty": "applied",
+      "stem": "A customs declaration is split across four scanned files. The coordinator asks a separate agent to extract each file and waits for four successful responses. A delivery retry sends two responses for the first file before the fourth file has been analyzed. The system releases an incomplete record, although the response count is correct. How should the coordinator determine that extraction is complete?",
+      "options": [
+        { "text": "Count distinct agent execution IDs and release the record after four independent executions have completed.", "trap": "Unverified assumption", "why": "Two executions can analyze the same input." },
+        { "text": "Require a successful result for every expected file ID in the declaration's input manifest.", "correct": true, "why": "A duplicate for one file cannot satisfy another file's requirement." },
+        { "text": "Wait for a short period after the fourth response, then combine all results received during that interval.", "trap": "Latency risk", "why": "The missing result may arrive later or fail entirely." },
+        { "text": "Compare the number of fields extracted with the median field count for a declaration of this type.", "trap": "Wrong scope", "why": "Typical field counts do not establish which files were covered." }
+      ],
+      "explanation": "Measure completion against the identity of required inputs. A raw count of responses cannot establish coverage.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S6-29", "scenario": "S6", "domain": "D1", "task": "1.3", "difficulty": "straightforward",
+      "stem": "A scan contains two invoices from the same supplier. The second refers to the first in a payment note. Your coordinator locates their page ranges correctly, yet two parallel workers receiving the whole scan and supplier name both return the first invoice. How should you delegate the extractions?",
+      "options": [
+        { "text": "Run the second agent only after the first result is available and ask it to find a different invoice.", "trap": "Ignored constraint", "why": "This gives up parallelism despite already having independent page ranges." },
+        { "text": "Give each agent its assigned pages plus the invoice identity established during segmentation.", "correct": true, "why": "Each agent has the information needed to identify the intended record." },
+        { "text": "Give each worker the full scan and its starting page, asking it to collect subsequent charges for that supplier.", "trap": "Incomplete coverage", "why": "Without an end boundary the first worker can absorb items from the second invoice." },
+        { "text": "Assign one agent to all header fields and another to all line items, then merge by supplier name.", "trap": "Incomplete coverage", "why": "Both invoices share the supplier and could be combined incorrectly." }
+      ],
+      "explanation": "Pass the boundaries identified by the coordinator into the subtask that relies on them.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S6-30", "scenario": "S6", "domain": "D1", "task": "1.4", "difficulty": "applied",
+      "stem": "A reviewer corrects an invoice's currency from USD to EUR. The trace shows “amount 500, converted 460, approved,” then “currency changed,” then “posted 460.” At the applicable rate the corrected amount is already 500 EUR. You want to prevent a recurrence without reopening the verified shipping address and unrelated fields. What should you change?",
+      "options": [
+        { "text": "Keep all prior approvals when a human makes an edit, since the original conversion was validated.", "trap": "Stale context", "why": "The original conversion was computed for a different currency." },
+        { "text": "Reopen every field for human review and discard prior validation whenever an invoice is edited.", "trap": "Ignored constraint", "why": "This unnecessarily invalidates independent approvals." },
+        { "text": "Invalidate the affected checks on each edit and require an updated conversion and approval before posting.", "correct": true, "why": "The previous conversion used an obsolete input. The shipping address approval has no such dependency." },
+        { "text": "Require a second reviewer to confirm the new currency and release the previously validated conversion.", "trap": "Wrong scope", "why": "Confirmation of the input does not recalculate dependent values." }
+      ],
+      "explanation": "An approval is only valid for the inputs it evaluated. Track which checks depend on each editable field.",
+      "ref": "Exam Guide task 1.4"
+    },
+    {
+      "id": "S6-31", "scenario": "S6", "domain": "D1", "task": "1.6", "difficulty": "demanding",
+      "stem": "You split a 90-page manifest across parallel workers. The table headings appear only on page 1. A row starting on page 20 continues onto page 21, where a new worker counts it as another package. Later workers swap net and gross weights. Some separate packages legitimately have the same description and weight. Which TWO changes would address these errors while preserving parallelism?",
+      "select": 2,
+      "options": [
+        { "text": "Increase the number of pages in each independent group and treat each group as a complete table.", "trap": "Incomplete coverage", "why": "Some boundaries can still divide an item and later groups still lack the header." },
+        { "text": "Reconcile the last and first rows of adjacent ranges using their original page positions.", "correct": true, "why": "Boundary fragments can be merged without serializing every page." },
+        { "text": "Provide the relevant column definitions to each worker processing a range from the same table.", "correct": true, "why": "Workers can interpret columns even when a page omits the header." },
+        { "text": "Remove repeated descriptions across the entire manifest and keep the highest weight for each distinct description.", "trap": "Unverified assumption", "why": "Different shipments can legitimately have identical descriptions." },
+        { "text": "Overlap adjacent ranges by a page and merge items with matching descriptions and weights across the overlap.", "trap": "Lost evidence", "why": "Two legitimate packages can have identical values. Content alone cannot establish that they are the same source row." }
+      ],
+      "explanation": "Carry shared structure into parallel tasks and reconcile dependencies where the partitions meet.",
+      "ref": "Exam Guide task 1.6"
+    },
+    {
+      "id": "S6-32", "scenario": "S6", "domain": "D2", "task": "2.1", "difficulty": "applied",
+      "stem": "Corvid's supplier lookup accepts a single string named id. Some issuers print a local supplier number that can be reused by different regional subsidiaries. Others print a globally unique registration number. The same digits may occur in either system, and an incorrect match can pass the invoice total checks. Which tool design best reduces the chance of selecting the wrong supplier?",
+      "options": [
+        { "text": "Require the identifier type and the issuing subsidiary for a lookup by local number.", "correct": true, "why": "These inputs identify the namespace in which the number is unique." },
+        { "text": "Require an integer of the expected length and reject all nonnumeric input before searching.", "trap": "Incomplete coverage", "why": "The two identifier systems can use identical digit sequences." },
+        { "text": "Search both indexes together, then use the first active supplier account returned by either system.", "trap": "Unverified assumption", "why": "Multiple active accounts can share the same digits." },
+        { "text": "Add the invoice currency to the request and prioritize suppliers that transact in that currency.", "trap": "Wrong scope", "why": "Several subsidiaries can use the same currency." }
+      ],
+      "explanation": "When identifiers overlap across systems, make their scope an explicit part of the tool contract.",
+      "ref": "Exam Guide task 2.1"
+    },
+    {
+      "id": "S6-33", "scenario": "S6", "domain": "D2", "task": "2.2", "difficulty": "applied",
+      "stem": "A carrier code was reassigned after a merger. Your MCP tool accepts only a code, and returns a generic error when two records match. Validity periods do not overlap. You have the shipment date and need to recover automatically even for historical bills of lading. Which TWO changes should you make?",
+      "select": 2,
+      "options": [
+        { "text": "Extend the lookup to filter candidates by an effective date, escalating if the result remains ambiguous.", "correct": true, "why": "The caller needs an input that can select the carrier active at shipment time." },
+        { "text": "Mark multiple matches as a transient error and suggest repeating the same query after a short delay.", "trap": "Blind retry", "why": "The ambiguity is in the input and will persist across identical requests." },
+        { "text": "Filter records by the current date and return the carrier whose registration is active today.", "trap": "Stale context", "why": "An older shipment can belong to the carrier that previously held the code." },
+        { "text": "Return a structured ambiguity error identifying the shipment date as the input needed for another attempt.", "correct": true, "why": "The caller can distinguish this case from an outage and supply the missing evidence." },
+        { "text": "Return a successful empty result and let the agent register a new carrier for that shipment.", "trap": "Misleading success", "why": "The directory already has two candidates and a third record would compound the problem." }
+      ],
+      "explanation": "A useful ambiguity error explains what input would distinguish the candidates and provides a way to supply it.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S6-34", "scenario": "S6", "domain": "D2", "task": "2.3", "family": "forced-choice", "difficulty": "applied",
+      "stem": "The extraction model can use a supplier search tool and a submission tool. Some records already contain a verified supplier ID, while others require a lookup before the model can construct a valid submission. The team sets tool_choice to force submission on the first turn. Accuracy falls on records with missing IDs. What should change?",
+      "options": [
+        { "text": "Allow supplier resolution during preparation and require submission only after the required information is available.", "correct": true, "why": "The workflow can complete prerequisite calls before constraining the final operation." },
+        { "text": "Keep the forced submission, then resubmit the same document whenever the first ID fails validation.", "trap": "Blind retry", "why": "The same constraint continues to prevent the needed lookup." },
+        { "text": "Force a supplier search on the first turn of every extraction and use its highest-ranked result.", "trap": "Unverified assumption", "why": "This can replace a verified ID unnecessarily and ranking does not establish identity." },
+        { "text": "Enable strict schemas on both tools and keep the submission tool mandatory for the first response.", "trap": "Incomplete coverage", "why": "Type checks cannot supply a missing fact or invoke a blocked lookup." }
+      ],
+      "explanation": "Apply a forced tool choice at the stage where that particular action is required and feasible.",
+      "ref": "Exam Guide task 2.3"
+    },
+    {
+      "id": "S6-35", "scenario": "S6", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
+      "stem": "You cache an MCP server's supplier resource index at startup. During a run, an existing supplier updates its instructions and a new supplier joins. Refreshing cached documents picks up the edit, yet the new supplier remains invisible. The server supports notifications about changes to the resource list. How should your client discover additions?",
+      "options": [
+        { "text": "Refresh the resource listing for that server before resolving the new supplier's instructions.", "correct": true, "why": "A new resource can now be discovered without restarting the processing run." },
+        { "text": "Refresh the MCP tool catalog and look for a tool named after the new supplier.", "trap": "Wrong scope", "why": "The change concerns resources and leaves the tool catalog unaffected." },
+        { "text": "Subscribe to updates for all known resource URIs and reread any document whose contents change.", "trap": "Incomplete coverage", "why": "A newly added URI was absent when the subscriptions were created." },
+        { "text": "Construct a URI from the supplier's name and assume it follows the previous supplier's naming convention.", "trap": "Unverified assumption", "why": "The server controls the actual resource identifiers." }
+      ],
+      "explanation": "A change to the set of available resources requires renewed discovery. Refreshing existing content alone misses additions.",
+      "ref": "Exam Guide task 2.4 · https://modelcontextprotocol.io/specification/2025-11-25/server/resources"
+    },
+    {
+      "id": "S6-36", "scenario": "S6", "domain": "D2", "task": "2.5", "difficulty": "straightforward",
+      "stem": "An update breaks a supplier's extraction. You have the last accepted JSON record and the rejected record. Both are single lines with hundreds of fields, and their key order differs. An approved utility compares objects by key and reports type changes. Which first step would isolate what changed between these two records?",
+      "options": [
+        { "text": "Validate only the rejected record against the new schema and list the fields that violate its constraints.", "trap": "Incomplete coverage", "why": "That shows current violations but cannot identify which values or types changed between records." },
+        { "text": "Compare the sets of top-level keys and inspect the names present only in the rejected record.", "trap": "Incomplete coverage", "why": "A field can retain its name while its value or nested type changes." },
+        { "text": "Use a line-based diff on both files and search its output for the first changed line.", "trap": "Incomplete coverage", "why": "A single changed field can make the complete minified line appear different." },
+        { "text": "Run the comparison utility through Bash to isolate changed fields for inspection against the schema.", "correct": true, "why": "It compares structure independently of key order and exposes the type changes." }
+      ],
+      "explanation": "Prefer a deterministic format-aware comparison when the question concerns structured differences between known files.",
+      "ref": "Exam Guide task 2.5"
+    },
+    {
+      "id": "S6-37", "scenario": "S6", "domain": "D3", "task": "3.5", "difficulty": "applied",
+      "stem": "A release engineer asks Claude Code to change how the importer handles damaged scans. The initial patch marks the entire shipment invalid when one attachment cannot be read. Operations says some attachments are optional and has a table of required documents for each route. No tests cover a missing optional document. What follow-up would best guide the next revision?",
+      "options": [
+        { "text": "Ask the assistant to infer which attachments are optional from their frequency in previously accepted shipments.", "trap": "Unverified assumption", "why": "Historical presence is a poor substitute for the available business rule." },
+        { "text": "Ask for tests confirming that all readable attachments are imported and all unreadable ones are logged.", "trap": "Incomplete coverage", "why": "Logging does not establish whether the shipment should be accepted." },
+        { "text": "Request a common exception type for all attachment errors and include the route in the error message.", "trap": "Wrong scope", "why": "This improves diagnostics but leaves the acceptance decision unresolved." },
+        { "text": "Supply the route table and request paired tests for unreadable required and optional attachments on the same route.", "correct": true, "why": "The tests isolate the condition that should change the outcome." }
+      ],
+      "explanation": "Use an authoritative rule and contrasting cases to make feedback on a policy-dependent patch actionable.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S6-38", "scenario": "S6", "domain": "D4", "task": "4.1", "difficulty": "straightforward",
+      "stem": "Your extractor alternates between two totals on statements like this one. Freight is $900, tax is $90, the previous balance is $200 and the payment received is $50. The statement shows $990 for this invoice and $1,140 due. The value feeds shipment cost reporting, which includes tax. Which instruction should you add?",
+      "options": [
+        { "text": "Return the amount payable after applying outstanding balances and any payments received on the account.", "trap": "Wrong scope", "why": "This returns $1,140. It includes activity outside the shipment." },
+        { "text": "Sum the freight and handling charges for the current shipment before applying tax or prior payments.", "trap": "Incomplete coverage", "why": "This returns $900, omitting the $90 tax." },
+        { "text": "Return the largest total in the billing currency and check it against the statement's closing balance.", "trap": "Unverified assumption", "why": "The closing balance includes a prior balance and payment on this statement." },
+        { "text": "Capture the tax-inclusive charge for this shipment separately from earlier balances and payments on the account.", "correct": true, "why": "The amount attributable to this shipment is $990." }
+      ],
+      "explanation": "Define a field by what belongs in its value when several printed labels could reasonably match.",
+      "ref": "Exam Guide task 4.1"
+    },
+    {
+      "id": "S6-39", "scenario": "S6", "domain": "D4", "task": "4.1", "difficulty": "applied",
+      "stem": "Your carrier writes “estimated delivery 14 May” and “normally within 10 days of pickup.” The ERP treats a populated `promised_delivery_date` as a binding commitment. Operations still uses estimates and relative terms for planning. What extraction instruction should you give?",
+      "options": [
+        { "text": "Use the printed calendar date as the promise and store the relative interval in a separate planning field.", "trap": "Unverified assumption", "why": "The date is expressly an estimate. A calendar date alone does not establish a commitment." },
+        { "text": "Leave the promised date empty on forms with estimates and omit estimated dates and relative terms from the output.", "trap": "Lost evidence", "why": "This loses planning data and could suppress a separate guarantee." },
+        { "text": "Compare the estimate with pickup plus ten days and use the date as promised if both agree.", "trap": "Unverified assumption", "why": "Agreement between two estimates does not create a guarantee." },
+        { "text": "Populate promised dates only for explicit commitments. Save estimates and relative terms separately for planning.", "correct": true, "why": "Both statements can be retained for planning while the promised date stays null." }
+      ],
+      "explanation": "Distinguish a calendar estimate from a commitment and preserve useful delivery terms without creating a promise.",
+      "ref": "Exam Guide task 4.1"
+    },
+    {
+      "id": "S6-40", "scenario": "S6", "domain": "D4", "task": "4.2", "difficulty": "applied",
+      "stem": "Some invoices list early-payment terms such as \"2% if paid within 10 days.\" Others show a discount already subtracted from the subtotal. The model includes both in the applied discount field. A developer proposes adding several examples from suppliers that offer early-payment terms. Which example pair would best teach the required distinction?",
+      "options": [
+        { "text": "Two invoices from the same supplier, each with a larger discount than the previous example.", "trap": "Unverified assumption", "why": "The size of the discount does not determine whether it was applied." },
+        { "text": "Two invoices showing the same percentage where only one includes a deduction in the printed arithmetic.", "correct": true, "why": "The pair varies whether the discount was applied while keeping the percentage constant." },
+        { "text": "Two invoices mentioning only payment deadlines and showing no percentage or deduction on either page.", "trap": "Incomplete coverage", "why": "Neither illustrates the confusing presence of a conditional percentage." },
+        { "text": "Two invoices with different currencies and different discounts already deducted from the printed totals.", "trap": "Wrong scope", "why": "Both demonstrate applied discounts and neither illustrates a conditional offer." }
+      ],
+      "explanation": "Choose close examples that differ in the evidence governing the extraction decision.",
+      "ref": "Exam Guide task 4.2"
+    },
+    {
+      "id": "S6-41", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
+      "stem": "The ERP stores customs package identifiers as strings. Each identifier has eight digits and can start with one or more zeros. Claude currently returns an integer, and a downstream conversion to text produces shorter identifiers. Some legacy forms use fewer than eight digits and must be reviewed instead of silently corrected. Which TWO changes should you make?",
+      "select": 2,
+      "options": [
+        { "text": "Increase the numeric precision available to the importer and store the result as a decimal.", "trap": "Wrong scope", "why": "Numeric precision does not preserve the printed width." },
+        { "text": "Convert integer results to eight characters by padding the left side with zeroes.", "trap": "Unverified assumption", "why": "Padding makes legacy values indistinguishable from valid identifiers." },
+        { "text": "Require a string containing the identifier exactly as printed in the source field.", "correct": true, "why": "A string preserves leading zeros that an integer cannot retain." },
+        { "text": "Accept either strings or numbers and validate that the numeric value is below one hundred million.", "trap": "Incomplete coverage", "why": "A range check accepts shorter identifiers and loses their original form." },
+        { "text": "Validate the extracted string against the eight-digit requirement and route exceptions for review.", "correct": true, "why": "The check exposes shorter legacy identifiers without inventing digits." }
+      ],
+      "explanation": "Identifiers can have meaningful formatting even when they consist entirely of digits.",
+      "ref": "Exam Guide task 4.3"
+    },
+    {
+      "id": "S6-42", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
+      "stem": "An invoice can show several tax rates. Each rate applies to a different taxable amount and has a corresponding tax charge. The schema currently returns three separate arrays for rates, bases and charges. When one charge is unreadable, the remaining values shift positions and the importer applies charges to the wrong rates. What schema revision would best prevent this misalignment?",
+      "options": [
+        { "text": "Return a single combined tax charge for the invoice and an array of the distinct rates.", "trap": "Lost evidence", "why": "This discards the association between each rate and its taxable base." },
+        { "text": "Supply a numeric placeholder of zero for missing charges and retain the three arrays in source order.", "trap": "Misleading success", "why": "A zero tax charge is a real value and cannot safely stand for an unreadable amount." },
+        { "text": "Use an array of tax rows containing the rate, base and a charge that may be null.", "correct": true, "why": "The relationship survives a missing value because all fields belong to the same row." },
+        { "text": "Require all three arrays to have the same number of elements and sort each array in ascending order.", "trap": "Incomplete coverage", "why": "Equal lengths do not establish which elements belong together." }
+      ],
+      "explanation": "Model related fields as a unit when their association is part of the information being extracted.",
+      "ref": "Exam Guide task 4.3"
+    },
+    {
+      "id": "S6-43", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "straightforward",
+      "stem": "You need a JSON invoice record in the final assistant text from the Messages API. The model supports structured outputs, and the service cannot call tools. How should you enforce the shape of the record?",
+      "options": [
+        { "text": "Supply the record schema through `output_config.format` with the type set to `json_schema`.", "correct": true, "why": "This constrains the response content itself to the requested shape on normal completion." },
+        { "text": "Force a strict `submit_invoice` tool and parse the first assistant text block as the completed JSON record.", "trap": "Wrong scope", "why": "The arguments would be in a tool use block and the service cannot rely on calls." },
+        { "text": "Supply the record schema in the system prompt and disable calls by setting `tool_choice` to `none`.", "trap": "Prompt alone", "why": "Prompt text alone does not enforce the schema." },
+        { "text": "Configure strict validation for an optional `submit_invoice` tool and leave `tool_choice` set to `auto`.", "trap": "Tool contract", "why": "A strict tool validates its arguments and does not constrain an ordinary text response." }
+      ],
+      "explanation": "The guide tests schema enforcement. As supplemental API practice, use `output_config.format` for the final JSON response. A strict tool schema constrains tool arguments.",
+      "ref": "Exam Guide task 4.3 · https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+    },
+    {
+      "id": "S6-44", "scenario": "S6", "domain": "D4", "task": "4.4", "difficulty": "applied",
+      "stem": "On a multi-page invoice the supplier repeats the previous page's subtotal as \"balance carried forward.\" The extracted result includes that line as a new charge. Every amount exists in the source, so a validator that checks only whether each number appears on the invoice accepts the extra charge. What check would most directly identify the error?",
+      "options": [
+        { "text": "Compare rows marked as carried forward with the preceding page subtotal before counting them as charges.", "correct": true, "why": "The label and page relationship distinguish a running total from a new item." },
+        { "text": "Check all extracted charges against the maximum amount permitted for a single item from that supplier.", "trap": "Incomplete coverage", "why": "A duplicated subtotal can be within the permitted range." },
+        { "text": "Remove later rows whenever their amount matches any amount on an earlier page of the invoice.", "trap": "Unverified assumption", "why": "Two legitimate items can have identical amounts." },
+        { "text": "Require each amount to include two decimal places and the invoice currency in its source text.", "trap": "Wrong scope", "why": "A carried balance can meet both formatting rules." }
+      ],
+      "explanation": "Validation should reflect the role of an amount in the source and its relationship to other rows.",
+      "ref": "Exam Guide task 4.4"
+    },
+    {
+      "id": "S6-45", "scenario": "S6", "domain": "D4", "task": "4.4", "difficulty": "straightforward",
+      "stem": "A shipment contains packages whose weights are printed in kilograms on one page and pounds on another. Claude extracts the correct values and unit labels, but occasionally supplies an incorrect total in kilograms. Operations can specify an approved conversion factor and rounding rule. Which change best reduces errors while retaining the ability to audit the conversion?",
+      "options": [
+        { "text": "Require a numeric total and an enum for the output unit, then trust schema-compliant records.", "trap": "Incomplete coverage", "why": "Valid types and unit labels do not establish the arithmetic." },
+        { "text": "Ask a second model for an independent total and select the estimate with higher confidence.", "trap": "Uncalibrated confidence", "why": "A measured conversion can be computed directly and confidence does not verify arithmetic." },
+        { "text": "Calculate the total in application code from the original quantities and units using the approved rule.", "correct": true, "why": "The transformation is deterministic and the inputs remain available for checking." },
+        { "text": "Request only kilogram values for each package and drop the original unit labels after extraction.", "trap": "Lost evidence", "why": "Reviewers could no longer verify which conversion was necessary." }
+      ],
+      "explanation": "Use the model to read the source and deterministic code for a fully specified calculation.",
+      "ref": "Exam Guide task 4.4"
+    },
+    {
+      "id": "S6-46", "scenario": "S6", "domain": "D4", "task": "4.5", "difficulty": "applied",
+      "stem": "Corvid plans to submit a Message Batch for 8,000 scanned documents. The proposed design includes one request to classify each document and a second request to extract fields using the class returned by the first. The engineer places each classification immediately before its extraction and assigns related custom IDs. The extraction schema cannot be selected until the class is known. How should the job be organized?",
+      "options": [
+        { "text": "Build a second batch of extraction requests using the verified results of the classification batch.", "correct": true, "why": "The second stage has the information needed to choose each schema." },
+        { "text": "Put the classification and extraction requests next to each other in smaller batches for each supplier.", "trap": "Unverified assumption", "why": "Adjacency does not create a dependency between requests." },
+        { "text": "Sort requests by stage in one batch and retrieve the classification results ahead of the extraction results.", "trap": "Incomplete coverage", "why": "Retrieval order cannot make an earlier output available when constructing a later request." },
+        { "text": "Reference the classifier’s `custom_id` in each extraction prompt and ask Claude to retrieve the corresponding result.", "trap": "Unsupported configuration", "why": "A custom ID identifies a result and does not inject it into another request." }
+      ],
+      "explanation": "Batch independent work together and resolve data dependencies in the application between stages.",
+      "ref": "Exam Guide task 4.5"
+    },
+    {
+      "id": "S6-47", "scenario": "S6", "domain": "D4", "task": "4.6", "difficulty": "applied",
+      "stem": "A new reviewer checks only the JSON record produced by the extractor. It catches malformed account codes and arithmetic errors but misses invoices where an entire block of freight charges is absent. The printed invoice has a separate freight section outside the main item table, and the remaining amounts can balance without it. How should the review task change?",
+      "options": [
+        { "text": "Give the reviewer the source pages and require an independent inventory of charge sections for comparison.", "correct": true, "why": "Evidence outside the proposed record is necessary to detect entire omitted sections." },
+        { "text": "Compare the number of submitted rows with the monthly average and accept invoices within the normal range.", "trap": "Uncalibrated confidence", "why": "Typical row counts cannot establish completeness for this specific document." },
+        { "text": "Require a justification for every included charge and send those justifications to the reviewer with the record.", "trap": "Wrong scope", "why": "Explanations of included items cannot reveal a section missing from the input." },
+        { "text": "Ask the reviewer to recompute the record's totals twice using different intermediate groupings.", "trap": "Incomplete coverage", "why": "The provided amounts can still balance despite the omission." }
+      ],
+      "explanation": "Verification of omissions requires access to the original evidence and a check for what should be present.",
+      "ref": "Exam Guide task 4.6"
+    },
+    {
+      "id": "S6-48", "scenario": "S6", "domain": "D5", "task": "5.5", "difficulty": "applied",
+      "stem": "Your reviewer approves 35 invoice fields and corrects one payment reference. The dashboard counts 36 extraction failures because the document needed review. You want to compare error rates for individual fields and track how many invoices needed intervention. What should the application store?",
+      "options": [
+        { "text": "Store each field's approved value with the final invoice decision and treat every approved field as correct.", "trap": "Misleading success", "why": "This erases the original error and understates the need for review." },
+        { "text": "Save a correction count with each invoice and retain the approved field values alongside the overall decision.", "trap": "Incomplete coverage", "why": "A count does not identify which fields required intervention." },
+        { "text": "Record the original value, correction and verdict per reviewed field plus the overall invoice decision.", "correct": true, "why": "The reviewed fields supply the denominator and each correction is traceable. The invoice contributes once to intervention counts." },
+        { "text": "Log field names and original values for corrections only, along with the total number of invoices reviewed.", "trap": "Incomplete coverage", "why": "Fields can be absent or unreviewed. A count of invoices cannot establish how often each field was checked." }
+      ],
+      "explanation": "Track accuracy at the level where corrections happen and measure workflow impact separately.",
+      "ref": "Exam Guide task 5.5"
+    },
+    {
+      "id": "S6-49", "scenario": "S6", "domain": "D5", "task": "5.5", "difficulty": "demanding",
+      "stem": "A model's confidence threshold was selected on English invoices received last quarter. A new supplier now accounts for a large portion of traffic and uses bilingual documents with unfamiliar tax labels. Its scores look similar to the previous distribution, but reviewers have already found incorrect tax IDs among high-scoring records. What is the most appropriate response?",
+      "options": [
+        { "text": "Retain the threshold for all suppliers because the overall distribution of confidence values is stable.", "trap": "Unverified assumption", "why": "Similar scores can correspond to different error rates." },
+        { "text": "Obtain labels across score ranges for the new supplier before relying on the existing threshold there.", "correct": true, "why": "The relationship between confidence and accuracy can change with the input population." },
+        { "text": "Raise the threshold equally for existing suppliers and the new supplier based on the reported incidents.", "trap": "Wrong scope", "why": "The evidence concerns one population and does not identify a safe replacement threshold." },
+        { "text": "Review only records below the old threshold and compare their accuracy with last quarter's low-scoring records.", "trap": "Incomplete coverage", "why": "That sample excludes the reported high-confidence failures." }
+      ],
+      "explanation": "Reassess calibration when the input population changes, especially where existing thresholds permit automatic acceptance.",
+      "ref": "Exam Guide task 5.5"
+    },
+    {
+      "id": "S6-50", "scenario": "S6", "domain": "D5", "task": "5.6", "family": "record-versions", "difficulty": "applied",
+      "stem": "A supplier sends a corrected invoice with the same number as the original and a later issue date. The correction explicitly replaces the entire previous invoice and removes one item. The pipeline merges fields by invoice number and retains the removed item because it has no counterpart in the correction. Finance needs an audit history of both documents. What should change?",
+      "options": [
+        { "text": "Overwrite the stored original with the updated item list and retain only the invoice number and date.", "trap": "Lost evidence", "why": "This loses the required audit history." },
+        { "text": "Keep each version intact and build the current record from the explicitly superseding document.", "correct": true, "why": "The replacement governs the current item set while the original remains auditable." },
+        { "text": "Prefer newer nonempty fields and retain every original line that lacks a matching correction.", "trap": "Stale context", "why": "The removed line would still contribute to the current record." },
+        { "text": "Combine both versions into a single list and discard lines whose descriptions and totals match exactly.", "trap": "Unverified assumption", "why": "A removed item occurs only once and would remain in the merged list." }
+      ],
+      "explanation": "Preserve version identity and distinguish a complete replacement from an incremental amendment.",
+      "ref": "Exam Guide task 5.6"
+    }
+  ]
+}

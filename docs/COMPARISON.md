@@ -37,7 +37,7 @@
 
 ## Other exam engines to try, and in what order
 
-Any single question bank teaches its author's blind spots. Rotating through banks from different authors is the cheapest way to avoid that, and to avoid simply memorising items. This repo’s bank has 160 questions. Reserve an unseen mock before drilling. A second consecutive regular mock repeats about 11 of the first 60 on average. Plan the sequence below.
+This emulator has 300 questions across six scenarios. Reserve an unseen mock before drilling to keep 60 questions fresh for a timed check. In 1,000 simulated sequences, the second regular mock repeated an average of 0.13 questions from the first. On the score report, compare first attempts on cases similar to the guide's examples with first attempts on other cases. Trying another author's questions can also help you spot familiar wording and gaps in coverage.
 
 | # | Engine | Why try it | When | Cost |
 |---|---|---|---|---|

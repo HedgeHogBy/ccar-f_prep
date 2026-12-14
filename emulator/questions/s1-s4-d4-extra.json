@@ -1,55 +1,55 @@
 {
   "questions": [
     {
-      "id": "S1-23", "scenario": "S1", "domain": "D4", "task": "4.4",
-      "stem": "When the agent calls `escalate_to_human`, it writes a free-text handoff summary for the human agent. An audit of 300 handoffs found that 18% left out the order number or the customer's verification status, so human agents had to ask the customer again. Which change most reliably gives human agents complete handoffs?",
+      "id": "S1-23", "scenario": "S1", "domain": "D4", "task": "4.4", "difficulty": "applied",
+      "stem": "You find that 18% of handoffs omit an order ID that was retrieved earlier. In your trace, the order service returns `ORD-00004832`, the case store records the same ID, and the handoff contains `null`. Other customers ask for a human before supplying an order number. Both groups must be transferred promptly. What change would best prevent avoidable omissions without encouraging the agent to invent an ID?",
       "options": [
-        { "text": "Add a system-prompt instruction listing every field that a handoff summary must mention before escalating.", "why": "This is still probabilistic, and the 18% omission rate shows instructions alone aren't enough.", "trap": "Prompt alone" },
-        { "text": "Attach the full transcript and order lookup results to each escalation to preserve the original details.", "why": "Human agents then have to dig the facts out of long transcripts, which defeats the purpose of a handoff.", "trap": "Context overload" },
-        { "text": "Produce the handoff through a tool schema with required fields, validate it, and retry naming the specific missing field.", "correct": true, "why": "Required fields plus a validation-retry loop catch omissions before a human ever sees the handoff." },
-        { "text": "Have human agents reply to incomplete handoffs, and add those replies as few-shot examples at the end of each month.", "why": "Some examples may help eventually, but customers keep being asked again for weeks in the meantime.", "trap": "Manual overhead" }
+        { "text": "Add examples of unavailable IDs and remind Claude to include order details whenever the conversation mentions a purchase.", "why": "The known-ID cases still have no check for omissions.", "trap": "Prompt alone" },
+        { "text": "Require a nullable order ID in the schema and accept every well-formed record, including those with a null ID.", "why": "A null value can still hide an omission when the order is known.", "trap": "Incomplete coverage" },
+        { "text": "Populate a required nullable field from verified case state. Use null only when no ID is known.", "correct": true, "why": "The application can copy a verified ID without extra model turns. An unknown ID stays empty so transfer can proceed." },
+        { "text": "Require a string ID and keep asking the customer to supply one before the handoff can be submitted.", "why": "This delays a transfer for customers who have no order number.", "trap": "Ignored constraint" }
       ],
-      "explanation": "For handoffs other systems or people depend on, use structured output with required fields and retry with the specific validation error.",
+      "explanation": "A nullable field can represent a genuine absence. Populate it from trusted case data whenever a verified value exists.",
       "ref": "Exam Guide tasks 4.3 / 4.4"
     },
     {
-      "id": "S1-24", "scenario": "S1", "domain": "D4", "task": "4.1", "family": "escalation-policy",
-      "stem": "The agent escalates 31% of conversations against a target of under 15%. Its prompt says \"escalate when the case is complex or the customer seems unhappy.\" A review of 200 escalations found that 120 were routine in-policy returns where the customer had only expressed mild frustration. What prompt change best reduces unnecessary escalations?",
+      "id": "S1-24", "scenario": "S1", "domain": "D4", "task": "4.1", "family": "policy-precedence", "difficulty": "demanding",
+      "stem": "You are testing instructions for free returns within 30 days of delivery. Orders placed in December get an extension through January 31 if that gives the customer more time. One prompt version ignores the extension. Another treats January 31 as a hard cutoff for every December order. Which pair of examples would distinguish the correct rule from both errors? Assume all orders were placed in December.",
       "options": [
-        { "text": "Add \"only escalate when truly necessary\" and encourage the agent to be more confident resolving cases on its own.", "why": "This is another vague instruction. It doesn't define what \"necessary\" means.", "trap": "Prompt alone" },
-        { "text": "Define concrete triggers such as a policy exception, a refund over the limit or a request for a human.", "correct": true, "why": "Concrete criteria remove the subjective \"seems unhappy\" judgement that caused the over-escalation." },
-        { "text": "Have the agent rate its confidence from 1 to 10 on each case, and escalate only when its self-reported score is below 4.", "why": "Self-reported confidence is poorly calibrated, and it still leaves the criteria undefined.", "trap": "Uncalibrated confidence" },
-        { "text": "Run a sentiment classifier on each message, and block escalation whenever the customer's sentiment is neutral or positive.", "why": "Sentiment wasn't the right signal, and this would also block calm customers who ask for a human.", "trap": "Uncalibrated confidence" }
+        { "text": "A December 5 delivery returned December 20 and a December 28 delivery returned January 12, both eligible.", "trap": "Incomplete coverage", "why": "Both dates fall within the ordinary window and before the holiday cutoff." },
+        { "text": "A December 5 delivery returned January 20 and a January 25 delivery returned February 10, both eligible.", "correct": true, "why": "The first needs the extension. The second keeps the later ordinary deadline." },
+        { "text": "A December 5 delivery returned January 20 as eligible and a December 8 delivery returned February 10 as ineligible.", "trap": "Incomplete coverage", "why": "The hard cutoff gives the right answer on both examples." },
+        { "text": "A January 25 delivery returned February 10 as eligible and a January 5 delivery returned February 20 as ineligible.", "trap": "Incomplete coverage", "why": "A system ignoring the extension would also label both correctly." }
       ],
-      "explanation": "Replace vague guidance such as \"complex\" or \"unhappy\" with explicit, checkable criteria for when to act.",
+      "explanation": "Select one example that requires the holiday extension and one where ordinary eligibility outlasts it.",
       "ref": "Exam Guide task 4.1"
     },
     {
-      "id": "S1-25", "scenario": "S1", "domain": "D4", "task": "4.2", "family": "bundle",
-      "stem": "Customers often bundle requests, for example \"my jacket arrived torn, and can you change the address on my other order?\" In 40% of these conversations the agent resolves the first issue and never addresses the second. The prompt already says \"handle every request the customer raises.\" Which change is most likely to fix this?",
+      "id": "S1-25", "scenario": "S1", "domain": "D4", "task": "4.2", "family": "bundle", "difficulty": "applied",
+      "stem": "Customers often mention two orders in one message. Sometimes they want help with both. In other cases the second order is a comparison, as in \"Please trace the boots. My gloves from the same day already arrived.\" After the team added examples of two-request messages, the agent started investigating both orders in either situation. Which examples would best correct this behaviour?",
       "options": [
-        { "text": "Repeat the instruction at the beginning and end of the system prompt and emphasise it in bold.", "why": "The instruction is already there. More emphasis doesn't show the agent how to handle bundled requests.", "trap": "Prompt alone" },
-        { "text": "Restrict the agent to one request per conversation, and ask customers to open a new chat for each additional issue.", "why": "This pushes work onto customers and lowers first-contact resolution.", "trap": "Ignored constraint" },
-        { "text": "Use a larger model with more reasoning capacity to track outstanding requests in multi-issue messages.", "why": "This is an untested assumption. The failure is a behaviour pattern that examples teach directly.", "trap": "Unnecessary complexity" },
-        { "text": "Add a few examples of multi-request messages that show the agent listing each request, then resolving or escalating every one.", "correct": true, "why": "Examples show the pattern the instruction only describes, including how to track several requests." }
+        { "text": "Demonstrate a series of single-order requests that require separate calls for tracking and delivery confirmation.", "trap": "Incomplete coverage", "why": "These cases omit the confusing second mention." },
+        { "text": "Show a confirmation question about both orders in every example before the agent performs any lookup.", "trap": "Ignored constraint", "why": "This introduces unnecessary confirmation even when the customer has made a clear request." },
+        { "text": "Show two-request messages with the order of the products reversed and cover several more product categories.", "trap": "Wrong scope", "why": "The examples still imply that every mentioned product requires action." },
+        { "text": "Pair two-order messages that require different numbers of actions and identify the request attached to each item.", "correct": true, "why": "The examples separate mentions that provide context from requests that require action." }
       ],
-      "explanation": "When an instruction is present but applied inconsistently, few-shot examples of the target behaviour are the most effective fix.",
+      "explanation": "Few-shot examples should distinguish the number of entities mentioned from the number of actions requested.",
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S2-23", "scenario": "S2", "domain": "D4", "task": "4.1", "family": "review-noise",
-      "stem": "Quillstone's `/review` skill posts about 25 comments per PR, and engineers say most are noise. In a sample of 400 comments, 70% were naming or formatting preferences that ESLint and Prettier already enforce. The 8% that flagged real bugs were often overlooked among the rest. How should the skill's prompt change?",
+      "id": "S2-23", "scenario": "S2", "domain": "D4", "task": "4.1", "family": "review-noise", "difficulty": "applied",
+      "stem": "Quillstone's `/review` skill reports a naming change whenever a parameter is renamed. Most are routine local refactors covered by the linter. A few renames also change public JSON keys because the serializer derives keys from parameter names. The team wants to eliminate naming noise while still identifying breaking changes to clients. What should the review prompt require?",
       "options": [
-        { "text": "Specify which defects qualify for review, excluding naming and formatting covered by existing checks.", "correct": true, "why": "Explicit inclusion and exclusion criteria cut the noise without losing real bugs." },
-        { "text": "Ask for concise, important issues only and cap the number of comments per pull request at ten.", "why": "\"Important\" is undefined, and a hard cap can drop the real bugs.", "trap": "Unclear instructions" },
-        { "text": "Ask the skill to rate each comment's importance from 1 to 5, and hide every comment rated below 3.", "why": "Self-rated importance is poorly calibrated when the criteria themselves are undefined.", "trap": "Uncalibrated confidence" },
-        { "text": "Run both linters and pass their output to the reviewer to help it recognise previously reported style issues.", "why": "This helps with duplicates, but it still doesn't define which issues are worth reporting.", "trap": "Ignored constraint" }
+        { "text": "Report a rename when it changes the external contract and show the affected serialized field or caller.", "correct": true, "why": "The finding must identify a consumer-visible consequence beyond a naming preference." },
+        { "text": "Require the reviewer to flag renames in public classes and exclude all renames in private helpers.", "trap": "Wrong scope", "why": "Visibility of the class does not establish how the value is serialized." },
+        { "text": "Exclude all parameter renames when both versions of the name pass the repository's naming rules.", "trap": "Incomplete coverage", "why": "A valid new name can still break existing clients." },
+        { "text": "Have the reviewer rate how readable each replacement name is and report only substantial declines.", "trap": "Uncalibrated confidence", "why": "A more readable name can still cause an incompatible change in a payload." }
       ],
-      "explanation": "Precision improves when the prompt says explicitly what to report and what to skip, rather than asking for \"important\" issues.",
+      "explanation": "Define the exception to a review exclusion in terms of the behaviour that matters to users.",
       "ref": "Exam Guide task 4.1"
     },
     {
-      "id": "S2-24", "scenario": "S2", "domain": "D4", "task": "4.2",
+      "id": "S2-24", "scenario": "S2", "domain": "D4", "task": "4.2", "difficulty": "applied",
       "stem": "The `/changelog` command writes release notes from merged PRs. Product wants every entry in one style: a user-facing verb first, no internal ticket IDs, and breaking changes flagged. The command already describes this style in a paragraph, but about a third of entries still break it, mostly for refactors and dependency bumps. What is the most effective improvement?",
       "options": [
         { "text": "Move the style rules to the end of the command and capitalise the requirements for consistency.", "why": "This is more emphasis on rules that are already present. It doesn't show how to handle the hard cases.", "trap": "Prompt alone" },
@@ -61,7 +61,7 @@
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S2-25", "scenario": "S2", "domain": "D4", "task": "4.5", "family": "batch-latency",
+      "id": "S2-25", "scenario": "S2", "domain": "D4", "task": "4.5", "family": "batch-latency", "difficulty": "straightforward", "guideSample": 11,
       "stem": "A platform job asks Claude to write JSDoc for about 4,000 undocumented exported functions. The results are reviewed at next week's docs sync. Separately, a pre-merge check asks Claude to summarise each PR's risk, and it must respond within a minute. Finance wants to cut API spend on these two workloads. Which plan fits best?",
       "options": [
         { "text": "Use batches for both jobs and poll the pre-merge request more frequently to prioritise its result.", "why": "Batches have no latency guarantee, so the one-minute pre-merge check would block merges.", "trap": "Latency risk" },
@@ -73,19 +73,19 @@
       "ref": "Exam Guide task 4.5"
     },
     {
-      "id": "S3-24", "scenario": "S3", "domain": "D4", "task": "4.3",
-      "stem": "The analysis subagent now returns schema-validated records with `claim`, `value`, `unit`, `year`, `source_url` and `quote`. A client found a brief stating \"EU heat-pump sales reached 3.0 million units in 2024\". The extracted record has `year: 2024`, but its quote, from the right report, gives that figure for 2022. Every record passed schema validation. What check would catch this class of error?",
+      "id": "S3-24", "scenario": "S3", "domain": "D4", "task": "4.3", "difficulty": "applied",
+      "stem": "A cited table shows three million units sold in 2022 and revenue of three million euros in 2024. Your extractor returns three million units sold in 2024. The record passes schema validation. Which check would catch this error?",
       "options": [
-        { "text": "Confirm that every `source_url` resolves, and that the cited document contains the main keywords of the claim.", "why": "The document was correct and contains the keywords, so this check passes.", "trap": "Missing validation" },
-        { "text": "Have an independent reviewer instance flag any number in the brief that looks implausible for that market.", "why": "3.0 million is plausible for either year. Plausibility doesn't verify a claim against its source.", "trap": "Unverified assumption" },
+        { "text": "Confirm that the reported year, value and unit each occur somewhere within the cited table.", "why": "The table contains all three elements in different observations.", "trap": "Missing validation" },
+        { "text": "Check that the number occurs in a sales row and that the cited publication covers the requested year.", "why": "A sales row from the wrong year can pass both checks.", "trap": "Missing validation" },
         { "text": "Validate that `year` is between 2000 and 2030 and that `unit` matches one of the approved values.", "why": "2024 and \"units\" are both valid values. Schemas catch malformed output, not wrong facts.", "trap": "Missing validation" },
-        { "text": "Check the combination of year, unit and value against the quoted passage for each record.", "correct": true, "why": "Schema validation proves the shape, not the meaning. Only a check against the quote catches a wrong year or unit." }
+        { "text": "Verify that the measure and value occur together under the claimed year and unit in the same observation.", "correct": true, "why": "This preserves the row and column relationships that define the statistic." }
       ],
       "explanation": "Strict schemas eliminate syntax errors but not semantic ones. Add semantic validation that compares each extracted field with the evidence it cites.",
       "ref": "Exam Guide tasks 4.3 / 4.4"
     },
     {
-      "id": "S3-25", "scenario": "S3", "domain": "D4", "task": "4.4", "family": "schema-feedback",
+      "id": "S3-25", "scenario": "S3", "domain": "D4", "task": "4.4", "family": "schema-feedback", "difficulty": "applied",
       "stem": "A validator checks that every market-size figure the analysis subagent extracts appears in the quote it cites. 6% of figures fail. In a sample of 50 failures, 41 were unit slips (\"$2.1B\" recorded as 2.1 million) and 9 were figures that don't appear anywhere in the source. What should happen when a figure fails validation?",
       "options": [
         { "text": "Retry with the quote and the specific mismatch, and if it still fails, drop the figure and record it as unverified.", "correct": true, "why": "Targeted feedback fixes the unit slips, and figures with no source never reach a brief." },
@@ -97,7 +97,7 @@
       "ref": "Exam Guide task 4.4"
     },
     {
-      "id": "S3-26", "scenario": "S3", "domain": "D4", "task": "4.2",
+      "id": "S3-26", "scenario": "S3", "domain": "D4", "task": "4.2", "difficulty": "applied",
       "stem": "The synthesis subagent labels each claim `established`, `contested` or `single-source`. The labels are inconsistent: the same kind of evidence gets different labels in different briefs, especially when two sources agree but one cites the other. The prompt defines each label in one sentence. What is the most effective improvement?",
       "options": [
         { "text": "Set temperature to zero to reduce variation between labelling runs for similar types of evidence.", "why": "This makes identical inputs deterministic, but the inconsistency is across different, similar evidence.", "trap": "Unverified assumption" },
@@ -109,31 +109,31 @@
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S3-27", "scenario": "S3", "domain": "D4", "task": "4.6", "family": "review-independent",
-      "stem": "Before a brief is delivered, the report subagent re-reads its own draft and confirms that every quantitative claim is cited. Clients still find, on average, one uncited claim per brief, usually a number the writer paraphrased from a source it had read. How should the check be redesigned?",
+      "id": "S3-27", "scenario": "S3", "domain": "D4", "task": "4.6", "family": "review-independent", "difficulty": "straightforward",
+      "stem": "Your report writer approves its own citation check, yet clients still find numerical claims with no supporting reference. You already have a source register. Which review design is most likely to detect claims missed by the writer?",
       "options": [
-        { "text": "Have the report subagent re-read its draft twice, the second time reading backwards one sentence at a time.", "why": "It is still self-review, and the writer's context makes its own paraphrases look sourced.", "trap": "Blind retry" },
-        { "text": "Have a fresh reviewer check the draft and source list without access to the writer’s reasoning.", "correct": true, "why": "An independent reviewer doesn't share the writer's assumptions about where a number came from." },
-        { "text": "Add \"every number must be cited\" in bold to the report subagent's prompt, and repeat it before the final step.", "why": "The rule is already known. Emphasis doesn't fix the writer's blind spot.", "trap": "Prompt alone" },
-        { "text": "Reduce the report agent’s temperature to discourage paraphrasing quantitative evidence in the final draft.", "why": "Temperature doesn't control citation discipline, and paraphrasing is legitimate when cited.", "trap": "Unverified assumption" }
+        { "text": "Start with the source register and check that every entry is cited at least once in the finished brief.", "why": "Every source could be used while some claims still lack attribution.", "trap": "Incomplete coverage" },
+        { "text": "Have an independent reviewer check every numerical assertion in the draft against the evidence in the source register.", "correct": true, "why": "The review starts from the claims that require support and avoids relying on the writer's earlier assumptions." },
+        { "text": "Have a second agent resolve every existing link and compare the linked passage with the sentence containing that link.", "why": "This can catch incorrect citations but skips sentences without links.", "trap": "Incomplete coverage" },
+        { "text": "Use a second pass in the writer's session to check that each section has at least as many citations as statistics.", "why": "Several citations may support one claim while another is unsupported.", "trap": "Unverified assumption" }
       ],
-      "explanation": "Independent review instances catch errors that self-review misses, because they don't share the author's context.",
+      "explanation": "A separate reviewer can look for omissions without inheriting the writer's earlier assumptions. Give it both the draft and the evidence.",
       "ref": "Exam Guide task 4.6"
     },
     {
-      "id": "S4-23", "scenario": "S4", "domain": "D4", "task": "4.3",
-      "stem": "Halyard's assistant answers \"who owns this code?\" for an internal bot that pings owners about incidents. Answers are free text, such as \"looks like the payments team owns this, maybe Dana\", and the bot parses them with regular expressions. It pings the wrong person 12% of the time. What is the best fix?",
+      "id": "S4-23", "scenario": "S4", "domain": "D4", "task": "4.3", "difficulty": "applied",
+      "stem": "You're debugging a bot that pages the owner of a failing service. The directory returns a verified team and occasionally a named on-call engineer. In all 40 misrouted cases the directory response was correct. When no individual was assigned, Claude mentioned the last committer in its prose and the bot's regex selected that name. Team-only pages are valid. Which change most directly prevents the error?",
       "options": [
-        { "text": "Instruct the assistant to always answer in one fixed sentence, such as \"Owner: <team>, contact: <person>\".", "why": "Free-text formats still drift, and regex parsing stays fragile.", "trap": "Prompt alone" },
-        { "text": "Improve the bot's regular expressions with more patterns, based on the misrouted pings from the last month.", "why": "This chases phrasing variations instead of removing the parsing step.", "trap": "Unnecessary complexity" },
-        { "text": "Have the bot send each answer to a second model, and ask it to extract the team and owner as plain text.", "why": "This adds another unstructured, probabilistic step to the pipeline.", "trap": "Unverified assumption" },
-        { "text": "Return ownership through a tool whose schema has `team`, a nullable `owner`, and an enum for how it was determined.", "correct": true, "why": "Structured output removes the parsing step and makes a missing owner explicit instead of guessed." }
+        { "text": "Instruct Claude to name the on-call engineer first and print any contributors in a separate paragraph at the end.", "why": "The bot can still capture a contributor when there is no individual assignee.", "trap": "Prompt alone" },
+        { "text": "Parse the first personal name after the team identifier and check that the person belongs to that team.", "why": "Team membership does not establish an on-call assignment.", "trap": "Missing validation" },
+        { "text": "Extract a required person field from the narrative with a second structured-output request before sending the page.", "why": "Forcing a person when nobody is assigned still allows a fabricated destination.", "trap": "Missing validation" },
+        { "text": "Use the directory's nullable on-call field as the recipient with the verified team as fallback.", "correct": true, "why": "The routing decision preserves the authoritative assignment without depending on generated prose." }
       ],
-      "explanation": "When a program consumes the output, use tool use with a JSON schema, and model missing values explicitly as nullable fields.",
+      "explanation": "Preserve verified ownership as structured data through delivery. A schema can represent absence but cannot establish who is on call.",
       "ref": "Exam Guide task 4.3"
     },
     {
-      "id": "S4-24", "scenario": "S4", "domain": "D4", "task": "4.4",
+      "id": "S4-24", "scenario": "S4", "domain": "D4", "task": "4.4", "difficulty": "applied",
       "stem": "For small changes the assistant returns a unified diff, which a wrapper applies with `git apply`. 7% of diffs are rejected because their context lines don't match the current file, usually after another commit changed the surrounding code. Engineers then re-prompt by hand. What should the wrapper do automatically?",
       "options": [
         { "text": "Run `git apply --check`, and on failure retry with the error output and the file's current contents.", "correct": true, "why": "The retry gets the specific error and the up-to-date context it was missing." },
@@ -145,19 +145,19 @@
       "ref": "Exam Guide task 4.4"
     },
     {
-      "id": "S4-25", "scenario": "S4", "domain": "D4", "task": "4.2",
-      "stem": "Engineers ask the assistant \"where is X handled?\" They want the entry point as `path:line`, the call chain up to five hops, and a note on any hop that was inferred rather than read. The prompt describes this in a paragraph, but answers vary from a bare file name to long essays, and inferred hops are rarely marked. What is the most effective improvement?",
+      "id": "S4-25", "scenario": "S4", "domain": "D4", "task": "4.2", "difficulty": "straightforward",
+      "stem": "You ask Claude for a call chain with up to five `path:line` entries. It sometimes presents an inferred hop as if it had read the file. The prompt already explains the distinction. What should you add?",
       "options": [
-        { "text": "Repeat the format paragraph in every user message to keep the instructions close to the question.", "why": "This adds emphasis to an instruction that is already present, not a demonstration.", "trap": "Prompt alone" },
-        { "text": "Post-process every answer with a script that greps the repository and inserts line numbers for each file mentioned.", "why": "This patches one field and does nothing for the call chain or inferred hops.", "trap": "Unnecessary complexity" },
-        { "text": "Add two or three example answers in the target shape, including one that marks an inferred hop.", "correct": true, "why": "Examples show the exact structure and how to mark uncertainty, which the paragraph alone doesn't achieve." },
-        { "text": "Set temperature to zero to reduce variation between responses to questions about code locations.", "why": "Determinism doesn't create the target format. It only repeats whatever format it produces.", "trap": "Unverified assumption" }
+        { "text": "Repeat the format paragraph in every request with a reminder that each hop must include a source reference.", "why": "This adds emphasis to an instruction that is already present, not a demonstration.", "trap": "Prompt alone" },
+        { "text": "Use a postprocessor to fill in missing line numbers with the first search result for each function name.", "why": "A search hit can establish a function's location while failing to establish the call relationship.", "trap": "Unnecessary complexity" },
+        { "text": "Demonstrate how to label an inferred hop alongside verified entries in a few complete example answers.", "correct": true, "why": "Examples show the exact structure and how to mark uncertainty, which the paragraph alone doesn't achieve." },
+        { "text": "Provide a schema for an array of up to five file paths and line numbers and require a value for every entry.", "why": "A structurally valid chain can still present an inferred link as observed evidence.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "Few-shot examples are the most effective way to get a consistent output shape, including how to flag uncertainty.",
+      "explanation": "Examples can demonstrate the requested structure and show how to mark a gap in the evidence.",
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S4-26", "scenario": "S4", "domain": "D3", "task": "3.3", "family": "scoped-rules",
+      "id": "S4-26", "scenario": "S4", "domain": "D3", "task": "3.3", "family": "scoped-rules", "difficulty": "straightforward",
       "stem": "Halyard's data-access code is spread across about 40 directories, always in files named `*_repository.py`. Every one must use the `db.session_scope()` helper and never open raw connections. The rule currently sits in the root CLAUDE.md, which has grown long, and the team wants it loaded only when it is relevant. Where should the rule live?",
       "options": [
         { "text": "In each directory’s CLAUDE.md, with instructions to apply the convention only to repository files.", "why": "This works, but it creates 40 copies that drift apart, and new directories get missed.", "trap": "Manual overhead" },
@@ -169,7 +169,7 @@
       "ref": "Exam Guide task 3.3"
     },
     {
-      "id": "S4-27", "scenario": "S4", "domain": "D3", "task": "3.4", "family": "plan",
+      "id": "S4-27", "scenario": "S4", "domain": "D3", "task": "3.4", "family": "plan", "difficulty": "applied",
       "stem": "An engineer wants to replace homegrown retry logic in 35 services with the shared `resilience` library. The services differ: some retry only on timeouts, some on any 5xx, and two deliberately never retry payment calls. Nobody has a full list of which service does what. How should the engineer approach this with Claude?",
       "options": [
         { "text": "Ask for the migration directly, with an instruction to preserve each service's existing retry behaviour.", "why": "Without first mapping the variations, the payment exceptions are easy to miss mid-edit.", "trap": "Incomplete coverage" },
@@ -181,16 +181,16 @@
       "ref": "Exam Guide task 3.4"
     },
     {
-      "id": "S4-28", "scenario": "S4", "domain": "D3", "task": "3.1", "family": "shared-memory",
-      "stem": "Halyard's convention is to run `./gradlew spotlessApply` before every commit. Only one senior engineer's Claude Code sessions follow it reliably, and a new hire's sessions never do. Investigation shows the senior engineer wrote the rule in their own `~/.claude/CLAUDE.md` last month. What is the right fix?",
+      "id": "S4-28", "scenario": "S4", "domain": "D3", "task": "3.1", "family": "shared-memory", "difficulty": "applied",
+      "stem": "Your organisation manages development machines across 80 repositories. A new hire should receive the same coding guidance even in a repository created locally this morning. Each repository also has its own instructions. With normal instruction loading enabled, where should you install the organisation-wide guidance?",
       "options": [
-        { "text": "Move the rule into the project's CLAUDE.md, committed to the repository, so every session loads it.", "correct": true, "why": "Team conventions belong in project scope, which everyone who clones the repository gets." },
-        { "text": "Ask the new hire, and anyone else who needs it, to copy the rule into their own `~/.claude/CLAUDE.md`.", "why": "This fixes it one person at a time, and the copies drift whenever the rule changes.", "trap": "Manual overhead" },
-        { "text": "Add the rule to a `CLAUDE.local.md` file in the repository, so it applies to the whole working tree.", "why": "Local memory files are personal and not shared, so it is the same problem in a new place.", "trap": "Wrong scope" },
-        { "text": "Document the rule in the README, so Claude finds it when it explores the repository at the start of a task.", "why": "The README isn't loaded automatically, so the rule is followed only when Claude happens to read it.", "trap": "Unsupported configuration" }
+        { "text": "In a centrally deployed CLAUDE.md at the managed policy location on each workstation.", "correct": true, "why": "It applies across users and projects on the managed machine alongside normal project guidance." },
+        { "text": "In a company project template and an automated change that adds the template to all existing repositories.", "trap": "Incomplete coverage", "why": "A locally created repository may never use the template." },
+        { "text": "In a CLAUDE.md at the root of the standard checkout directory used for company projects.", "trap": "Wrong scope", "why": "The convention would miss new repositories outside that directory." },
+        { "text": "In the root CLAUDE.md of the central standards repository cloned alongside the application repositories.", "trap": "Wrong scope", "why": "A sibling repository is outside the normal ancestor lookup for the application." }
       ],
-      "explanation": "User-level CLAUDE.md is personal; shared team conventions go in project-level CLAUDE.md under version control.",
-      "ref": "Exam Guide task 3.1"
+      "explanation": "Managed CLAUDE.md supplies machine-wide guidance alongside local project instructions. This extends the project's normal instruction hierarchy to centrally administered machines.",
+      "ref": "Exam Guide task 3.1 · https://code.claude.com/docs/en/memory"
     }
   ]
 }

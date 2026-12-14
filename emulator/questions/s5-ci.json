@@ -1,7 +1,7 @@
 {
   "questions": [
     {
-      "id": "S5-01", "scenario": "S5", "domain": "D3", "task": "3.6",
+      "id": "S5-01", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "straightforward", "guideSample": 10,
       "stem": "A new GitHub Actions step runs `claude \"Review this PR for bugs and list findings\"` after checkout. In CI the step prints nothing, and after 60 minutes the runner kills it with \"The job running on runner has exceeded the maximum execution time.\" On a developer's laptop, the same command opens an interactive session and works. What should the team change?",
       "options": [
         { "text": "Set `CLAUDE_HEADLESS=1` in the job environment, so Claude Code detects that no terminal is attached and exits after replying.", "why": "This setting doesn't exist. It is an invented-flag distractor.", "trap": "Unsupported configuration" },
@@ -13,31 +13,31 @@
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-02", "scenario": "S5", "domain": "D3", "task": "3.6",
-      "stem": "A Python script turns the reviewer's output into inline PR comments and needs `file`, `line`, `severity` and `message` for each finding. The reviewer currently returns Markdown, which the script parses with regular expressions. Last week 4% of runs broke the parser (a stray table pipe, or line numbers given as ranges), and those PRs got no comments at all. What should the CI invocation use?",
+      "id": "S5-02", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
+      "stem": "Your CI script converts findings into inline comments. It requires a path, an integer line number, a severity and a message. The reviewer sometimes returns ranges or omits fields. Which change enforces the contract before the script posts comments?",
       "options": [
-        { "text": "A stricter Markdown template in the prompt, and a regex parser hardened against pipes and line ranges.", "why": "This fixes last week's breakages but keeps a brittle parser for free-form output.", "trap": "Prompt alone" },
-        { "text": "Use `claude -p` with `--output-format json` and supply the required shape through `--json-schema`.", "correct": true, "why": "Structured output flags make CI results reliably parseable." },
-        { "text": "A retry that re-runs the review whenever parsing fails, up to three attempts, before posting a generic comment.", "why": "This treats the symptom and adds runtime and cost.", "trap": "Blind retry" },
-        { "text": "Writing findings to a file named in CLAUDE.md, which the posting script reads after the run.", "why": "CLAUDE.md isn't an output channel, and the file's format would still be unenforced.", "trap": "Unsupported configuration" }
+        { "text": "Request a Markdown table with these columns and split each row on unescaped pipes.", "why": "A template cannot enforce the type and presence of every field.", "trap": "Prompt alone" },
+        { "text": "Use `claude -p` with `--output-format json` and specify the required fields and types in `--json-schema`.", "correct": true, "why": "The structured result can be checked against the contract before posting. Handle an unsuccessful invocation separately." },
+        { "text": "Run `claude -p` again on malformed tables with the offending row quoted in the prompt.", "why": "The next response can still have missing fields or invalid types.", "trap": "Missing validation" },
+        { "text": "Use `claude -p --output-format json` and describe the expected fields in the system prompt.", "why": "JSON output gives the caller a machine-readable envelope. It does not constrain the shape of the findings.", "trap": "Missing validation" }
       ],
       "explanation": "In CI, combine `-p` with `--output-format json` and `--json-schema` for structured, validated output.",
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-03", "scenario": "S5", "domain": "D3", "task": "3.6",
-      "stem": "The reviewer runs on every push to an open PR. One PR got 9 pushes during review, and the bot posted the same 12 findings 9 times. Three of them had already been fixed in later commits. The author muted the bot, and the team lead is considering disabling it repo-wide. What is the best fix?",
+      "id": "S5-03", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "demanding",
+      "stem": "Your CI reviewer runs on every push. A new commit moves a block of code to another line, fixes one defect and introduces another instance of the same rule violation in that file. The bot describes the remaining defect slightly differently on each run. You need to preserve the discussion, avoid notifying the author again for unchanged issues and report new defects promptly. How should the publisher handle the next review?",
       "options": [
-        { "text": "Run the review only when a PR is opened or marked ready, and skip intermediate pushes.", "why": "Later pushes, which may introduce new bugs, would never be reviewed.", "trap": "Incomplete coverage" },
-        { "text": "Delete previous bot comments before each review and post a complete new set for the latest commit.", "why": "This loses history, and the author is still re-notified about the same findings.", "trap": "Lost evidence" },
-        { "text": "Put the previous findings or existing bot comments in the prompt, and ask for new or still-unresolved issues only.", "correct": true, "why": "Prior findings as context prevent duplicates and let the bot recognise what has been fixed." },
-        { "text": "Deduplicate in the posting script by hashing each finding's message, and skip messages already posted.", "why": "Wording varies between runs, so hashes rarely match, and fixed issues aren't recognised.", "trap": "Incomplete coverage" }
+        { "text": "Supply the previous comments to the reviewer and open a thread for every issue it considers unresolved.", "why": "An existing defect is still unresolved, so the bot can open another thread for it.", "trap": "Incomplete coverage" },
+        { "text": "Suppress findings that match the rule and path of an open thread, and post all other findings.", "why": "The second violation shares a path and rule with the first one.", "trap": "Incomplete coverage" },
+        { "text": "Match by rule plus stable code context. Update material changes in place and open threads only for new occurrences.", "correct": true, "why": "A moved block can be matched to the existing discussion without posting again. A distinct occurrence still gets its own thread." },
+        { "text": "Match by path, line number and normalized comment text, updating the thread when all three match.", "why": "A line move or a paraphrase breaks the match even when the underlying defect is unchanged.", "trap": "Unverified assumption" }
       ],
-      "explanation": "Give CI reviewers the prior findings so that they report only what is new or unresolved.",
+      "explanation": "Give the reviewer prior context and have the publisher reconcile each occurrence with the existing discussion. Leave unchanged threads alone.",
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-04", "scenario": "S5", "domain": "D3", "task": "3.6",
+      "id": "S5-04", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "straightforward",
       "stem": "The test-suggestion step often proposes tests that already exist. For example, it proposed a \"null input returns empty list\" test for `parseClaims()`, whose test file already has exactly that test. Only the PR diff is passed to the model. Developers now ignore all its suggestions, including the good ones. What should change?",
       "options": [
         { "text": "Ask the model to suggest only non-obvious tests, assuming that existing tests already cover the obvious cases.", "why": "This guesses at coverage, and it may skip obvious tests that really are missing.", "trap": "Unclear instructions" },
@@ -49,7 +49,7 @@
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-05", "scenario": "S5", "domain": "D3", "task": "3.6", "family": "review-independent",
+      "id": "S5-05", "scenario": "S5", "domain": "D3", "task": "3.6", "family": "review-independent", "difficulty": "applied",
       "stem": "A CI job lets Claude fix a failing test, then asks it in the same session to review its own fix before auto-committing. Over a month, the reviews approved 98% of fixes, but humans later reverted 15% of them, typically because the fix changed the assertion instead of the code. Adding a review checklist to the prompt changed nothing. What is the architectural problem?",
       "options": [
         { "text": "The review prompt is still too lenient. A stricter rubric with examples of bad fixes would make the session critical.", "why": "The question says a checklist didn't help, because the bias comes from the shared context.", "trap": "Prompt alone" },
@@ -61,19 +61,19 @@
       "ref": "Exam Guide tasks 3.6 / 4.6"
     },
     {
-      "id": "S5-06", "scenario": "S5", "domain": "D3", "task": "3.6", "family": "shared-memory",
-      "stem": "Claude Code in CI ignores the repo's conventions: it uses `requests` instead of the internal `hb_http` client and catches bare exceptions. Developers' local sessions follow the conventions, because each developer pasted a wiki page into their personal memory. The conventions change about once a quarter. Where should they live so that CI and local runs agree?",
+      "id": "S5-06", "scenario": "S5", "domain": "D3", "task": "3.6", "family": "shared-memory", "difficulty": "demanding",
+      "stem": "Brightwater maintains three release branches. Each branch has its own committed review conventions. A PR can propose changing those conventions, but the new rules should take effect only after the change merges. Today the workflow loads instructions from the proposed checkout, so removing a review rule can suppress findings on the PR that removes it. Which workflow change best addresses this?",
       "options": [
-        { "text": "In a repo secret that the workflow injects into the CI prompt through an environment variable on each run.", "why": "CI-only, and a second source of truth that will drift from local runs.", "trap": "Wrong scope" },
-        { "text": "In the committed project CLAUDE.md and `.claude/rules/`, which Claude Code loads from the checkout in CI and locally.", "correct": true, "why": "One versioned source of truth is used by both CI and local sessions." },
-        { "text": "In each developer's `~/.claude/CLAUDE.md`, with the runner's home directory filled from a shared template.", "why": "Fragile duplication, and personal memory isn't the right home for team rules.", "trap": "Wrong scope" },
-        { "text": "In the CI job's prompt string, kept next to the workflow YAML and updated in the same PR as convention changes.", "why": "This is still a second copy, separate from local runs.", "trap": "Wrong scope" }
+        { "text": "Keep using the PR checkout and ask Claude to ignore proposed rule changes when assessing the patch.", "trap": "Prompt alone", "why": "The approved version may already be absent from the checkout." },
+        { "text": "Run the reviewer in a clean checkout of the target revision and provide the proposed changes as a diff.", "correct": true, "why": "The existing branch instructions govern the review and proposed rule changes remain visible as changes." },
+        { "text": "Review any proposed changes to CLAUDE.md in a second pass after the rest of the PR has been reviewed.", "trap": "Incomplete coverage", "why": "The initial pass still applies the unapproved version of the review instructions." },
+        { "text": "Use the default branch's CLAUDE.md for every review and exclude other versions from the input.", "trap": "Stale context", "why": "Release branches would lose their own approved conventions." }
       ],
-      "explanation": "Committed project CLAUDE.md gives CI runs the same project context as local runs.",
+      "explanation": "Separate the approved rules used to evaluate a change from the proposed changes being evaluated.",
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-07", "scenario": "S5", "domain": "D4", "task": "4.1", "family": "review-noise",
+      "id": "S5-07", "scenario": "S5", "domain": "D4", "task": "4.1", "family": "review-noise", "difficulty": "applied",
       "stem": "Triage of 500 recent bot comments found that 61% were style nits or false positives. Developers have started resolving bot comments without reading them, including two real SQL-injection findings last month. The review prompt says: \"Be conservative and only report important issues. Avoid nitpicks.\" Linters already enforce formatting and naming. What change is most effective?",
       "options": [
         { "text": "Add a requirement for at least 90% confidence in each reported finding to suppress speculative comments.", "why": "This filter relies on self-assessed confidence, which is poorly calibrated.", "trap": "Uncalibrated confidence" },
@@ -85,7 +85,7 @@
       "ref": "Exam Guide task 4.1"
     },
     {
-      "id": "S5-08", "scenario": "S5", "domain": "D4", "task": "4.1",
+      "id": "S5-08", "scenario": "S5", "domain": "D4", "task": "4.1", "difficulty": "applied",
       "stem": "Triage shows that 70% of the bot's false positives come from one category, \"possible performance issue\". Its security and correctness findings are accurate, and developers value them. Rewriting the performance criteria and examples properly will take about two weeks. Developer trust is falling fast. What is the best immediate step?",
       "options": [
         { "text": "Temporarily disable the performance category, so trust recovers while its criteria are refined offline.", "correct": true, "why": "This removes most of the noise now and protects the valuable categories." },
@@ -97,55 +97,55 @@
       "ref": "Exam Guide task 4.1"
     },
     {
-      "id": "S5-09", "scenario": "S5", "domain": "D4", "task": "4.1",
-      "stem": "Severity ratings are inconsistent. The same pattern, user input concatenated into a SQL string, was rated \"critical\" on one PR and \"minor\" on another last week. Merges are blocked only by \"critical\" findings, so developers now argue with the bot instead of fixing issues. The prompt says only: \"Rate severity as critical, major, or minor.\" What improves consistency the most?",
+      "id": "S5-09", "scenario": "S5", "domain": "D4", "task": "4.1", "difficulty": "straightforward",
+      "stem": "Your review bot labels the same data loss defect critical in one service and minor in another. Both paths are reachable by the same users, affect the same records and have identical recovery options. Only critical findings block a merge. The prompt lists three severity levels. What would most improve consistency across services?",
       "options": [
-        { "text": "Run each review three times, and keep the most common severity for each finding.", "why": "This triples the cost and still never defines what each level means.", "trap": "Blind retry" },
+        { "text": "Have three independent reviews assign severity for each finding and use the most common rating.", "why": "Reviewers can share the same uncertainty about which defects block a merge.", "trap": "Uncalibrated confidence" },
         { "text": "Give each severity a written decision rule and illustrate the boundary with examples from previous code reviews.", "correct": true, "why": "Concrete definitions anchored by examples produce consistent ratings." },
-        { "text": "Remove severity ratings and require developers to decide which issues should block each merge.", "why": "Severity is needed to decide what blocks a merge.", "trap": "Manual overhead" },
-        { "text": "Add \"be consistent with severity across reviews\" next to the output-format section of the prompt.", "why": "Vague guidance with nothing to anchor it.", "trap": "Prompt alone" }
+        { "text": "Give each service a list of severity levels based on the number of incidents in its history.", "why": "Incident volume can differ even when the impact and reachability of the two defects are identical.", "trap": "Ignored constraint" },
+        { "text": "Include the last five blocking findings from the service as examples for its next review.", "why": "These examples may carry forward inconsistent local standards and omit the boundary with minor findings.", "trap": "Unclear instructions" }
       ],
-      "explanation": "Severity criteria with concrete code examples produce consistent classification.",
+      "explanation": "Written criteria and examples on either side of a severity boundary give reviewers a common basis for classification.",
       "ref": "Exam Guide task 4.1"
     },
     {
-      "id": "S5-10", "scenario": "S5", "domain": "D4", "task": "4.2",
-      "stem": "The bot flags the team's deliberate use of `any` in generated API-client files (under `src/gen/`) as a type-safety issue, despite a prompt note saying generated code is exempt. It is also right to flag `any` in hand-written code: last quarter that caught two real bugs. The team wants it to understand the distinction, not lose the check. Which technique fits best?",
+      "id": "S5-10", "scenario": "S5", "domain": "D4", "task": "4.2", "difficulty": "applied",
+      "stem": "Your reviewer correctly flags `any` in hand-written TypeScript. It also flags a generator's intentional use of `any` under `src/gen/` despite a one-line exemption. Other checks still apply to every generated file. How should you refine the review?",
       "options": [
-        { "text": "Filter out all files under `src/gen/` before invoking the reviewer on each pull request.", "why": "This is reasonable for generated code, but it doesn't teach the distinction the team asked for.", "trap": "Incomplete coverage" },
+        { "text": "Filter out generated files before running the reviewer and keep the existing rule for other paths.", "why": "This skips the other required checks in generated files.", "trap": "Incomplete coverage" },
         { "text": "Add contrasting examples that explain why the same type annotation is acceptable in generated code and risky elsewhere.", "correct": true, "why": "Targeted examples with reasoning are the right tool for ambiguous distinctions." },
-        { "text": "Add 30–50 examples of acceptable and unacceptable `any` usage drawn from across the codebase.", "why": "This bloats the prompt. A few targeted examples work better.", "trap": "Context overload" },
-        { "text": "Tell the bot never to flag `any`, and rely on the compiler's strict mode to catch misuse instead.", "why": "This loses the check that caught real bugs.", "trap": "Incomplete coverage" }
+        { "text": "Supply examples of several accepted type annotations in hand-written code without identifying their origin.", "why": "The distinction here is how the file was produced. Those examples teach a different boundary.", "trap": "Wrong scope" },
+        { "text": "Ask the reviewer to ignore type-related findings under `src/gen/` and apply the remaining checks there.", "why": "The exemption covers one annotation. Other type defects still need review.", "trap": "Incomplete coverage" }
       ],
       "explanation": "Use 2–4 targeted few-shot examples, with reasoning, to teach ambiguous distinctions.",
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S5-11", "scenario": "S5", "domain": "D4", "task": "4.2",
-      "stem": "Even after the schema was added, findings are uneven. Some have a precise line and a suggested fix. Others say \"consider improving error handling in this file\" with no location or fix, which is technically schema-valid but useless to act on. What prompt-level improvement helps most?",
+      "id": "S5-11", "scenario": "S5", "domain": "D4", "task": "4.2", "difficulty": "applied",
+      "stem": "You can change only the review prompt. Its fixed schema requires a file, severity and message, with optional line and suggested fix. Messages such as “improve error handling” pass validation. How can you best teach the reviewer what developers need to act on a finding?",
       "options": [
         { "text": "Ask for \"detailed, actionable findings\" and explain why developers need enough to fix each issue.", "why": "This is vague and doesn't show what \"actionable\" looks like.", "trap": "Unclear instructions" },
         { "text": "Show complete findings with a location, issue, severity and proposed fix so the reviewer can imitate the format.", "correct": true, "why": "Examples demonstrate the expected level of specificity, which the schema alone can't." },
-        { "text": "Lower the temperature to 0, so every finding follows the same format.", "why": "This reduces variation but doesn't define the target quality.", "trap": "Unverified assumption" },
-        { "text": "Make `line` and `suggested_fix` required fields, so vague findings fail schema validation.", "why": "Useful, but the model may then invent locations or fixes to satisfy the schema.", "trap": "Ignored constraint" }
+        { "text": "Provide examples of valid severity values and list the optional fields in the order developers prefer.", "why": "This shows the structure without demonstrating what makes a finding actionable.", "trap": "Unclear instructions" },
+        { "text": "Require a line and suggested fix in the response schema and reject results missing either field.", "why": "The schema is fixed. Field presence alone would still allow generic suggestions.", "trap": "Ignored constraint" }
       ],
       "explanation": "Few-shot examples demonstrate the output's format and quality, which complements schema enforcement.",
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S5-12", "scenario": "S5", "domain": "D4", "task": "4.5", "family": "batch-latency",
-      "stem": "Finance asks engineering to cut model spend 30% this quarter. A manager proposes moving all CI model calls to the Message Batches API for its 50% discount. That covers (a) the pre-merge review, which blocks merging and currently takes about 3 minutes, and (b) the nightly technical-debt summary across 140 repositories, read when ready over the next two days. What is the correct evaluation?",
+      "id": "S5-12", "scenario": "S5", "domain": "D4", "task": "4.5", "family": "batch-latency", "difficulty": "demanding",
+      "stem": "Finance wants to reduce model spend by 30%. Nightly debt reports account for 40% of current spend and can wait up to two days. The rest funds reviews that must finish within minutes. Assume batch processing halves the cost of each eligible request and usage stays fixed. What recommendation should the team make about moving these workloads to the Message Batches API?",
       "options": [
-        { "text": "Move both: most batches finish well within an hour, so a slightly slower pre-merge check is worth 50% off.", "why": "Batches can take up to 24 hours with no SLA, which could block merges for a day.", "trap": "Latency risk" },
-        { "text": "Move neither, because batch results come back unordered and can't be matched to PRs or repositories.", "why": "`custom_id` correlates batch results with their requests.", "trap": "Tool contract" },
-        { "text": "Move only (a), since PR reviews run far more often and so produce most of the savings.", "why": "That's the job that can't tolerate batch latency.", "trap": "Latency risk" },
-        { "text": "Batch only (b) so a 24-hour processing window cannot delay a developer waiting to merge.", "correct": true, "why": "Match the API to the latency requirement." }
+        { "text": "Batch the review requests alone to reach exactly 30% savings and leave the nightly reports synchronous.", "trap": "Latency risk", "why": "The calculation works but the latency requirement rules out that workload." },
+        { "text": "Batch both workloads and poll for review results every minute to meet the review deadline.", "trap": "Latency risk", "why": "Frequent polling cannot guarantee processing within minutes." },
+        { "text": "Batch the reports alone because a 50% reduction in their cost already exceeds the 30% target.", "trap": "Unverified assumption", "why": "The discount applies to only part of the total spend." },
+        { "text": "Batch the debt reports for a 20% overall saving and seek the remaining savings elsewhere.", "correct": true, "why": "Halving 40% of spend saves 20% of the total while preserving the review deadline." }
       ],
-      "explanation": "The Batches API suits non-blocking, latency-tolerant work. Correlate results with `custom_id`.",
+      "explanation": "Apply the discount to the share of spend that can tolerate asynchronous processing before comparing it to the overall target.",
       "ref": "Exam Guide task 4.5"
     },
     {
-      "id": "S5-13", "scenario": "S5", "domain": "D4", "task": "4.5",
+      "id": "S5-13", "scenario": "S5", "domain": "D4", "task": "4.5", "difficulty": "demanding",
       "stem": "At 03:40 a nightly batch finishes with 2,959 completed requests, 36 overload errors and five validation errors. Each result carries its module’s `custom_id`. The report must account for every module by 08:00, with unresolved modules marked explicitly. The team can afford up to 50 synchronous requests. Which recovery plan makes best use of the remaining time?",
       "options": [
         { "text": "Preserve successes, retry all 41 unchanged through synchronous calls, then flag every module still unresolved at the cutoff.", "why": "An unchanged invalid request will fail again. Correcting the five input errors first would use the limited budget better.", "trap": "Blind retry" },
@@ -157,7 +157,7 @@
       "ref": "Exam Guide task 4.5 · https://platform.claude.com/docs/en/build-with-claude/batch-processing"
     },
     {
-      "id": "S5-14", "scenario": "S5", "domain": "D4", "task": "4.6", "family": "focus-review",
+      "id": "S5-14", "scenario": "S5", "domain": "D4", "task": "4.6", "family": "focus-review", "difficulty": "applied", "guideSample": 12,
       "stem": "A 22-file PR (about 2,400 changed lines) was reviewed in a single pass. The bot missed an off-by-one error in `paginate.ts` and a null dereference in `claims_api.py`. It also said `buildIndex()` was both unused and called too often. Smaller PRs are reviewed well. Which restructuring is best?",
       "options": [
         { "text": "Select a model with a larger context window and include the surrounding files with the diff in one pass.", "why": "A larger window doesn't fix attention diluted across 22 files.", "trap": "Context overload" },
@@ -169,26 +169,26 @@
       "ref": "Exam Guide task 4.6"
     },
     {
-      "id": "S5-15", "scenario": "S5", "domain": "D4", "task": "4.6",
-      "stem": "The team wants to auto-post high-certainty findings and route uncertain ones to a human triage queue that can handle about 30 items a day. Today the bot produces about 120 findings a day. Security insists that auto-posted findings have a false-positive rate below 10%. The team has 2,000 past findings already labelled true or false positive by triage. Which TWO elements are needed for this routing to be trustworthy?",
+      "id": "S5-15", "scenario": "S5", "domain": "D4", "task": "4.6", "difficulty": "demanding",
+      "stem": "You receive 120 review findings a day. Each must either be posted automatically or go to a queue that can handle 30 per day. Fewer than 10% of the comments posted automatically may be incorrect. You have 2,000 labelled findings, grouped by review date, and want to route future findings individually by confidence. Which TWO changes would let you implement and assess this policy before rollout?",
       "select": 2,
       "options": [
-        { "text": "A per-finding confidence value, output as a structured field in the review schema.", "correct": true, "why": "Per-finding confidence is what makes routing possible." },
-        { "text": "Thresholds calibrated on a labelled set of past findings, so \"auto-post\" maps to a measured false-positive rate below 10%.", "correct": true, "why": "Calibration is what lets the team verify the 10% requirement." },
-        { "text": "The model's raw confidence used directly, since modern models are well calibrated on code-review tasks.", "why": "Raw self-reported confidence isn't reliably calibrated, so the 10% requirement couldn't be verified.", "trap": "Uncalibrated confidence" },
-        { "text": "A second score from the session that produced the findings, averaged with the first.", "why": "Same context, same bias. This doesn't independently verify anything.", "trap": "Uncalibrated confidence" },
-        { "text": "Every finding routed to triage for the first year, to build trust before anything is automated.", "why": "120 a day would overwhelm a 30-a-day queue and defeat the goal.", "trap": "Ignored constraint" }
+        { "text": "Return a numeric confidence with each finding in the structured review result and use it for the routing decision.", "correct": true, "why": "A score on each finding lets two findings from the same review take different routes." },
+        { "text": "Choose a cutoff on labelled examples and check posting errors and daily queue counts on held-out days.", "correct": true, "why": "Divide incorrect automatic posts by all automatic posts. Check that no more than 30 findings need review per day. If no cutoff passes both checks, revisit the policy." },
+        { "text": "Post findings scored at least 0.90 and send the remainder to triage whenever the queue has space.", "why": "A raw score of 0.90 does not establish a measured error rate. Every remaining finding needs a route.", "trap": "Uncalibrated confidence" },
+        { "text": "Measure the fraction of all incorrect findings that were posted and check the number of remaining findings each day.", "why": "This changes the denominator. The policy concerns the fraction of automatic posts that are wrong.", "trap": "Wrong scope" },
+        { "text": "Reserve the 30 lowest scores each day for human review and automatically post the remaining 90 findings.", "why": "This meets the capacity limit even on days when too many of the 90 automatic posts would be incorrect.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "Confidence per finding can drive routing, but only once it is calibrated on labelled data.",
+      "explanation": "Per-finding scores enable routing. Use separate evaluation days to check both the error fraction among automatic posts and the number sent to triage.",
       "ref": "Exam Guide tasks 4.6 / 5.5"
     },
     {
-      "id": "S5-16", "scenario": "S5", "domain": "D1", "task": "1.6",
-      "stem": "The CI flow has three fixed stages that never change between PRs: a review aware of lint results, test-gap analysis, and a summary comment. Each stage uses the previous stage's structured output. The team wants to validate each stage's output before the next stage runs, and to debug any stage on its own. Which pattern fits?",
+      "id": "S5-16", "scenario": "S5", "domain": "D1", "task": "1.6", "difficulty": "applied",
+      "stem": "You want to identify defects using lint results, determine which of those defects have no regression test, and publish a summary of the verified gaps. If a stage returns malformed data, you must be able to rerun it in isolation before any dependent work begins. Which orchestration pattern fits best?",
       "options": [
         { "text": "A coordinator agent that decides at runtime which stages each PR needs and in what order to run them.", "why": "Adaptive orchestration adds unpredictability that a fixed pipeline doesn't need.", "trap": "Unnecessary complexity" },
         { "text": "One prompt that performs all three stages in a single response, to minimise latency and API calls.", "why": "This loses the per-stage validation and debugging the team asked for.", "trap": "Missing validation" },
-        { "text": "Three parallel subagents whose outputs are merged at the end, which cuts the pipeline's total time.", "why": "The stages depend on each other, so they can't run in parallel.", "trap": "Ignored constraint" },
+        { "text": "Start defect review and gap analysis in parallel after linting, then validate both results before generating the summary.", "why": "Gap analysis needs the identified defects. Starting it at the same time leaves that input unavailable.", "trap": "Ignored constraint" },
         { "text": "Use prompt chaining to pass validated results from one stage to the next in a fixed order.", "correct": true, "why": "Chaining suits fixed sequences and gives natural validation points." }
       ],
       "explanation": "Use prompt chaining for fixed workflows and adaptive decomposition for open-ended ones.",

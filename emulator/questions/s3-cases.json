@@ -1,0 +1,272 @@
+{
+  "questions": [
+    {
+      "id": "S3-29", "scenario": "S3", "domain": "D1", "task": "1.1", "difficulty": "applied",
+      "stem": "The research coordinator uses the Messages API directly for a search stage. An assistant response requests a search and includes a short explanation of the query. The application stores only the explanation as the assistant message, executes the search, then sends a user message with the correct result ID. The API rejects the history even though the recorded IDs agree. What should the developer change?",
+      "options": [
+        { "text": "Preserve the complete assistant content, including the original tool request, before appending the matching result.", "correct": true, "why": "A result needs a preceding tool-use block in the transmitted history." },
+        { "text": "Replace the explanation with the search results in the assistant’s message and continue the loop.", "trap": "Wrong scope", "why": "That loses the request and attributes external data to the assistant." },
+        { "text": "Retry the same history with the search tool disabled for the following response.", "trap": "Blind retry", "why": "A new tool policy cannot repair missing history." },
+        { "text": "Add the search request ID to the explanation text before sending the next user message.", "trap": "Tool contract", "why": "A textual ID cannot establish the typed request." }
+      ],
+      "explanation": "A matching identifier in application logs is insufficient if the transmitted conversation omits the original request.",
+      "ref": "Exam Guide task 1.1"
+    },
+    {
+      "id": "S3-30", "scenario": "S3", "domain": "D1", "task": "1.2", "family": "coordinator-status", "difficulty": "applied",
+      "stem": "Three agents collect quarterly figures from different registries. A successful response from each agent triggers a full synthesis. Clients get three drafts per run, and the final one sometimes omits a region because it was assembled from only the last callback. The business requires one report, with any outstanding regions explicitly listed at a fixed deadline. Where should completion be decided?",
+      "options": [
+        { "text": "At each regional agent, waiting for a notification from every other regional agent before reporting.", "trap": "Latency risk", "why": "A missing notification could stall the report past its deadline." },
+        { "text": "At synthesis, replacing the previous draft whenever a newer regional response arrives.", "trap": "Lost evidence", "why": "The latest response is not a complete snapshot." },
+        { "text": "At the coordinator, using a per-region status record and one transition to synthesis on completion or deadline.", "correct": true, "why": "A central view can distinguish completed, failed and still-pending work before publishing once." },
+        { "text": "At the reporting agent, using arrival order and the latest available response to determine coverage.", "trap": "Unverified assumption", "why": "Arrival order gives no information about which regions are outstanding." }
+      ],
+      "explanation": "Make the component that knows the expected assignments responsible for deciding when to aggregate them.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S3-31", "scenario": "S3", "domain": "D1", "task": "1.2", "difficulty": "applied",
+      "stem": "Three specialists returned defensible software prices. One quotes a promotional first month, one a monthly list price and one an annual contract with a 50-seat minimum. The offer with the lowest advertised rate charges full price from month two. You need to rank the products for a 40-person team over its first year. How should you change the delegation instructions?",
+      "options": [
+        { "text": "Have each specialist convert its quoted rate to an annual amount by multiplying the advertised monthly rate by twelve.", "trap": "Incomplete coverage", "why": "That can extend a one-month promotion to the whole year and overlook seat commitments." },
+        { "text": "Compare twelve months of actual charges for 40 users under the advertised discount periods and seat minimums.", "correct": true, "why": "The common purchase scenario gives the prices a comparable meaning." },
+        { "text": "Ask the specialists to compare standard per-seat rates, reporting any promotional pricing in a separate footnote.", "trap": "Incomplete coverage", "why": "The contract may require purchasing more seats than the team uses." },
+        { "text": "Require each specialist to convert its price into the same currency and round to two decimals.", "trap": "Unverified assumption", "why": "The billing and discount assumptions would remain inconsistent." }
+      ],
+      "explanation": "Agree on measurement definitions before distributing a comparative research task.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S3-32", "scenario": "S3", "domain": "D1", "task": "1.2", "difficulty": "demanding", "family": "execution-budget",
+      "stem": "Your provider counts every fetch attempt, including empty responses. Four agents share a hard limit of 120 fetches per brief. One topic typically finishes after 12 attempts while another may need 45. When the remaining allowance reaches one, two agents sometimes both read that value and issue a request. Unused capacity from a completed topic must be available to the others. Which design would meet the limit without stranding capacity?",
+      "options": [
+        { "text": "Read a shared counter before each call and increment it as soon as the provider acknowledges the request.", "trap": "Weak enforcement", "why": "Concurrent agents can read the same remaining slot before either request is acknowledged." },
+        { "text": "Gate dispatch on an atomic debit from a shared allowance of 120 attempts regardless of outcome.", "correct": true, "why": "Only one agent can obtain the last slot. Unused slots remain available to any agent." },
+        { "text": "Give each agent a fixed limit of 30 fetches and stop its work when that limit is reached.", "trap": "Ignored constraint", "why": "The cap is respected but unused capacity cannot move between topics." },
+        { "text": "Allocate quotas of 30 per agent and refresh them from the other agents' latest progress reports every minute.", "trap": "Weak enforcement", "why": "Stale reports can allocate the same capacity twice without coordinated reservations." }
+      ],
+      "explanation": "The budget decision and its reservation must be indivisible. A counter updated after execution cannot enforce a hard limit.",
+      "ref": "Exam Guide task 1.2"
+    },
+    {
+      "id": "S3-33", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
+      "stem": "The coordinator receives a client’s corrected definition of “active subscriber” after it has already launched three independent researchers. Two completed their assignments under the old definition and one is still working. All three reports must use the corrected definition. Appending the correction to the coordinator’s conversation did not change the remaining researcher’s result. One researcher has already forwarded a table to synthesis. What should the coordinator do?",
+      "options": [
+        { "text": "Resume synthesis using the latest coordinator message and leave the researchers’ numerical results untouched.", "trap": "Stale context", "why": "The values were calculated under the wrong definition." },
+        { "text": "Change the coordinator’s global instructions and assume existing assignments will reread them automatically.", "trap": "Unverified assumption", "why": "Delegated contexts do not automatically follow changes in the parent conversation." },
+        { "text": "Reissue the revised definition to all affected researchers and replace superseded findings in synthesis.", "correct": true, "why": "Each isolated assignment needs the corrected context, including previously completed work that depends on it." },
+        { "text": "Revise the active assignment and annotate completed tables with a note about the new definition.", "trap": "Incomplete coverage", "why": "Completed work can also be affected." }
+      ],
+      "explanation": "When the definition changes, update the assignments and replace earlier results wherever they were used.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S3-34", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "straightforward",
+      "stem": "A brief requires independent estimates from two analysts. Each receives the same filings and a common definition of revenue. In tests, the second analyst repeats the first analyst’s unusual rounding mistake. The coordinator currently pastes the first estimate and reasoning into the second assignment “for consistency.” What should it change while preserving comparability?",
+      "options": [
+        { "text": "Keep the first estimate in the second assignment but remove the accompanying calculation steps.", "trap": "Unverified assumption", "why": "The initial figure can still anchor the second result." },
+        { "text": "Send identical source material and evaluation criteria to both analysts, withholding each estimate until both finish.", "correct": true, "why": "The analysts share a basis for comparison without seeing one another’s conclusions." },
+        { "text": "Give the analysts different definitions of revenue to encourage independent interpretation of the filings.", "trap": "Ignored constraint", "why": "Differences in measurement would make the results harder to compare." },
+        { "text": "Fork both analyses from a conversation that already contains the first analyst’s completed calculation.", "trap": "Wrong scope", "why": "The shared starting history would contain the answer." }
+      ],
+      "explanation": "Independent verification requires controlling which evidence and prior conclusions enter each context.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S3-35", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
+      "stem": "The coordinator must prepare a report on a newly regulated market. It can start a regulatory search and a customer survey analysis immediately. An economic impact estimate requires the final regulatory classification. The reporting agent needs all three outputs. Each subtask takes several minutes. Which execution plan minimises avoidable waiting while respecting the dependencies?",
+      "options": [
+        { "text": "Complete each assignment in the order it appears in the client’s request and then invoke reporting.", "trap": "Latency risk", "why": "The survey and regulatory search have no dependency on each other." },
+        { "text": "Start the search and survey together, launch estimation when classification arrives and assemble the report after all results.", "correct": true, "why": "Estimation depends only on classification, so a slow survey need not delay it." },
+        { "text": "Run the search and survey together but wait for both before starting the impact estimate.", "trap": "Latency risk", "why": "This introduces an unnecessary dependency on survey completion." },
+        { "text": "Launch all three analyses together with an assumed classification and have the reporter adjust the estimate.", "trap": "Unverified assumption", "why": "The assumption could invalidate the estimate." }
+      ],
+      "explanation": "Parallelise the ready tasks and release dependent tasks as soon as their own prerequisites are satisfied.",
+      "ref": "Exam Guide task 1.3"
+    },
+    {
+      "id": "S3-36", "scenario": "S3", "domain": "D1", "task": "1.5", "difficulty": "applied",
+      "stem": "Your research client receives permanent citation URLs and temporary download links in the same MCP response. The writer needs only the title and stable URL. Most expired citations passed a link check just before delivery. You control the client but cannot change the server. What's the most effective fix?",
+      "options": [
+        { "text": "Recheck every cited URL at publication time and request a replacement only for links that already return an error.", "trap": "Missing validation", "why": "A temporary link can still be valid during the check and expire shortly afterwards." },
+        { "text": "Explain the expiry behaviour in the research prompt and ask the model to inspect both links.", "trap": "Prompt alone", "why": "The temporary URL remains available for accidental selection." },
+        { "text": "Retain just the title and permanent URL when passing a successful MCP result to the writer.", "correct": true, "why": "The unwanted address is removed before it can enter a finding." },
+        { "text": "Cache each successful download URL for reuse across the brief and revalidate the cache at the end of the session.", "trap": "Stale context", "why": "Caching an expiring address does not remove its expiry." }
+      ],
+      "explanation": "When only one representation is acceptable, adapt the external result before exposing it to the agent.",
+      "ref": "Exam Guide task 1.5"
+    },
+    {
+      "id": "S3-37", "scenario": "S3", "domain": "D1", "task": "1.6", "difficulty": "applied",
+      "stem": "Meridian’s standard market report contains the same five sections every quarter. Inside the “emerging competitors” section the number of firms varies from zero to thirty, and the team cannot identify the firms until it has reviewed this quarter’s filings. The other sections have predictable inputs and mandatory approval steps. Which decomposition is most appropriate?",
+      "options": [
+        { "text": "Keep the fixed report stages and let the competitor stage generate follow-up tasks from the filings.", "correct": true, "why": "Only the discovery stage needs adaptive fan-out." },
+        { "text": "Have a coordinator redesign the entire reporting sequence each quarter based on the latest filings.", "trap": "Unnecessary complexity", "why": "The fixed approval steps and other sections do not require replanning." },
+        { "text": "Reserve five research assignments for emerging competitors and populate them with last quarter’s largest entrants.", "trap": "Incomplete coverage", "why": "New entrants could be missed and some quarters may have none." },
+        { "text": "Ask a single researcher to produce the complete report before the approval steps are identified.", "trap": "Ignored constraint", "why": "This abandons the required sequence for predictable sections." }
+      ],
+      "explanation": "A stable outer workflow can contain a dynamic investigation without making the whole process adaptive.",
+      "ref": "Exam Guide task 1.6"
+    },
+    {
+      "id": "S3-38", "scenario": "S3", "domain": "D2", "task": "2.1", "difficulty": "applied",
+      "stem": "The search agent is supposed to retrieve the latest filing available as of a historical cutoff. The archive accepts both a fiscal period and a publication date. In failed runs, the agent supplies the cutoff as the fiscal year end and includes filings released months later. Both fields currently have the description \"date in YYYY-MM-DD format.\" What should you change first?",
+      "options": [
+        { "text": "Describe which event each parameter measures and show a filing published after its fiscal period.", "correct": true, "why": "The distinction determines which date can enforce availability at the cutoff." },
+        { "text": "Require the agent to supply both dates for each request to the archive.", "trap": "Incomplete coverage", "why": "Two required dates can still be assigned the wrong meanings." },
+        { "text": "Have the search agent return filing dates in a consistent time zone across all regions.", "trap": "Wrong scope", "why": "The errors span accounting periods and involve different events." },
+        { "text": "Replace both arguments with a single date interpreted as the end of the reporting period.", "trap": "Tool contract", "why": "This loses the publication constraint entirely." }
+      ],
+      "explanation": "Tool argument descriptions should distinguish business meanings even when the underlying data types match.",
+      "ref": "Exam Guide task 2.1"
+    },
+    {
+      "id": "S3-39", "scenario": "S3", "domain": "D2", "task": "2.2", "difficulty": "applied",
+      "stem": "A partner database returns a successful response for a search of three jurisdictions. Its payload lists no matches in two and a permission error in the third. The MCP wrapper currently flattens the payload into an empty list. The report states that no filings exist in any jurisdiction. How should the wrapper expose this outcome to the agent?",
+      "options": [
+        { "text": "Return a single permission error for the query and discard results from the other jurisdictions.", "trap": "Lost evidence", "why": "This loses two completed searches and invites unnecessary rework." },
+        { "text": "Return a successful empty result with a count of the jurisdictions included in the original request.", "trap": "Misleading success", "why": "The requested count does not establish how many searches ran." },
+        { "text": "Return separate jurisdiction results showing completed searches and a non-retryable access error for the restricted jurisdiction.", "correct": true, "why": "The agent can distinguish a verified empty result from an unsearched jurisdiction." },
+        { "text": "Return a retryable failure for the three jurisdictions and suggest a smaller page size.", "trap": "Blind retry", "why": "Changing pagination cannot grant access to restricted records." }
+      ],
+      "explanation": "A negative finding depends on a completed search. Preserve partial failures at the level where conclusions will be drawn.",
+      "ref": "Exam Guide task 2.2"
+    },
+    {
+      "id": "S3-40", "scenario": "S3", "domain": "D2", "task": "2.3", "family": "forced-choice", "difficulty": "applied",
+      "stem": "The first step in your research pipeline must issue exactly one call. Claude can choose any of the three client tools provided. The model supports forced tool use. Which TWO properties should you put in the same `tool_choice` object?",
+      "select": 2,
+      "options": [
+        { "text": "`\"type\": \"auto\"` to let Claude decide which of the three tools is most relevant.", "trap": "Tool contract", "why": "This also allows Claude to respond without using a tool." },
+        { "text": "`\"strict\": true` to constrain how many calls can be generated during the request.", "trap": "Tool contract", "why": "Strict tool input validation belongs to the tool definition and does not limit call count." },
+        { "text": "`\"disable_parallel_tool_use\": true` to prevent more than one tool request in the turn.", "correct": true, "why": "This sets the upper bound. Requiring tool use supplies the lower bound." },
+        { "text": "`\"type\": \"tool\"` with the registry named as the tool to use for initial discovery.", "trap": "Wrong scope", "why": "That would prevent the model choosing the other two tools." },
+        { "text": "`\"type\": \"any\"` to require tool use while leaving the choice of tool open.", "correct": true, "why": "This requires at least one call without selecting a particular tool." }
+      ],
+      "explanation": "On a supported request, combine these properties as `{\"type\":\"any\",\"disable_parallel_tool_use\":true}`.",
+      "ref": "Exam Guide task 2.3"
+    },
+    {
+      "id": "S3-41", "scenario": "S3", "domain": "D2", "task": "2.3", "difficulty": "applied",
+      "stem": "A licensed archive permits the document analyst to read full reports, but only approved excerpts may leave that role. The report writer often needs to check a page number. It already receives excerpt IDs and has no access to the analyst's session. Which change lets it verify citations while preserving the licensing boundary?",
+      "options": [
+        { "text": "Share the analyst's retrieval tool and instruct the writer to request page numbers without requesting text.", "trap": "Prompt alone", "why": "A prompt does not restrict the data the tool can return." },
+        { "text": "Add the list of approved excerpt IDs to the writer's instructions at the start of each brief.", "trap": "Incomplete coverage", "why": "The IDs are already available and do not supply pagination." },
+        { "text": "Provide the writer with a read-only archive connection restricted to documents cited in the brief.", "trap": "Too much access", "why": "Read access still exposes full licensed content." },
+        { "text": "Expose a lookup that returns approved excerpts and page references for IDs assigned to the brief.", "correct": true, "why": "The writer can confirm location within the permitted material." }
+      ],
+      "explanation": "Grant a role the smallest data operation that satisfies its responsibility.",
+      "ref": "Exam Guide task 2.3"
+    },
+    {
+      "id": "S3-42", "scenario": "S3", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
+      "stem": "Your MCP client displays an archive selector showing provider, title and year. Each entry also carries its server and resource URI. After a user selects the 2025 edition of “Annual Survey” from the second provider, the client retrieves the first provider's survey with the same title. Both are PDFs. How should the client resolve the selection?",
+      "options": [
+        { "text": "Match entries by title and select the resource with the expected MIME type for the requested format.", "trap": "Unverified assumption", "why": "Two surveys can both be PDFs." },
+        { "text": "Cache the selected entry's position in the combined listing and use that index after refreshing the provider lists.", "trap": "Stale context", "why": "A refresh can change entry order." },
+        { "text": "Prefix the displayed name with the reporting year and continue resolving requests by the new name.", "trap": "Wrong scope", "why": "Independent providers often cover the same year." },
+        { "text": "Read the selected entry's resource URI through the server that supplied that entry.", "correct": true, "why": "The displayed provider disambiguates the user's choice and the stored pair identifies the resource." }
+      ],
+      "explanation": "Keep display labels separate from the identifiers used to retrieve MCP resources.",
+      "ref": "Exam Guide task 2.4"
+    },
+    {
+      "id": "S3-43", "scenario": "S3", "domain": "D3", "task": "3.5", "difficulty": "straightforward",
+      "stem": "After a sort, your brief generator sometimes links table rows to the wrong sources. All links resolve. You have a three-row reproducer with known citations. What should you ask Claude Code to test?",
+      "options": [
+        { "text": "Ask Claude to exercise the links in a longer table and record unsuccessful responses by row.", "trap": "Wrong scope", "why": "Availability is already established and does not establish attribution." },
+        { "text": "Ask it to replace relative links with absolute links throughout the renderer and rerun existing tests.", "trap": "Unverified assumption", "why": "There is no evidence that path resolution causes the defect." },
+        { "text": "Assert that the set of cited source IDs is identical before and after the sort, with no missing or duplicate IDs.", "trap": "Missing validation", "why": "Permuting references among rows preserves the set while breaking attribution." },
+        { "text": "Sort the reproducer and check the source ID associated with each stable row identifier against the expected mapping.", "correct": true, "why": "This can fail even when every URL remains reachable and every source ID is present." }
+      ],
+      "explanation": "A reproducer is most useful when the acceptance check measures exactly what went wrong.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S3-44", "scenario": "S3", "domain": "D4", "task": "4.2", "difficulty": "straightforward",
+      "stem": "Every worked example in the synthesis prompt describes a fast-growing market with a positive recommendation. On evaluations, the agent follows the requested format but also recommends expansion for markets where demand is shrinking and costs are rising. Analysts want to keep the concise structure taught by the examples. Which revision best addresses this pattern?",
+      "options": [
+        { "text": "Move the example recommendations to the start of each example so they are easier to distinguish.", "trap": "Wrong scope", "why": "Changing their position preserves the same pattern across examples." },
+        { "text": "Supply examples with comparable structure and contrasting recommendations justified by the evidence in each case.", "correct": true, "why": "Varying the outcome breaks the association between the format and a positive recommendation." },
+        { "text": "Remove all recommendations from the examples and ask for an executive summary of each dataset.", "trap": "Incomplete coverage", "why": "This drops the demonstration of how evidence should inform a decision." },
+        { "text": "Add examples from more countries where the data supports the same expansion decision.", "trap": "Unclear instructions", "why": "Geographic diversity leaves the recommendation constant." }
+      ],
+      "explanation": "Examples teach incidental patterns alongside the intended format. Vary outcomes on the dimension that should depend on evidence.",
+      "ref": "Exam Guide task 4.2"
+    },
+    {
+      "id": "S3-45", "scenario": "S3", "domain": "D4", "task": "4.4", "difficulty": "applied",
+      "stem": "A generated brief contains the sentence \"Revenue rose 12% in France and Germany.\" Its citation resolves to a table showing a 12% increase in France. No German data appears anywhere in the retrieved sources. The validator currently checks whether the number occurs on the cited page. Which validation change most directly prevents this error?",
+      "options": [
+        { "text": "Require the writer to emit a list of countries alongside a numeric growth field in each record.", "trap": "Missing validation", "why": "A valid list can include a country absent from the source." },
+        { "text": "Normalize country names to standard codes before checking the percentage against the cited page.", "trap": "Wrong scope", "why": "Consistent spelling cannot supply missing German evidence." },
+        { "text": "Split compound assertions into individual claims and check the evidence for each country and value.", "correct": true, "why": "The figure is supported for only one of the two countries." },
+        { "text": "Require at least one valid citation at the end of every sentence containing a percentage.", "trap": "Incomplete coverage", "why": "The incorrect sentence already meets that condition." }
+      ],
+      "explanation": "A single citation may support only part of a sentence. Match each assertion to its evidence independently.",
+      "ref": "Exam Guide task 4.4"
+    },
+    {
+      "id": "S3-46", "scenario": "S3", "domain": "D5", "task": "5.3", "difficulty": "applied",
+      "stem": "The analysis agent processed only part of a 40-page survey before a tool limit stopped it. A replacement has access to the saved document but cannot read the previous session. Which TWO pieces of information would enable it to continue without duplicating successful work?",
+      "select": 2,
+      "options": [
+        { "text": "Return the findings already extracted with the page ranges that were successfully analyzed.", "correct": true, "why": "This preserves usable work and establishes the completed range." },
+        { "text": "Identify the failed stage, the saved document reference and the first unprocessed page.", "correct": true, "why": "A replacement can continue analysis without repeating retrieval." },
+        { "text": "A complete list of extracted figures grouped by topic, with page references and processing boundaries removed.", "trap": "Lost evidence", "why": "It retains values but loses their evidence and gives no reliable way to locate unfinished work." },
+        { "text": "The document reference and total number of pages, with a recommendation to reduce the next request size.", "trap": "Incomplete coverage", "why": "This helps size a request but does not identify the restart point." },
+        { "text": "Include the original search ranking and all candidate document URLs considered by the researcher.", "trap": "Wrong scope", "why": "Discovery already succeeded and does not identify the unprocessed pages." }
+      ],
+      "explanation": "Actionable subagent errors preserve completed work and identify the smallest unfinished unit.",
+      "ref": "Exam Guide task 5.3"
+    },
+    {
+      "id": "S3-47", "scenario": "S3", "domain": "D5", "task": "5.3", "difficulty": "applied",
+      "stem": "A search subagent makes up to three attempts when a data provider is temporarily unavailable. The coordinator also repeats each failed assignment three times, and the synthesis agent requests missing data again. A short outage exhausts the entire brief's request budget. Which change best preserves recovery from brief outages while controlling the total number of requests?",
+      "options": [
+        { "text": "Give one layer ownership of bounded retries and propagate exhaustion with the attempts already made.", "correct": true, "why": "A single retry policy caps work across the delegation chain." },
+        { "text": "Convert an exhausted search into a successful response containing an empty set of findings.", "trap": "Lost evidence", "why": "This conceals the outage and encourages a false conclusion about available evidence." },
+        { "text": "Run the three assignment attempts concurrently and cancel outstanding requests when the first success arrives.", "trap": "Latency risk", "why": "During an outage this consumes the allowance even faster." },
+        { "text": "Use increasing delays in each layer while keeping the existing attempt counts and fallback requests.", "trap": "Blind retry", "why": "Spacing out requests leaves the multiplicative upper bound intact." }
+      ],
+      "explanation": "Independent retry loops can multiply calls. Communicate when the recovery budget has been spent.",
+      "ref": "Exam Guide task 5.3"
+    },
+    {
+      "id": "S3-48", "scenario": "S3", "domain": "D5", "task": "5.6", "difficulty": "demanding",
+      "stem": "You are assessing a forecast drawn from four publications. A trade association and two newspapers cite survey A. An analyst combines survey A with a second survey B, which reinterviewed half of A's respondents and recruited a new group for the remainder. The client wants to know whether the sources provide independent confirmation. How should the synthesis agent characterise the evidence?",
+      "options": [
+        { "text": "Count the association and the analyst as two independent confirmations after removing the newspapers as secondary reports.", "trap": "Incomplete coverage", "why": "The analyst also uses A, and the two respondent samples overlap." },
+        { "text": "Count two independent surveys because B collected new responses in a separate round of fieldwork.", "trap": "Unverified assumption", "why": "The later survey includes many of the same respondents." },
+        { "text": "Report two underlying surveys with partial respondent overlap across the four publications. Explain how that limits corroboration.", "correct": true, "why": "This preserves the additional evidence while identifying the shared underlying observations." },
+        { "text": "Treat all four publications as one source because both surveys include some of the same respondents.", "trap": "Lost evidence", "why": "That discards the additional evidence from newly recruited respondents." }
+      ],
+      "explanation": "Separate the number of reports from the number of underlying studies. Record dependencies between the studies themselves.",
+      "ref": "Exam Guide task 5.6"
+    },
+    {
+      "id": "S3-49", "scenario": "S3", "domain": "D5", "task": "5.6", "difficulty": "straightforward",
+      "stem": "The report agent computes market share from a supplier's shipment count and an industry association's estimate of total shipments. The two inputs use the same period and unit. Neither source publishes the resulting share. An editor needs to verify the figure from the finished brief without rerunning the agents. What should the report include?",
+      "options": [
+        { "text": "Show the calculation of the share using individually cited inputs and label it as a derived measure.", "correct": true, "why": "The editor can reproduce the derived value and distinguish it from a published statistic." },
+        { "text": "Attribute the figure to the association, with a note that its estimate defines the size of the market.", "trap": "Lost evidence", "why": "The association supplied only the denominator." },
+        { "text": "Quote the calculated percentage as an estimate published by both organizations for the period.", "trap": "Misleading success", "why": "Neither organization reported that percentage." },
+        { "text": "List both organizations in the bibliography and attach the supplier citation to the percentage.", "trap": "Incomplete coverage", "why": "The editor cannot reliably identify the denominator used for this calculation." }
+      ],
+      "explanation": "Provenance for derived metrics includes the transformation and the source of each input.",
+      "ref": "Exam Guide task 5.6"
+    },
+    {
+      "id": "S3-50", "scenario": "S3", "domain": "D5", "task": "5.1", "difficulty": "applied",
+      "stem": "During a long project, a client excludes a segment in an early interview that is never cited in the final report. Six summary revisions later, the segment reappears. You still have the transcripts. What should you change for subsequent briefs?",
+      "options": [
+        { "text": "Supply a separate, up-to-date record of confirmed scope decisions as input to every summary revision.", "correct": true, "why": "Explicitly maintained constraints survive successive rounds of compression." },
+        { "text": "Retrieve the full interview transcript behind every quoted finding before drafting each section.", "trap": "Incomplete coverage", "why": "The interview establishing the exclusion may be absent from every citation." },
+        { "text": "Rebuild each summary from interviews retrieved by the strongest keyword overlap with the latest findings.", "trap": "Lost evidence", "why": "A decision about an excluded topic is especially unlikely to match the retained findings." },
+        { "text": "Regenerate the next summary from the most recent summary and ask for more detail about exclusions.", "trap": "Stale context", "why": "A discarded restriction cannot be recovered reliably from a lossy summary." }
+      ],
+      "explanation": "Separate durable project decisions from the narrative that can safely be summarized.",
+      "ref": "Exam Guide task 5.1"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "questions": [
     {
-      "id": "S3-01", "scenario": "S3", "domain": "D1", "task": "1.2",
+      "id": "S3-01", "scenario": "S3", "domain": "D1", "task": "1.2", "difficulty": "straightforward", "guideSample": 7,
       "stem": "A client asked for a brief on \"the European EV charging market\". The delivered brief covered only Germany and France. Logs show that the coordinator created two subtasks, \"Germany EV charging\" and \"France EV charging\". Both search subagents returned thorough results with 12–15 cited sources each, and the synthesis agent used every finding it received. The report agent's template supports any number of regions. What is the root cause of the gap?",
       "options": [
         { "text": "The search tool ranks results by locale, so queries for other countries returned too little to use.", "why": "No queries for other countries were ever issued, so search ranking isn't the cause.", "trap": "Unverified assumption" },
@@ -13,7 +13,7 @@
       "ref": "Exam Guide task 1.2"
     },
     {
-      "id": "S3-02", "scenario": "S3", "domain": "D1", "task": "1.3",
+      "id": "S3-02", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
       "stem": "A client uploads 6 annual reports and asks: \"How are competitors pricing enterprise tiers?\" The document-analysis subagent returns generic summaries covering revenue, headcount and strategy, and barely mentions pricing. The coordinator invokes it with the Task prompt \"Analyse the uploaded documents.\" Its `AgentDefinition` has a good description and a strong analysis-focused system prompt. Why does this happen?",
       "options": [
         { "text": "The subagent starts with separate context. Include the client's pricing question in the delegation prompt.", "correct": true, "why": "Subagent context is isolated, so the delegation prompt must carry the question and the focus." },
@@ -25,31 +25,31 @@
       "ref": "Exam Guide task 1.3"
     },
     {
-      "id": "S3-03", "scenario": "S3", "domain": "D1", "task": "1.3",
-      "stem": "For a typical brief, the coordinator calls the search subagent for 5 independent subtopics, one after another. Each call takes about 100 seconds, so the research phase takes about 9 minutes. Clients now expect briefs within 4 minutes. Profiling shows that the subagents are idle-waiting, not compute-bound. What is the smallest change that meets the target?",
+      "id": "S3-03", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
+      "stem": "Your coordinator runs five independent searches in sequence. Each takes about 100 seconds. Analysis and reporting take another 90 seconds after all searches finish. The runtime can execute five subagents concurrently without throttling. Your client rejects partial reports and wants the full analysis delivered within four minutes. Assuming the observed durations hold, which change would meet the deadline with the least disruption?",
       "options": [
-        { "text": "Merge the 5 subtopics into one broader search request, so a single subagent call covers all of them.", "why": "This loses focus and quality, and the work stays serial inside one agent.", "trap": "Incomplete coverage" },
-        { "text": "Move the subagent calls to the Message Batches API, which processes many requests concurrently at half the cost.", "why": "Batches have up to a 24-hour window and no latency SLA, so they can't meet a 4-minute target.", "trap": "Latency risk" },
-        { "text": "Lower each search subagent's `max_tokens` so each call finishes faster, shortening every one of the 5 calls.", "why": "This may truncate results, and it can't turn 9 minutes of serial work into 4.", "trap": "Unverified assumption" },
-        { "text": "Emit all 5 Task calls in one coordinator turn, so the independent subagents run in parallel.", "correct": true, "why": "Parallel spawning cuts the phase to about the time of the slowest single call." }
+        { "text": "Consolidate the requests into one search assignment and give that agent the current list of five queries to execute in order.", "why": "Grouping calls under one agent leaves the searches sequential.", "trap": "Ignored constraint" },
+        { "text": "Move the searches to the Message Batches API to run concurrent requests at a lower cost.", "why": "Batch completion can take up to 24 hours. It offers no four-minute delivery guarantee.", "trap": "Latency risk" },
+        { "text": "Divide the topics into two parallel waves of three and two agents, starting each wave once the previous one finishes.", "why": "Two 100-second waves plus 90 seconds of reporting exceed four minutes.", "trap": "Unverified assumption" },
+        { "text": "Request all five independent searches in a single coordinator turn, then pass the collected results to analysis.", "correct": true, "why": "The concurrent stage takes about 100 seconds and the full path about 190 seconds." }
       ],
-      "explanation": "Spawn independent subagent tasks in parallel by issuing several Task calls in one coordinator response.",
+      "explanation": "Estimate latency along the critical path. Independent calls can overlap when the runtime has sufficient capacity.",
       "ref": "Exam Guide task 1.3"
     },
     {
-      "id": "S3-04", "scenario": "S3", "domain": "D1", "task": "1.3",
-      "stem": "The coordinator uses the current TypeScript Agent SDK. Four research agents are registered and their descriptions are distinct. At startup, the tool inventory lists `Read` and `WebSearch` but omits `Agent`. The coordinator uses the default built-in tool set and the default permission mode. Which configuration best explains the missing tool?",
+      "id": "S3-04", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "demanding",
+      "stem": "You've registered four specialists in the TypeScript Agent SDK. In a working deployment the startup inventory lists `Task` and a delegation call appears as `Agent`. In a failing deployment neither name is present in the startup inventory, and Claude never attempts delegation. Both deployments use the default built-in tool set and normal permission mode. The same agent definitions reach both coordinators. What difference in the coordinator configuration would best explain the failure?",
       "options": [
-        { "text": "The coordinator includes `Agent` in `disallowedTools` along with several other tools restricted by the deployment.", "correct": true, "why": "A deny entry using the bare name of a built-in tool hides it from the agent. This matches the startup inventory." },
+        { "text": "The failing deployment includes the bare delegation tool name `Agent` in the coordinator's `disallowedTools` list.", "correct": true, "why": "A bare deny entry can remove a built-in from the available tools. Both inventory names have been checked." },
         { "text": "The coordinator includes only `Read` and `WebSearch` in `allowedTools`, leaving delegation out of the list.", "why": "This list controls pre-approval. With the default tool set and normal permissions, an omitted tool can still be available.", "trap": "Unsupported configuration" },
-        { "text": "The four research agents restrict their own `tools` lists to document lookup and web search.", "why": "These settings control tools available to the researchers. The parent still needs its own delegation tool.", "trap": "Wrong scope" },
+        { "text": "The failing deployment gives the specialists only `Read` and `WebSearch` access in their individual tool lists.", "why": "Those lists govern each child after delegation. The missing tool belongs to the coordinator.", "trap": "Wrong scope" },
         { "text": "The coordinator has a `canUseTool` callback that declines each delegation request at execution time.", "why": "A refusal at invocation time would explain a denied call. Here the tool is missing before invocation.", "trap": "Unverified assumption" }
       ],
-      "explanation": "The exam guide uses the name Task. Current SDK examples use Agent. Distinguish tool availability from permission to run a call without prompting.",
-      "ref": "Exam Guide task 1.3 · https://code.claude.com/docs/en/agent-sdk/permissions"
+      "explanation": "Check the names used in each event before diagnosing a missing tool. Preapproval, inventory filtering and a runtime refusal operate at different stages.",
+      "ref": "Exam Guide task 1.3 · https://code.claude.com/docs/en/agent-sdk/subagents · https://code.claude.com/docs/en/agent-sdk/permissions"
     },
     {
-      "id": "S3-05", "scenario": "S3", "domain": "D1", "task": "1.3",
+      "id": "S3-05", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
       "stem": "Briefs range from narrow (\"pricing of three SaaS tools\") to broad (\"state of climate fintech\"). The current coordinator prompt is a 12-step procedure. It works well for narrow briefs, but broad briefs come out shallow, because step 3 always creates exactly 4 subtopics. How should the coordinator's prompt be rewritten?",
       "options": [
         { "text": "Keep the procedure, but make step 3 create between 4 and 12 subtopics depending on how broad the request sounds.", "why": "This is a patch that keeps the rigid procedure. The next mismatch will need another patch.", "trap": "Incomplete coverage" },
@@ -61,19 +61,19 @@
       "ref": "Exam Guide task 1.3"
     },
     {
-      "id": "S3-06", "scenario": "S3", "domain": "D1", "task": "1.2",
-      "stem": "To cut latency, a developer let the synthesis agent call the search agent directly, and the report agent call synthesis directly. Latency dropped 20%. But since then 11% of briefs contain duplicated findings, the coordinator's progress tracker often shows sections as incomplete when they are done, and debugging a bad brief means reading three agents' logs. What principle was violated?",
+      "id": "S3-06", "scenario": "S3", "domain": "D1", "task": "1.2", "difficulty": "straightforward",
+      "stem": "You let the synthesis agent send follow-up assignments directly to researchers. Latency falls by 20%, but the coordinator now reassigns completed work because it never sees the follow-ups. You must retain specialist contexts and give the coordinator a current record of outstanding research. Which change best addresses the cause?",
       "options": [
-        { "text": "Inter-agent communication should route through the coordinator, which tracks state, prevents duplication and aggregates.", "correct": true, "why": "Peer-to-peer calls bypass the coordinator's visibility, which explains all three symptoms." },
-        { "text": "Use a shared message history across all agents to give each direct visibility into every other agent’s findings.", "why": "Shared context causes bloat. Isolation is a feature.", "trap": "Context overload" },
-        { "text": "Synthesis and reporting should be merged into one agent, removing the extra hop that causes duplication.", "why": "This removes one hop but leaves the uncontrolled synthesis-to-search calls in place.", "trap": "Unnecessary complexity" },
-        { "text": "Place all tools on the coordinator and require subagents to request every external action through it.", "why": "Subagents need tools to do their work.", "trap": "Unsupported configuration" }
+        { "text": "Route follow-up assignments and completions through the coordinator using the same task records as the original assignments.", "correct": true, "why": "The component scheduling work now sees its status before issuing further assignments." },
+        { "text": "Have specialists copy their final messages to a shared activity log for the coordinator to inspect during report assembly.", "why": "The scheduler can still issue duplicate assignments before the final pass.", "trap": "Stale context" },
+        { "text": "Give the coordinator a list of cited sources from synthesis and infer completed research from the resulting bibliography.", "why": "A citation does not show which work is still in progress or which searches found nothing.", "trap": "Lost evidence" },
+        { "text": "Require each specialist to deduplicate incoming requests against its own previous assignments before starting a search.", "why": "Different specialists can still receive the same request and the coordinator still lacks a current record.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "The coordinator decomposes, delegates and aggregates. Routing through it keeps the system observable and free of duplicates.",
+      "explanation": "Keep scheduling state current where the next delegation decision is made.",
       "ref": "Exam Guide task 1.2"
     },
     {
-      "id": "S3-07", "scenario": "S3", "domain": "D1", "task": "1.6",
+      "id": "S3-07", "scenario": "S3", "domain": "D1", "task": "1.6", "difficulty": "straightforward",
       "stem": "A new client asks: \"What's happening in climate fintech?\" Neither the client nor Meridian's analysts can name the relevant sub-areas up front. The field shifts quarterly, and last quarter's taxonomy is already outdated. The client wants the brief to emphasise wherever the activity actually is. Which decomposition strategy fits best?",
       "options": [
         { "text": "A fixed chain (search, analyse, synthesise, report) with a standard set of climate subtopics reused for every climate brief.", "why": "Fixed subtopics bake in last quarter's outdated taxonomy.", "trap": "Ignored constraint" },
@@ -85,7 +85,7 @@
       "ref": "Exam Guide task 1.6"
     },
     {
-      "id": "S3-08", "scenario": "S3", "domain": "D5", "task": "5.3",
+      "id": "S3-08", "scenario": "S3", "domain": "D5", "task": "5.3", "difficulty": "applied", "guideSample": 8,
       "stem": "The search subagent runs 4 queries for a subtopic. Three succeed, and the fourth (\"EU AFIR regulation timeline\") times out after 30 seconds. The coordinator can re-delegate, try a different source, or note a gap, but only if it knows what happened. How should the subagent report back?",
       "options": [
         { "text": "Return `status: error` for the whole subtask, so the coordinator retries the full subtopic from scratch.", "why": "This throws away three good results and the diagnostic detail.", "trap": "Lost evidence" },
@@ -97,7 +97,7 @@
       "ref": "Exam Guide task 5.3"
     },
     {
-      "id": "S3-09", "scenario": "S3", "domain": "D5", "task": "5.6",
+      "id": "S3-09", "scenario": "S3", "domain": "D5", "task": "5.6", "difficulty": "straightforward",
       "stem": "Two credible sources give different 2025 figures for the same market. An industry association says $4.1B, counting hardware only. An analyst firm says $5.3B, counting hardware and installation services. The client will use the figure in a board presentation. What should the synthesis agent do?",
       "options": [
         { "text": "Use the analyst’s estimate and cite the firm’s commercial research methodology as the basis for the selection.", "why": "This applies a blanket rule and hides a real methodological difference.", "trap": "Unverified assumption" },
@@ -109,7 +109,7 @@
       "ref": "Exam Guide task 5.6"
     },
     {
-      "id": "S3-10", "scenario": "S3", "domain": "D5", "task": "5.6", "family": "sources",
+      "id": "S3-10", "scenario": "S3", "domain": "D5", "task": "5.6", "family": "sources", "difficulty": "applied",
       "stem": "Clients have found statistics in final briefs that they can't trace to any source. An audit shows that the subagents' outputs did contain citations, but as inline prose (\"according to the IEA 2025 report...\"). In 15% of cases they were lost or attached to the wrong claim during synthesis. Which design change best fixes this?",
       "options": [
         { "text": "Add a final citation pass in which the report agent re-searches the web for a source for each statistic.", "why": "Retrofitting citations is unreliable and can attach the wrong source.", "trap": "Unnecessary complexity" },
@@ -121,33 +121,33 @@
       "ref": "Exam Guide tasks 1.3 / 5.6"
     },
     {
-      "id": "S3-11", "scenario": "S3", "domain": "D5", "task": "5.3",
-      "stem": "A client requested a brief covering 10 named competitors. The document-analysis subagent couldn't open 2 of the uploaded annual reports, because they were password-protected. Web search found only press releases for those two companies. The client's deadline is today. What should the delivered brief include?",
+      "id": "S3-11", "scenario": "S3", "domain": "D5", "task": "5.3", "difficulty": "applied",
+      "stem": "Your client needs profiles of all ten companies today. Two companies supplied password-protected reports. You can access their press releases, but you cannot independently verify the figures in those releases by the deadline. How should the brief represent these companies?",
       "options": [
         { "text": "Report limited activity for the two companies and use the press releases to support the assessment.", "why": "Treating an access failure as an absence of activity misleads the client.", "trap": "Unverified assumption" },
-        { "text": "Deliver the analysis of eight competitors and omit references to the remaining two companies.", "why": "Hiding a coverage gap misleads the client.", "trap": "Misleading success" },
-        { "text": "Include a coverage note identifying the missing reports and the limits of the fallback sources for those companies.", "correct": true, "why": "Explicit coverage annotations let the client judge completeness and act on it." },
-        { "text": "Hold the brief for the two outstanding reports and request unlocked copies before delivering any findings.", "why": "This misses the deadline when an annotated partial brief is more useful.", "trap": "Ignored constraint" }
+        { "text": "Include a coverage note identifying the two missing filings and rank all ten companies using the latest figures as independently verified.", "why": "Disclosing the missing filings does not turn company claims into verified observations.", "trap": "Misleading success" },
+        { "text": "Attribute the two companies' figures to their releases and disclose which comparisons lack independent verification.", "correct": true, "why": "Readers can distinguish primary financial analysis from the more limited coverage." },
+        { "text": "Deliver the eight report-based profiles now and hold the entire comparison until the remaining reports are unlocked.", "why": "The client needs the available comparison today, with limitations clearly identified.", "trap": "Ignored constraint" }
       ],
-      "explanation": "Annotate coverage in outputs, and never present an access failure as \"nothing found\".",
+      "explanation": "Identify evidence limitations explicitly. Inaccessible reports tell you little about a company's activity.",
       "ref": "Exam Guide task 5.3"
     },
     {
-      "id": "S3-12", "scenario": "S3", "domain": "D5", "task": "5.6",
-      "stem": "Meridian's largest client complained that a recent brief mixed a 2019 statistic with 2025 ones without saying so. It also stated a speculative startup claim with the same confidence as a regulator's published data. Which TWO practices most directly prevent both problems?",
+      "id": "S3-12", "scenario": "S3", "domain": "D5", "task": "5.6", "difficulty": "applied", "family": "sources",
+      "stem": "Your brief compares figures from several publications released this year. One publication reuses observations from 2019. A second quotes an estimate that other researchers dispute. Readers interpreted all the figures as current and equally well supported. Which TWO changes would most directly prevent this?",
       "select": 2,
       "options": [
-        { "text": "Require a publication or collection date for every quantitative claim, so readers can see how current it is.", "correct": true, "why": "This directly prevents unmarked mixing of old and new figures." },
+        { "text": "Record the observation period for each measure separately from the publication date of the source.", "correct": true, "why": "A current publication can contain much older data." },
         { "text": "Separate well-established findings from contested or single-source claims in the report's structure.", "correct": true, "why": "This prevents speculative claims from reading like established fact." },
-        { "text": "Keep only sources from the last 12 months and discard older material, to avoid outdated figures.", "why": "This removes authoritative baselines and doesn't address speculative claims.", "trap": "Lost evidence" },
+        { "text": "Limit quantitative sources to reports published within the last twelve months and identify each report by its release date.", "why": "Both problematic publications would pass that filter.", "trap": "Incomplete coverage" },
         { "text": "Have synthesis score its confidence in each claim, and drop any claim it scores below 0.6.", "why": "Self-rated confidence is poorly calibrated, and dropping claims hides information silently.", "trap": "Uncalibrated confidence" },
-        { "text": "Write the entire brief in a neutral, hedged tone that avoids definitive statements about any finding.", "why": "Hedging everything equally hides the real differences in certainty.", "trap": "Ignored constraint" }
+        { "text": "Add a methods appendix describing how each publisher collects data without changing how individual claims appear in the report.", "why": "Readers still cannot tell which claims are disputed or based on older observations.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "Provenance (dates) and explicit uncertainty (established vs contested) address the two complaints.",
+      "explanation": "Track when a measurement was made and how strongly the available evidence supports it.",
       "ref": "Exam Guide task 5.6"
     },
     {
-      "id": "S3-13", "scenario": "S3", "domain": "D2", "task": "2.3",
+      "id": "S3-13", "scenario": "S3", "domain": "D2", "task": "2.3", "difficulty": "demanding", "guideSample": 9,
       "stem": "The synthesis agent needs about 25 quick fact-checks per brief, such as \"confirm this company's HQ city\" or \"confirm the founding year\". Each check round-trips through the coordinator to the search agent, adding about 35% to total brief latency. About 80% are simple lookups. The rest need multi-source research. Security wants synthesis to keep the narrowest possible access. What is the best change?",
       "options": [
         { "text": "Give synthesis the full web search and fetch toolset, so it can verify facts itself without round trips.", "why": "This solves latency but violates the narrow-access requirement.", "trap": "Too much access" },
@@ -159,7 +159,7 @@
       "ref": "Exam Guide task 2.3"
     },
     {
-      "id": "S3-14", "scenario": "S3", "domain": "D2", "task": "2.1",
+      "id": "S3-14", "scenario": "S3", "domain": "D2", "task": "2.1", "difficulty": "applied",
       "stem": "The search agent has `analyze_content` (summarises fetched web pages) and `analyze_document` (parses PDFs uploaded by the client). Their descriptions are \"Analyses content\" and \"Analyses a document\". In 14% of calls it uses the wrong one, for example sending a URL to the PDF parser, which wastes a round trip and sometimes yields an empty analysis. Which change most directly fixes this?",
       "options": [
         { "text": "Rename and redescribe them with clear boundaries, e.g. `summarize_web_page(url)` and `parse_uploaded_pdf(file_id)`.", "correct": true, "why": "Clear names and descriptions remove the ambiguity at its source." },
@@ -171,7 +171,7 @@
       "ref": "Exam Guide task 2.1"
     },
     {
-      "id": "S3-15", "scenario": "S3", "domain": "D2", "task": "2.3", "family": "forced-choice",
+      "id": "S3-15", "scenario": "S3", "domain": "D2", "task": "2.3", "family": "forced-choice", "difficulty": "straightforward",
       "stem": "The report agent has three tools: `fetch_template`, `render_chart` and `submit_report`. The model supports forced tool use. On its final step it must deliver the brief by calling `submit_report`. In about 2% of runs it instead writes the brief as plain text, which the delivery pipeline can't ingest. What setting on that final request guarantees the correct behaviour?",
       "options": [
         { "text": "`tool_choice: {\"type\": \"auto\"}` plus a stronger instruction to finish by calling `submit_report`.", "why": "With `auto` the model may still answer in text.", "trap": "Prompt alone" },
@@ -183,15 +183,15 @@
       "ref": "Exam Guide tasks 2.3 / 4.3"
     },
     {
-      "id": "S3-16", "scenario": "S3", "domain": "D2", "task": "2.4",
-      "stem": "Meridian has an archive of 4,000 past briefs. Agents should be able to browse it, find related past work, and pull specific briefs in as references. Access must respect client confidentiality rules, which the archive service already enforces. How should the archive be exposed to agents through MCP?",
+      "id": "S3-16", "scenario": "S3", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
+      "stem": "You're integrating an archive of 4,000 briefs with MCP. Analysts need to browse available documents in the client's built-in resource picker and attach a specific edition without asking the model to run a search. The archive already checks each analyst's access. What should the server expose?",
       "options": [
-        { "text": "Use one MCP tool per brief with a descriptive title and an action to fetch its contents.", "why": "Thousands of tools would destroy tool selection.", "trap": "Unnecessary complexity" },
-        { "text": "Include a summary of every brief in the system prompt and refresh the prompt as the archive grows.", "why": "This bloats every call's context and bypasses access control.", "trap": "Context overload" },
-        { "text": "Offer the archive through listable MCP resources with access checks applied by the existing service.", "correct": true, "why": "Resources are designed for content catalogs, and access stays enforced by the service." },
-        { "text": "Mount the archive as a directory, and let agents use Grep and Read to find relevant briefs by keyword.", "why": "This bypasses the service's confidentiality enforcement.", "trap": "Too much access" }
+        { "text": "A search tool returning matching brief IDs and a read tool accepting an ID and edition.", "why": "A tool-only interface does not populate the resource picker.", "trap": "Wrong scope" },
+        { "text": "A single listable index resource with titles and an MCP tool that retrieves the selected edition.", "why": "The picker could attach the index, but individual editions would still require a tool call.", "trap": "Incomplete coverage" },
+        { "text": "A separate MCP resource per authorised edition, listed by the server under a distinct URI.", "correct": true, "why": "The client can discover and read the selected edition directly." },
+        { "text": "A shared resource for the latest version of each brief and a prompt that describes how to request older versions.", "why": "A latest-only URI cannot identify a specific earlier edition.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "MCP separates tools (actions) from resources (readable content). Catalogs suit resources.",
+      "explanation": "Make the unit the user needs to select available through resource discovery.",
       "ref": "Exam Guide task 2.4"
     }
   ]

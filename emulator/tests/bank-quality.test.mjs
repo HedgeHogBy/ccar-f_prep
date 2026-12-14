@@ -6,6 +6,28 @@ import { styleAudit } from '../scripts/style-audit.mjs';
 import { mistakeTips } from '../public/training.js';
 
 const { questions } = await loadBank();
+test('questions have distinct stems and answer sets across the bank', () => {
+  const normalize = s => s.toLowerCase().match(/[\p{L}\p{N}]+/gu).join(' ');
+  const answers = new Map();
+  const stems = [];
+  for (const q of questions) {
+    const key = JSON.stringify(q.options.map(o => normalize(o.text)).sort());
+    assert.ok(!answers.has(key), `${q.id} repeats the choices of ${answers.get(key)}`);
+    answers.set(key, q.id);
+
+    // Catch lightly edited copies even when names, numbers or punctuation change.
+    const words = normalize(q.stem).split(' ');
+    const phrases = new Set(words.slice(2).map((_, i) => words.slice(i, i + 3).join(' ')));
+    for (const other of stems) {
+      let shared = 0;
+      for (const phrase of phrases) if (other.phrases.has(phrase)) shared++;
+      const overlap = 2 * shared / (phrases.size + other.phrases.size);
+      assert.ok(overlap < 0.7, `${q.id} and ${other.id} share ${Math.round(100 * overlap)}% of their three-word phrases`);
+    }
+    stems.push({ id: q.id, phrases });
+  }
+});
+
 test('writing style alone does not predict most single-answer keys', () => {
   const { accuracy } = styleAudit(questions);
   assert.ok(accuracy <= 0.40, `Style-only accuracy is ${(accuracy * 100).toFixed(1)}%. Inspect npm run audit -- --ids.`);
@@ -20,7 +42,10 @@ test('distractor analytics cover every wrong choice in the bundled bank', () => 
   }
 });
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
-const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const median = (a) => {
+  const s = [...a].sort((x, y) => x - y);
+  return (s[Math.floor((s.length - 1) / 2)] + s[Math.floor(s.length / 2)]) / 2;
+};
 
 test('correct option is not systematically the longest', () => {
   const longest = questions.filter((q) => {
@@ -52,17 +77,32 @@ test('every option has a rationale', () => {
   assert.deepEqual(missing, []);
 });
 
-// Reading load calibrated to the official guide's sample questions (median question text
-// ~55 words, about 40% at 60+ words, scenario intros ~50 words, options ~18 words).
+// The 12 public examples average 54 stem words, median 46. These broad
+// editorial checks guard against drift in the larger practice bank.
 const { scenarios } = await loadBank();
 
-test('question text length matches the official samples', () => {
+test('question length and voice vary across the practice bank', () => {
   const lens = questions.map((q) => words(q.stem));
   const m = median(lens);
   assert.ok(m >= 48 && m <= 65, `median question length is ${m} words (target 48–65)`);
+  const mean = lens.reduce((a, b) => a + b) / lens.length;
+  assert.ok(mean >= 48 && mean <= 60, `mean question length is ${mean} words`);
+  assert.ok(lens.filter(n => n < 45).length >= 0.1 * lens.length, 'too few concise decisions');
+  assert.ok(lens.filter(n => n >= 70).length >= 0.04 * lens.length, 'too few extended cases');
+  assert.ok(questions.filter(q => /\byour?\b/i.test(q.stem)).length >= 0.3 * questions.length,
+    'too few questions address the candidate directly');
   const long = lens.filter((l) => l >= 60).length / lens.length;
   assert.ok(long >= 0.3 && long <= 0.6, `${(long * 100).toFixed(0)}% of questions are 60+ words (target 30–60%)`);
   assert.ok(Math.min(...lens) >= 25, `shortest question is ${Math.min(...lens)} words`);
+});
+
+test('the bank records difficulty estimates and covers each public example once', () => {
+  const samples = [];
+  for (const q of questions) {
+    assert.ok(['straightforward','applied','demanding'].includes(q.difficulty), q.id);
+    if (q.guideSample != null) samples.push(q.guideSample);
+  }
+  assert.deepEqual(samples.sort((a,b) => a-b), Array.from({length: 12}, (_,i) => i+1));
 });
 
 test('answer options are about as long as the official ones', () => {

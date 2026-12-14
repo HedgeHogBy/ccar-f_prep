@@ -39,6 +39,7 @@ async function auditForms() {
   const frequency = pairs.map(()=>0);
   const trials = 1000;
   const stats = {};
+  const reached = new Set();
   const add = (name,val) => { (stats[name] ??= []).push(val); };
   console.log('\nRunning', trials, 'seeded sequences. This can take around 30 seconds.');
   for(let seed=1; seed<=trials; seed++) {
@@ -48,6 +49,11 @@ async function auditForms() {
       const f=draw(i,seen);
       const ids=f.items.map(x=>x.id);
       if (i===0) {
+        ids.forEach(id=>reached.add(id));
+        for (const level of ['straightforward','applied','demanding']) {
+          add('Estimated '+level+' items on fresh form',count(ids,id=>index.get(id).difficulty===level));
+        }
+        add('Public example analogues on fresh form',count(ids,id=>index.get(id).guideSample));
         const together = pairs.map(p=>p.every(id=>ids.includes(id)));
         together.forEach((v,j)=>frequency[j]+=Number(v));
         add('At least one listed pair on fresh form (0 or 1)',Number(together.some(Boolean)));
@@ -70,6 +76,7 @@ async function auditForms() {
       add('Repeats on first mock after 3 x 30 practice, '+label,count(f.items,x=>all.has(x.id)));
     }
   }
+  console.log('Distinct items on fresh forms', reached.size+'/'+index.size);
   for(const [name,v] of Object.entries(stats)) console.log(name, 'mean', (v.reduce((a,b)=>a+b)/trials).toFixed(3),'range',Math.min(...v),Math.max(...v));
   console.log('Question family overlaps by ID');
   pairs.forEach((p,i)=>console.log(p.join(' + '),frequency[i]+'/'+trials));

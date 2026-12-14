@@ -105,6 +105,27 @@ test('Select TWO remains incomplete in practice via mouse and keyboard', async t
   assert.doesNotMatch(p.html(), /Simulated score/);
 });
 
+test('guide comparisons appear after scoring without hinting at answers during a mock', async t => {
+  const p = await page(t, { ids: ['S1-01', 'S1-02'] });
+  assert.doesNotMatch(p.html(), /guide example|estimated difficulty/i);
+  const q = p.session().questions['S1-01'];
+  p.pick(q.options.findIndex(o => o.correct));
+  p.get('[data-review]').click();
+  assert.doesNotMatch(p.html(), /guide example|estimated difficulty/i);
+  p.get('[data-end]').click();
+  p.get('[data-ok]').click();
+  p.get('[data-ok]').click();
+  assert.equal(p.posts[0].items[0].guideSample, 1);
+  assert.equal(p.posts[0].items[0].difficulty, q.difficulty);
+  assert.equal(p.posts[0].items[1].guideSample, undefined);
+  assert.match(p.html(), /First attempts 1\/2 \(similar to guide examples 1\/1 · other cases 0\/1\)/);
+  p.get('[data-answers]').click();
+  assert.match(p.html(), /Similar decision to public guide example 1/);
+  p.get('[data-home]').click();
+  p.get('[data-go]').click({go: 'history'});
+  assert.match(p.html(), /First-attempt accuracy by estimated difficulty/);
+});
+
 test('expiry closes pending confirmation and stale click cannot submit again', async t => {
   const p = await page(t, { state: { screen: 'review' } });
   p.get('[data-end]').click();

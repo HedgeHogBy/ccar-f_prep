@@ -1,0 +1,272 @@
+{
+  "questions": [
+    {
+      "id": "S2-29", "scenario": "S2", "domain": "D1", "task": "1.7", "difficulty": "straightforward",
+      "stem": "An engineer has three saved Claude Code sessions in the same project. Yesterday’s named session `tax-rounding` contains the exact decisions needed for today’s patch. The most recent session explored a flaky test. The engineer needs today’s discussion to extend the original rounding history under the same session identity. Which command should they use?",
+      "options": [
+        { "text": "Run `claude --resume tax-rounding` from the project directory and continue the existing discussion.", "correct": true, "why": "Resuming by name targets the desired conversation and retains its identity." },
+        { "text": "Run `claude --continue` from the project directory and describe the rounding task again.", "trap": "Stale context", "why": "The most recent session concerned the flaky test." },
+        { "text": "Start a new session and import the rounding decisions from a saved text summary.", "trap": "Lost evidence", "why": "A summary would leave the original session history unchanged." },
+        { "text": "Run `claude --resume tax-rounding --fork-session` to preserve the original discussion as the baseline.", "trap": "Ignored constraint", "why": "The fork creates a distinct session for subsequent work." }
+      ],
+      "explanation": "Choose between the last session, a named session and a new branch based on which history should receive the next turn.",
+      "ref": "Exam Guide task 1.7"
+    },
+    {
+      "id": "S2-30", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "fork", "difficulty": "straightforward",
+      "stem": "You fork a design session twice in the same checkout. In one fork Claude edits `adapter.ts`. A fresh Read in the other fork sees the uncommitted edit, although its transcript contains none of the first fork's discussion. Why?",
+      "options": [
+        { "text": "Conversation branches are independent while reads still reflect the contents of the shared working directory.", "correct": true, "why": "The fork preserved the conversation baseline without copying the checkout." },
+        { "text": "Both forks restored independent copies of the committed revision and the edit reached the second through a branch merge.", "trap": "Unverified assumption", "why": "There is no commit or merge transferring this edit." },
+        { "text": "The second fork reused an earlier cached Read from the shared analysis that already contained the proposed implementation.", "trap": "Unverified assumption", "why": "The edit was made after branching and the second fork performed a fresh read." },
+        { "text": "The second fork read a staged version from Git's index instead of the contents of the working directory.", "trap": "Unverified assumption", "why": "Read sees the file on disk. Staging is unnecessary for the observed behaviour." }
+      ],
+      "explanation": "Use separate working trees when experiments need independent file state as well as independent reasoning.",
+      "ref": "Exam Guide task 1.7"
+    },
+    {
+      "id": "S2-31", "scenario": "S2", "domain": "D1", "task": "1.6", "difficulty": "demanding",
+      "stem": "You have one day to reduce build failures. Your investigation identifies three unrelated causes. Resolving a dependency conflict would prevent 45 failures per week and take a day. Fixing test isolation would prevent 32 and take half a day. Regenerating a stale client would prevent 21 and take half a day. Estimates include verification and are equally reliable. The release manager will count only fixes verified by the end of the day. Which instruction best uses these findings to maximise the expected reduction?",
+      "options": [
+        { "text": "Spend the first half-day tracing the common build step and use the remaining time on the highest-volume cause.", "trap": "Wrong scope", "why": "The causes are independent and the largest fix needs a full day." },
+        { "text": "Assign half a day to test isolation and spend the remaining time preparing the dependency fix for the next release.", "trap": "Incomplete coverage", "why": "Only the 32 isolation failures would be addressed today. A second verified fix is achievable." },
+        { "text": "Allocate half a day apiece to test isolation and client regeneration, including verification for both fixes.", "correct": true, "why": "The two half-day fixes together prevent an estimated 53 failures, more than the full-day alternative." },
+        { "text": "Rank the clusters by weekly failure count and assign the full day to the dependency conflict.", "trap": "Unverified assumption", "why": "The single largest cause offers fewer prevented failures than the feasible pair." }
+      ],
+      "explanation": "Adapt the work plan to the measured impact and effort of each independent problem.",
+      "ref": "Exam Guide task 1.6"
+    },
+    {
+      "id": "S2-32", "scenario": "S2", "domain": "D1", "task": "1.5", "difficulty": "applied",
+      "stem": "A team permits Claude to edit files under `packages/` except for generated clients, which are regenerated from schemas. An existing pre-execution hook rejects Edit calls in `packages/generated/`. A trace shows a full-file Write to the same directory succeeded. The assistant has only Read, Edit and Write. Other code in the same package is maintained manually. Which change fixes the demonstrated policy gap while preserving permitted work?",
+      "options": [
+        { "text": "Apply the existing matcher to Read as well, preventing inspection of generated clients before edits.", "trap": "Wrong scope", "why": "Write remains an available route and inspection was permitted." },
+        { "text": "Match both editing tools and evaluate the destination path against the same rule before either operation.", "correct": true, "why": "Both invocations can modify protected files." },
+        { "text": "Remove Write from the whole project and require Edit for all new and existing files.", "trap": "Ignored constraint", "why": "This loses permitted creation of handwritten files elsewhere." },
+        { "text": "Add a post-execution check on Write and warn the engineer when a generated client changes.", "trap": "Weak enforcement", "why": "Detection occurs after the forbidden change." }
+      ],
+      "explanation": "Cover every available operation capable of causing the prohibited effect.",
+      "ref": "Exam Guide task 1.5"
+    },
+    {
+      "id": "S2-33", "scenario": "S2", "domain": "D2", "task": "2.4", "difficulty": "demanding",
+      "stem": "Quillstone commits a project MCP server named `tickets`. On one laptop, requests still reach a retired test endpoint. The engineer has a local definition also named `tickets` for this checkout, and both endpoints respond. Other developers use the new endpoint after pulling. What should the engineer change to follow future project updates automatically?",
+      "options": [
+        { "text": "Add the new endpoint under the same server name at user scope for all repositories.", "trap": "Wrong scope", "why": "The existing local entry still wins for this checkout." },
+        { "text": "Remove the conflicting local server entry and reconnect using the shared project definition.", "correct": true, "why": "The local entry has higher precedence for this checkout." },
+        { "text": "Copy the current project endpoint into the local entry and keep both definitions named `tickets`.", "trap": "Stale context", "why": "The local copy would mask later changes again." },
+        { "text": "Add a CLAUDE.md instruction asking Claude to favour the project’s `tickets` server over the local one.", "trap": "Prompt alone", "why": "Server configuration is resolved before the model chooses a tool." }
+      ],
+      "explanation": "With identical server names, the higher-precedence definition supplies the connection settings.",
+      "ref": "Exam Guide task 2.4"
+    },
+    {
+      "id": "S2-34", "scenario": "S2", "domain": "D2", "task": "2.4", "difficulty": "applied",
+      "stem": "A shared `.mcp.json` references `${ISSUE_HOST}` in a server URL. The variable is available in an engineer’s interactive shell. Claude Code launched from a desktop shortcut reports an unresolved variable and never connects. The project config works for the rest of the team. Which check should the engineer perform first?",
+      "options": [
+        { "text": "Confirm that the remote issue server defines the variable in its own startup environment.", "trap": "Wrong scope", "why": "The client must construct the URL before reaching the server." },
+        { "text": "Inspect the server’s available tool descriptions and compare them with those seen by another engineer.", "trap": "Incomplete coverage", "why": "Discovery requires a connection that has yet to succeed." },
+        { "text": "Check whether the desktop process inherits the variable when Claude Code reads the server configuration.", "correct": true, "why": "The shell and desktop launcher can supply different environments." },
+        { "text": "Replace the placeholder in the committed configuration with the engineer’s workstation-specific hostname.", "trap": "Manual overhead", "why": "That removes the per-developer configuration the team uses." }
+      ],
+      "explanation": "Check variable expansion where the configuration is loaded.",
+      "ref": "Exam Guide task 2.4"
+    },
+    {
+      "id": "S2-35", "scenario": "S2", "domain": "D2", "task": "2.5", "difficulty": "straightforward",
+      "stem": "Your linter identifies one offending import in each of five files by path and line number. The same package appears in many other imports in those files. How can you inspect a few lines around each violation with minimal unrelated output?",
+      "options": [
+        { "text": "Read the complete five files to retain every possible dependency surrounding the reported imports.", "trap": "Context overload", "why": "The task only requires a small local window." },
+        { "text": "Use Read with an offset just before each reported line and a limit covering the surrounding lines.", "correct": true, "why": "The linter has already done the search and identified the relevant locations." },
+        { "text": "Use Glob to list the reported modules and read just the first import block in each file.", "trap": "Incomplete coverage", "why": "The offending imports may occur outside that block." },
+        { "text": "Run Grep for the package with context lines, restricted to the five files in the linter report.", "trap": "Context overload", "why": "The package also appears at many permitted sites. The line numbers already isolate the relevant imports." }
+      ],
+      "explanation": "Directly inspect known locations before repeating discovery across the codebase.",
+      "ref": "Exam Guide task 2.5"
+    },
+    {
+      "id": "S2-36", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "applied",
+      "stem": "An engineer moves a project CLAUDE.md from the repository root into `.claude/CLAUDE.md`. It still contains the line `@docs/api.md`. The conventions remain in the root’s `docs/` directory, but the import no longer resolves. Engineers start Claude Code from several subdirectories. What is the most portable correction?",
+      "options": [
+        { "text": "Replace the path with the absolute path to the author’s local checkout of the repository.", "trap": "Manual overhead", "why": "The path would vary across installations." },
+        { "text": "Set the import to `@~/.claude/docs/api.md` to reference the shared repository documentation.", "trap": "Unsupported configuration", "why": "That location is in each user’s home directory." },
+        { "text": "Keep `@docs/api.md` and require developers to launch Claude Code from the repository root.", "trap": "Unverified assumption", "why": "The launch directory does not determine the base for this import." },
+        { "text": "Change the line in the moved file to `@../docs/api.md` and keep the original guide in place.", "correct": true, "why": "Relative imports resolve from the file containing the import." }
+      ],
+      "explanation": "A file move can change the meaning of its relative imports even when the imported document stays put.",
+      "ref": "Exam Guide task 3.1"
+    },
+    {
+      "id": "S2-37", "scenario": "S2", "domain": "D3", "task": "3.1", "family": "scoped-rules", "difficulty": "applied",
+      "stem": "You've replaced a 900-line root CLAUDE.md with six imports, one for each component manual. The root file is now only 30 lines, but a new session still starts with roughly the same context usage. How can you keep automatic component guidance while reducing the initial load?",
+      "options": [
+        { "text": "Move the six imports into an unscoped project rule and retain just the shared conventions in CLAUDE.md.", "trap": "Context overload", "why": "An unscoped rule still loads even when the component is irrelevant." },
+        { "text": "Replace the imports with links to the same manuals and ask engineers to open the relevant ones on demand.", "trap": "Incomplete coverage", "why": "Manual selection loses automatic loading for component work." },
+        { "text": "Group the six imports under a single index file and import that file from the project root.", "trap": "Context overload", "why": "Nested imports still bring the content into the root context." },
+        { "text": "Keep shared guidance at the root and move the component instructions into rules scoped to each component's paths.", "correct": true, "why": "Imported files load with the parent. Path conditions defer component guidance until relevant." }
+      ],
+      "explanation": "Separate the convenience of organising instructions from the decision about when to load them.",
+      "ref": "Exam Guide task 3.1"
+    },
+    {
+      "id": "S2-38", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "applied",
+      "stem": "A maintainer needs Claude Code to use a private local test fixture path for this one checkout. Every shared convention in the repository should still load. The fixture path differs across machines, and the maintainer’s other projects must remain unaffected. Which setup meets these requirements with the least recurring effort?",
+      "options": [
+        { "text": "Paste the local fixture path into each new conversation before asking Claude to run tests.", "trap": "Manual overhead", "why": "This imposes a manual step on every new session." },
+        { "text": "Add the path to `~/.claude/CLAUDE.md` as the maintainer’s default fixture location for running tests.", "trap": "Wrong scope", "why": "This would affect unrelated projects." },
+        { "text": "Commit the path in the root `CLAUDE.md` with a separate heading for each maintainer.", "trap": "Ignored constraint", "why": "The path would be distributed to the team." },
+        { "text": "Put the fixture preference in a project-root `CLAUDE.local.md` excluded from version control.", "correct": true, "why": "The local project file supplements the shared instructions in this checkout." }
+      ],
+      "explanation": "Local project preferences need both checkout scope and exclusion from shared version control.",
+      "ref": "Exam Guide task 3.1"
+    },
+    {
+      "id": "S2-39", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "demanding",
+      "stem": "You are retiring a legacy exception to the standard HTTP wrapper. One generated adapter under `apps/legacy/vendor/` must still use the raw client. An old `apps/legacy/CLAUDE.md` currently instructs Claude to use it everywhere in the application, and the root guide requires the wrapper without exceptions. A recent edit replaced the raw client in the adapter and broke generation. How should you update the instructions so both requirements are unambiguous?",
+      "options": [
+        { "text": "Keep the legacy guide unchanged and add a rule naming the generated adapter as a raw-client example.", "trap": "Wrong scope", "why": "The old directive still applies throughout the application." },
+        { "text": "Leave the root requirement unconditional and add an opposing instruction in the adapter directory, relying on directory depth to resolve it.", "trap": "Unverified assumption", "why": "Both instructions can load together and conflict." },
+        { "text": "Remove the legacy directive and add a comment to the generator describing how to regenerate the adapter.", "trap": "Incomplete coverage", "why": "That leaves the unconditional project instruction in force on the exception." },
+        { "text": "Replace the blanket legacy directive with an adapter-specific rule. Explicitly exempt that adapter in the root guidance.", "correct": true, "why": "The active guidance agrees on the exception and the special procedure loads only where needed." }
+      ],
+      "explanation": "Avoid conflicting instructions across scopes. State the boundary of the default and scope the special case narrowly.",
+      "ref": "Exam Guide task 3.1"
+    },
+    {
+      "id": "S2-40", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "applied", "family": "skill-invocation",
+      "stem": "Engineers can ask Claude to explain the release checklist. They can also run a project skill called `/publish-preview` to publish a preview. During an explanation Claude sometimes chooses that skill on its own. The team wants the skill available by name to engineers but excluded from automatic model invocation. Which change provides that behaviour?",
+      "options": [
+        { "text": "Set `context: fork` to isolate the publishing workflow from the explanation request.", "trap": "Unsupported configuration", "why": "Isolation governs execution context after invocation." },
+        { "text": "Add “wait for a direct request” to the last step of the publishing checklist.", "trap": "Prompt alone", "why": "The instruction is encountered after the skill was already selected." },
+        { "text": "Set `disable-model-invocation: true` in the publishing skill’s frontmatter.", "correct": true, "why": "The engineer can still invoke the skill explicitly." },
+        { "text": "Set `user-invocable: false` and keep the description of the automated publishing task.", "trap": "Wrong scope", "why": "That hides the user-facing command and leaves model invocation possible." }
+      ],
+      "explanation": "Keep invocation policy separate from the permissions and context of the invoked skill.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S2-41", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "straightforward",
+      "stem": "The team’s `/schema-diff` skill works when engineers invoke it explicitly. When asked in natural language to compare two versions of an API contract, Claude usually performs a generic comparison instead. The skill is eligible for automatic use. Its description is “Developer utilities.” What is the most targeted change to improve discovery?",
+      "options": [
+        { "text": "Describe the comparison task and when to use it in the skill’s frontmatter.", "correct": true, "why": "The description helps Claude recognise relevant requests before loading the body." },
+        { "text": "Add an `argument-hint` containing two filenames and leave the description unchanged.", "trap": "Unsupported configuration", "why": "The argument hint helps with invocation syntax rather than semantic discovery." },
+        { "text": "Include the complete comparison procedure in the project memory for every coding session.", "trap": "Context overload", "why": "That duplicates the procedure and loads it for unrelated tasks." },
+        { "text": "Add three example comparisons to the end of the skill body, retaining the current description.", "trap": "Wrong scope", "why": "The missing step is choosing the skill in the first place." }
+      ],
+      "explanation": "Expose the triggering conditions where Claude decides which skill to load.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S2-42", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "applied", "family": "skill-input",
+      "stem": "A platform team is designing a project skill for checking API compatibility. It must take a baseline revision supplied by the engineer and show the expected argument in the command interface. It also must stop with a useful message when a developer omits the revision. Which TWO changes address those requirements?",
+      "select": 2,
+      "options": [
+        { "text": "Run the skill in a fork to prevent the comparison from starting with missing arguments.", "trap": "Unsupported configuration", "why": "Context isolation provides no argument validation." },
+        { "text": "Add an `argument-hint` illustrating the revision syntax in the skill’s frontmatter.", "correct": true, "why": "The hint makes the expected input visible when invoking the skill." },
+        { "text": "Default an empty argument to the latest commit on the current branch.", "trap": "Ignored constraint", "why": "The requirement is to stop and tell the engineer what is missing." },
+        { "text": "Read the supplied arguments and explicitly check for a missing revision before running the comparison.", "correct": true, "why": "A missing value must be handled by the workflow itself." },
+        { "text": "Specify the expected syntax in `argument-hint` and rely on it to enforce a required argument.", "trap": "Unverified assumption", "why": "A display hint does not validate the input." }
+      ],
+      "explanation": "A usage hint guides the caller while a validation step handles omissions.",
+      "ref": "Exam Guide task 3.2"
+    },
+    {
+      "id": "S2-43", "scenario": "S2", "domain": "D3", "task": "3.3", "difficulty": "applied",
+      "stem": "You find `.claude/rules/api.md` loaded while editing only `apps/web/`. Its YAML frontmatter contains just `description: API conventions`. The first line below the closing delimiter is `paths: [\"apps/api/src/**\"]`. Why does it load?",
+      "options": [
+        { "text": "The rule activates because the web project imports a module under `apps/api/src/`, even when that module is never opened.", "trap": "Unverified assumption", "why": "An import statement alone does not determine when this rule is loaded." },
+        { "text": "The file is named `api.md` instead of matching the full project path given in the scope statement.", "trap": "Wrong scope", "why": "Rule filenames do not define file matching." },
+        { "text": "The scope appears only in the body of the rule. There is no `paths` condition in its frontmatter.", "correct": true, "why": "An unscoped rule loads independently of the files being edited." },
+        { "text": "The pattern should use `./apps/api/src/**` so that a session launched at the repository root resolves it correctly.", "trap": "Unsupported configuration", "why": "Changing a pattern in the body leaves the rule unscoped. The matching condition belongs in the frontmatter." }
+      ],
+      "explanation": "Use metadata for activation conditions and prose for the convention itself.",
+      "ref": "Exam Guide task 3.3"
+    },
+    {
+      "id": "S2-44", "scenario": "S2", "domain": "D3", "task": "3.3", "difficulty": "applied",
+      "stem": "Backend tests under `services/` need both the service logging conventions and the test isolation conventions. One rule already matches `services/**/*.ts` and another matches `**/*.test.ts`. Both have valid frontmatter and their instructions agree. An engineer wants to add a third rule containing both sets for `services/billing/fees.test.ts`. What is the best response?",
+      "options": [
+        { "text": "Add the combined rule because the most specific glob always suppresses the broader rule.", "trap": "Unverified assumption", "why": "Matching path rules are not mutually exclusive routing branches." },
+        { "text": "Keep the two existing rules because the file matches both independent sets of instructions.", "correct": true, "why": "Matching conventions can apply together without a duplicate rule." },
+        { "text": "Move the service rule into a file named after the billing test so it overrides the general test rule.", "trap": "Wrong scope", "why": "Neither an override nor a test-specific filename is needed." },
+        { "text": "Copy the logging instructions into the testing rule and keep the service rule unchanged.", "trap": "Manual overhead", "why": "That duplicates guidance and risks applying service-specific conventions outside the service tree." }
+      ],
+      "explanation": "Test the intersection of glob patterns before creating additional copies of a convention.",
+      "ref": "Exam Guide task 3.3"
+    },
+    {
+      "id": "S2-45", "scenario": "S2", "domain": "D3", "task": "3.4", "difficulty": "applied",
+      "stem": "An engineer has approved a plan to replace an internal serializer. During the first batch of edits, Claude discovers that two external clients depend on undocumented ordering in the old output. The approved plan assumes field order is irrelevant. Continuing could break backward compatibility. What should the engineer do next?",
+      "options": [
+        { "text": "Resume the original planning session from before the discovery and execute its remaining steps unchanged.", "trap": "Stale context", "why": "The previous plan lacks the information that now matters." },
+        { "text": "Pause the migration and revisit the compatibility decision in plan mode before editing further clients.", "correct": true, "why": "New evidence invalidates an assumption that shaped the approved design." },
+        { "text": "Complete the planned migration and ask both external clients to update their consumers afterward.", "trap": "Ignored constraint", "why": "The clients’ compatibility needs remain unresolved." },
+        { "text": "Ask Claude to preserve the observed order in those two files and proceed with the remaining edits.", "trap": "Unverified assumption", "why": "A local workaround leaves the wider consumer contract unexplored." }
+      ],
+      "explanation": "Reopen an architectural decision when implementation uncovers a constraint that changes its validity.",
+      "ref": "Exam Guide task 3.4"
+    },
+    {
+      "id": "S2-46", "scenario": "S2", "domain": "D3", "task": "3.5", "difficulty": "applied",
+      "stem": "Your cache change reduced request time by 30% but returns stale data immediately after an account update. You need to keep that improvement while fixing read-after-write consistency. Existing read-only tests pass. Which TWO inputs would most improve Claude's next iteration?",
+      "select": 2,
+      "options": [
+        { "text": "A longer read-only workload with the same request distribution and additional samples from the fastest endpoints.", "trap": "Incomplete coverage", "why": "It neither captures the failure nor specifies the performance acceptance criterion." },
+        { "text": "The existing latency benchmark and the requirement to retain the measured improvement when correcting invalidation.", "correct": true, "why": "This keeps performance visible alongside the new correctness test." },
+        { "text": "A replacement requirement that disables caching until stale values disappear from production logs.", "trap": "Lost evidence", "why": "This drops the performance goal and defers verification." },
+        { "text": "A minimal sequence of update and read calls showing the observed stale value and expected new value.", "correct": true, "why": "This supplies a reproducible correctness failure." },
+        { "text": "An instruction to reduce the cache lifetime until the current benchmark shows the expected hit rate.", "trap": "Unverified assumption", "why": "A shorter lifetime can still expose stale values immediately after a write." }
+      ],
+      "explanation": "An effective iteration preserves earlier success criteria while exposing the new failure.",
+      "ref": "Exam Guide task 3.5"
+    },
+    {
+      "id": "S2-47", "scenario": "S2", "domain": "D4", "task": "4.1", "difficulty": "straightforward",
+      "stem": "You want to replace “make minimal changes” in a code-generation prompt. A previous fix changed the parser but left its dependent tests failing. Another corrected the tests but reformatted the entire package. Which example patch should the revised prompt describe as acceptable?",
+      "options": [
+        { "text": "A seven-line parser fix that leaves one failing assertion for a later change to keep the patch small.", "trap": "Ignored constraint", "why": "A size limit cannot justify leaving a broken dependent test." },
+        { "text": "A parser fix with updated assertions for the changed behaviour and no edits to unrelated functions.", "correct": true, "why": "The patch includes the work needed for correctness without expanding its scope." },
+        { "text": "A parser fix, its regression tests and a mechanical formatting pass over the rest of the file.", "trap": "Wrong scope", "why": "The formatting pass creates unrelated changes." },
+        { "text": "An update to the parser fixture that accepts the current output without correcting the reported parsing defect.", "trap": "Incomplete coverage", "why": "The defect is still present." }
+      ],
+      "explanation": "Define a minimal patch by the behaviour it fixes and the changes required to verify it.",
+      "ref": "Exam Guide task 4.1"
+    },
+    {
+      "id": "S2-48", "scenario": "S2", "domain": "D4", "task": "4.2", "difficulty": "applied",
+      "stem": "Quillstone’s documentation skill generates change descriptions for breaking and nonbreaking releases. All five examples of breaking changes are long and all compatible changes are short. A one-line removal of a public field is repeatedly labelled compatible despite a correct definition of compatibility. Which revision most directly tests and corrects the suspected shortcut?",
+      "options": [
+        { "text": "Include a short breaking change and a long compatible change with reasons tied to caller behaviour.", "correct": true, "why": "The counterexamples break the accidental association between length and compatibility." },
+        { "text": "Remove all long examples and retain only short descriptions of compatible releases.", "trap": "Incomplete coverage", "why": "The model would lose the breaking class entirely." },
+        { "text": "Increase the number of examples in each class while retaining the current length pattern.", "trap": "Unverified assumption", "why": "The same correlation would become even stronger." },
+        { "text": "Repeat the definition after the examples and ask for greater care with short changes.", "trap": "Prompt alone", "why": "The demonstrations still suggest the misleading pattern." }
+      ],
+      "explanation": "Contrast examples along the dimension that actually determines the classification.",
+      "ref": "Exam Guide task 4.2"
+    },
+    {
+      "id": "S2-49", "scenario": "S2", "domain": "D5", "task": "5.4", "difficulty": "applied",
+      "stem": "Claude is tracing how a configuration flag reaches a background worker. It has located the definition, two wrappers and the queue producer. The next step is to inspect the consumer in another package. The developer wants to stop for the day, and the branch may move overnight. The consumer has several different deployed versions. What should the handoff contain to make resumption efficient and verifiable?",
+      "options": [
+        { "text": "An end-to-end account based on the assumption that the consumer reads the flag under its original name.", "trap": "Unverified assumption", "why": "The unresolved boundary would be presented as a verified fact." },
+        { "text": "A complete set of search results with line numbers and snippets for every mention of the flag.", "trap": "Context overload", "why": "The next investigator must reconstruct which matches were actually traced." },
+        { "text": "A trace of the confirmed symbols at the inspected revision, ending at the unresolved consumer lookup.", "correct": true, "why": "A later session can verify what changed and pick up the first unknown edge." },
+        { "text": "The location of the worker package and the original question without the intermediate findings.", "trap": "Incomplete coverage", "why": "The search would need to retrace the verified part of the chain." }
+      ],
+      "explanation": "A useful checkpoint distinguishes confirmed links from the next hypothesis to test.",
+      "ref": "Exam Guide task 5.4"
+    },
+    {
+      "id": "S2-50", "scenario": "S2", "domain": "D5", "task": "5.1", "difficulty": "applied",
+      "stem": "Two deprecated endpoints can be removed now. A third must stay until both named clients migrate. A running summary has collapsed these decisions into “remove deprecated endpoints.” You have the signed-off issue. How should you brief Claude before the cleanup?",
+      "options": [
+        { "text": "Quote the signed-off condition for retiring the third endpoint with both affected clients identified by name.", "correct": true, "why": "The task now contains the precise scope and the condition that ends the exception." },
+        { "text": "Add a short note that the third endpoint is exempt, leaving out the migration condition to keep the exception concise.", "trap": "Lost evidence", "why": "Claude would know to preserve it now but would lose the criterion for retiring it later." },
+        { "text": "Supply the entire issue thread with previous migration proposals and rejected alternatives for each implementation request.", "trap": "Context overload", "why": "This adds competing evidence and consumes unnecessary context." },
+        { "text": "Ask Claude to reconstruct why the deprecated endpoint might still have active consumers.", "trap": "Prompt alone", "why": "Speculation is weaker than the recorded decision." }
+      ],
+      "explanation": "Recover critical exceptions from authoritative evidence when a generated summary has lost them.",
+      "ref": "Exam Guide task 5.1"
+    }
+  ]
+}

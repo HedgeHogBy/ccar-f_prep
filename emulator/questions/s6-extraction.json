@@ -1,7 +1,7 @@
 {
   "questions": [
     {
-      "id": "S6-01", "scenario": "S6", "domain": "D4", "task": "4.3", "family": "strict",
+      "id": "S6-01", "scenario": "S6", "domain": "D4", "task": "4.3", "family": "strict", "difficulty": "applied",
       "stem": "The invoice extractor already forces `extract_invoice` on a model that supports forced tool use. The tool schema requires `amount` as a number. The pipeline reads the tool input directly, yet some completed calls still contain a string such as `\"1,240.00\"`. Finance requires the input to conform before the tool executes. Which change enforces that requirement during generation?",
       "options": [
         { "text": "Enable strict tool use on the extraction tool and retain the required numeric type in its input schema.", "correct": true, "why": "Setting `strict: true` constrains generated arguments to the schema on a completed call. The numeric field remains required." },
@@ -13,19 +13,19 @@
       "ref": "Exam Guide task 4.3 · https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
     },
     {
-      "id": "S6-02", "scenario": "S6", "domain": "D4", "task": "4.3",
-      "stem": "Schema-enforced tool use has removed every JSON syntax error. A month later, Finance reports a different problem: about 1.5% of records put the invoice date in `due_date`, or record a tax amount as a line total. The product manager asks, \"I thought the schema guaranteed correct data, so why didn't it catch this?\" What is the accurate answer, and the right next step?",
+      "id": "S6-02", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
+      "stem": "Your extractor returns records that pass strict schema validation. Finance still finds invoice dates in `due_date` and tax amounts in the line total. All the dates are valid and all amounts are numeric. How should you address these errors?",
       "options": [
-        { "text": "The schema isn't in strict mode. Strict mode makes the model validate field meanings as well as types.", "why": "Strict mode enforces structure. It doesn't validate meaning.", "trap": "Missing validation" },
-        { "text": "The model sometimes ignores the schema under load. Run another type check when the result arrives.", "why": "Structure is being followed correctly. The values are wrong.", "trap": "Unverified assumption" },
+        { "text": "Enable strict mode on the submission tool to check the source label associated with each value.", "why": "The schema already enforces structure. The source label is outside the type check.", "trap": "Unsupported configuration" },
+        { "text": "Parse the record with a second JSON library before assigning the dates and amounts to their destination fields.", "why": "A second parser accepts the same valid values in the wrong fields.", "trap": "Missing validation" },
         { "text": "The values have valid types but incorrect meanings. Check date ordering and reconcile totals against the source.", "correct": true, "why": "Schemas remove syntax errors, and semantic errors need validation and better prompting." },
-        { "text": "The two date fields look alike to the model. Renaming them `date_a` and `date_b` would remove the confusion.", "why": "Less descriptive names make the confusion worse.", "trap": "Prompt alone" }
+        { "text": "Restrict both dates to ISO format and set a nonnegative range on the amount fields.", "why": "Both dates can be valid ISO strings and both amounts can be positive even when they are interchanged.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "Schemas give syntax and shape. Semantic errors need validation, retry and better instructions.",
+      "explanation": "Use source evidence and business rules to check field meaning after validating the shape of the record.",
       "ref": "Exam Guide task 4.3"
     },
     {
-      "id": "S6-03", "scenario": "S6", "domain": "D4", "task": "4.3",
+      "id": "S6-03", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "straightforward",
       "stem": "A third of bills of lading describe loose cargo and have no container number. The importer requires a `container_number` key on every record. It distinguishes a confirmed absence using JSON null and treats an omitted key as an incomplete extraction. The existing required string encourages invented values. Which change satisfies the importer’s contract?",
       "options": [
         { "text": "Make the key optional, keep its type as string and omit it when the source has no container number.", "why": "The importer treats an omitted key as an incomplete extraction, even when the omission is intentional.", "trap": "Tool contract" },
@@ -37,7 +37,7 @@
       "ref": "Exam Guide task 4.3 · https://json-schema.org/understanding-json-schema/reference/object"
     },
     {
-      "id": "S6-04", "scenario": "S6", "domain": "D4", "task": "4.3",
+      "id": "S6-04", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
       "stem": "`document_type` is an enum: `invoice`, `bill_of_lading`, `customs_form`. Over the last month, suppliers started sending packing lists and credit notes, and those are being forced into the existing categories. Credit notes classified as `invoice` were posted as charges, and finance had to reverse 37 of them. More new document types are expected. What is the best fix?",
       "options": [
         { "text": "Replace the enum with a free-text document type and permit the model to supply new type names.", "why": "This loses the consistency that downstream routing depends on.", "trap": "Missing validation" },
@@ -49,19 +49,19 @@
       "ref": "Exam Guide task 4.3"
     },
     {
-      "id": "S6-05", "scenario": "S6", "domain": "D4", "task": "4.4", "family": "schema-feedback",
-      "stem": "A validator finds that line items don't sum to the subtotal on 4% of invoices. A manual review of 100 of these found 83 extraction mistakes (a missed row, or a misread 7 vs 1) and 17 genuine supplier errors. Today every mismatch goes to human review, and the queue is three days behind. What is the most effective automated recovery?",
+      "id": "S6-05", "scenario": "S6", "domain": "D4", "task": "4.4", "family": "schema-feedback", "difficulty": "applied",
+      "stem": "Your invoice validator flags 4% of documents because the line items do not add up to the printed subtotal. Of 100 mismatches reviewed, 83 involved a missed row or misread digit. The remaining 17 were incorrect on the supplier's original invoice. You can afford one more extraction attempt per flagged invoice. Finance must retain evidence of supplier errors. How should you reduce the review backlog?",
       "options": [
-        { "text": "Retry with the document plus the specific error, such as \"items sum to 1,240.00 but subtotal read as 1,420.00\".", "correct": true, "why": "Feeding back the specific error fixes most extraction mistakes, and genuine supplier errors still fail and go to review." },
-        { "text": "Re-run extraction with the same prompt up to three times, and accept the first result that passes validation.", "why": "Retrying without feedback often repeats the same misreading.", "trap": "Blind retry" },
-        { "text": "Use the computed subtotal for every mismatch, based on the 83% rate of extraction mistakes.", "why": "This would hide the 17% that are real supplier errors.", "trap": "Unverified assumption" },
-        { "text": "Keep routing every mismatch to humans, and add reviewers until the backlog clears.", "why": "This ignores an automated fix that would resolve most of the backlog.", "trap": "Unnecessary escalation" }
+        { "text": "Recheck the scan once with specific validation feedback. Escalate persistent mismatches with the printed amounts after revalidation.", "correct": true, "why": "The specific mismatch directs the retry. A genuine discrepancy remains visible to a reviewer." },
+        { "text": "Retry once using the full scan and unchanged instructions, then escalate records that still fail validation.", "why": "This respects the budget but gives the extractor no indication of which evidence needs another look.", "trap": "Blind retry" },
+        { "text": "Recompute all flagged subtotals from the extracted rows and keep the original value in the audit history.", "why": "A missing row would corrupt the replacement subtotal, and a supplier error could be silently cleared.", "trap": "Lost evidence" },
+        { "text": "Re-extract only the printed subtotal from its original region and accept the second reading when the two agree.", "why": "Matching readings can confirm a printed error or leave an omitted row undetected.", "trap": "Unverified assumption" }
       ],
       "explanation": "Validation-retry loops should feed back the specific error, and unresolved cases should still escalate.",
       "ref": "Exam Guide task 4.4"
     },
     {
-      "id": "S6-06", "scenario": "S6", "domain": "D4", "task": "4.4",
+      "id": "S6-06", "scenario": "S6", "domain": "D4", "task": "4.4", "difficulty": "straightforward",
       "stem": "Some scanned customs forms fail validation because the HS tariff code is missing. After three retries, each with the exact validation error fed back, 92% of these still fail. Reviewers confirm that on those scans the HS code box is blank or cut off by the scanner. The pipeline's retry limit is configurable. What should happen next for such records?",
       "options": [
         { "text": "Raise the retry limit to ten with stronger wording, in case the model can find the code elsewhere on the form.", "why": "This wastes cost and raises the risk that the model eventually invents a code.", "trap": "Blind retry" },
@@ -73,19 +73,19 @@
       "ref": "Exam Guide task 4.4"
     },
     {
-      "id": "S6-07", "scenario": "S6", "domain": "D4", "task": "4.4",
-      "stem": "Finance wants to catch invoices where the printed total doesn't match the line items, whatever the cause (an extraction mistake or a supplier error). For disputes, it must also keep exactly what the supplier printed. The current schema has one `total` field. What schema design best supports this?",
+      "id": "S6-07", "scenario": "S6", "domain": "D4", "task": "4.4", "difficulty": "applied",
+      "stem": "An invoice shows a printed total of 1,420.00. The extracted charges, including tax, add up to 1,240.00. Your service must hold mismatches before making any ERP call. An auditor needs the printed figure, an independently computed figure and the reason for the hold in the saved extraction record. Which design meets these requirements even when the supplier's arithmetic is wrong?",
       "options": [
-        { "text": "Extract `stated_total` and `calculated_total` plus a `conflict_detected` flag, and have code check and route conflicts.", "correct": true, "why": "Both values are kept and the discrepancy is explicit, so code can verify it." },
-        { "text": "Extract `total` as printed, and have a downstream ERP job recompute the line sum and compare.", "why": "This works partly, but the comparison happens late and without extraction context.", "trap": "Missing validation" },
-        { "text": "Extract `total`, and instruct the model to correct it when the line items don't add up, noting the correction.", "why": "This alters the record, and loses the printed value needed for disputes.", "trap": "Lost evidence" },
-        { "text": "Extract the line items alone and defer computation of the invoice total to the ERP.", "why": "This loses the printed total needed for disputes.", "trap": "Lost evidence" }
+        { "text": "Preserve the printed total, sum the charges in code and save both totals and the comparison before routing.", "correct": true, "why": "The saved comparison explains the hold. The code checks the amounts independently and can stop the ERP call." },
+        { "text": "Save the printed amount and all charges, then have the ERP return the computed amount and discrepancy for review.", "why": "The ERP has already been called by the time the discrepancy is known.", "trap": "Ignored constraint" },
+        { "text": "Ask Claude to return both totals and a conflict flag, then route the record using that flag.", "why": "The service lacks an independent computation. A consistent-looking model response could hide an arithmetic error.", "trap": "Missing validation" },
+        { "text": "Recalculate the total in code, replace the printed value with the result and log any difference before routing.", "why": "The saved record lacks the original amount, even if the operational log records the difference.", "trap": "Lost evidence" }
       ],
-      "explanation": "Design schemas with self-check fields (stated versus calculated, conflict flags) that code can verify.",
+      "explanation": "Keep source evidence separate from derived values and persist the comparison before deciding whether submission is allowed.",
       "ref": "Exam Guide task 4.4"
     },
     {
-      "id": "S6-08", "scenario": "S6", "domain": "D4", "task": "4.2",
+      "id": "S6-08", "scenario": "S6", "domain": "D4", "task": "4.2", "difficulty": "applied",
       "stem": "Field accuracy is 98% on the five most common invoice layouts, but under 70% on rare ones, such as multi-page tables, totals printed at the top, and two-column Japanese invoices. Together, rare layouts are about 12% of volume. The prompt has three few-shot examples, all common layouts, and is near the team's token budget. Errors on rare layouts are mostly fields left `null` or values taken from the wrong table column. Which improvement helps most?",
       "options": [
         { "text": "Add 20 more examples of common layouts, to reinforce the extraction pattern the model handles well.", "why": "This reinforces what already works and blows the token budget.", "trap": "Context overload" },
@@ -97,7 +97,7 @@
       "ref": "Exam Guide task 4.2"
     },
     {
-      "id": "S6-09", "scenario": "S6", "domain": "D4", "task": "4.5",
+      "id": "S6-09", "scenario": "S6", "domain": "D4", "task": "4.5", "difficulty": "demanding",
       "stem": "The weekly backlog of 25,000 documents must be extracted before finance close at 09:00 Monday. The team chose overnight batch processing for the 50% saving. Recent batches finished in 40–70 minutes, and the validation-retry step adds about 2 hours. A developer suggests submitting at 05:00 Monday \"to keep data fresh\". What is the sound operating approach?",
       "options": [
         { "text": "Submit at 05:00 Monday as suggested, since recent batches finished in about an hour and there is margin.", "why": "Typical completion isn't guaranteed. There is no latency SLA, and the window can be up to 24 hours.", "trap": "Latency risk" },
@@ -109,57 +109,57 @@
       "ref": "Exam Guide task 4.5"
     },
     {
-      "id": "S6-10", "scenario": "S6", "domain": "D4", "task": "4.5",
-      "stem": "A revised extraction prompt adds handling for credit notes and changes three field instructions. It looked good on 15 hand-picked documents. The team wants to use it for this week's full 25,000-document batch, which costs about $1,900 even at batch pricing. What should they do first?",
+      "id": "S6-10", "scenario": "S6", "domain": "D4", "task": "4.5", "difficulty": "applied",
+      "stem": "You revised three field instructions and added support for rare credit notes. All 15 examples used to develop the prompt pass. Before running 25,000 documents you can label another 200. How should you use this budget to decide whether to proceed?",
       "options": [
-        { "text": "Submit all documents using batch pricing and compare this week’s results against the previous run.", "why": "A flawed prompt wastes the full spend, and the fix needs a second full run.", "trap": "Missing validation" },
-        { "text": "Rely on schema enforcement to validate the revised extraction rules for each document in the production run.", "why": "Schemas don't guarantee that the extracted values are correct.", "trap": "Missing validation" },
-        { "text": "Run a representative sample, measure accuracy by document type, fix problems, then run the full batch.", "correct": true, "why": "15 hand-picked documents aren't representative. Refine on a sample before scaling." },
-        { "text": "Process the full job synchronously and monitor the early responses for problems that warrant stopping it.", "why": "This doubles the cost, and it is still the wrong order of work.", "trap": "Ignored constraint" }
+        { "text": "Draw 200 documents from the largest invoice supplier and compare field accuracy with the previous prompt.", "why": "This controls for supplier variation but may miss the new credit-note behavior entirely.", "trap": "Incomplete coverage" },
+        { "text": "Draw 200 random production documents and compare overall accuracy without separating the credit notes.", "why": "A rare format might be absent or have too little influence on the average to reveal a regression.", "trap": "Incomplete coverage" },
+        { "text": "Test both prompts on 200 fresh examples covering common formats and enough credit notes to compare each type.", "correct": true, "why": "The comparison measures regressions on existing inputs and the new behavior on rare examples." },
+        { "text": "Use 200 new credit notes and rely on the 15 development cases to assess ordinary invoices.", "why": "The changed field instructions can affect common formats too. Development cases are a weak regression test.", "trap": "Incomplete coverage" }
       ],
-      "explanation": "Iterate on a representative sample, then scale. This is a stated batch best practice.",
+      "explanation": "Evaluate the changes by document type on fresh examples before committing to a large batch.",
       "ref": "Exam Guide task 4.5"
     },
     {
-      "id": "S6-11", "scenario": "S6", "domain": "D5", "task": "5.5",
-      "stem": "A validation run on 2,000 labelled documents shows 97% field-level accuracy overall. Leadership wants to auto-post every record from next month. The data science lead notes that scanned customs forms are only 8% of volume, and that the run included few non-English documents. What is the main risk in leadership's conclusion?",
+      "id": "S6-11", "scenario": "S6", "domain": "D5", "task": "5.5", "difficulty": "applied",
+      "stem": "Your extractor achieves 97% accuracy across fields on 2,000 labelled documents. Scanned customs forms are only 8% of the sample, and few are in languages other than English. You need to decide which document types can be posted automatically. What would be most useful to report next?",
       "options": [
-        { "text": "97% is below the 99.5% benchmark for financial data, so no part of the pipeline is ready for automation yet.", "why": "Some segments may already be safe, so the analysis needs to break results down by segment.", "trap": "Unverified assumption" },
-        { "text": "The average can hide poor results for less common inputs. Measure accuracy by document type, language and field.", "correct": true, "why": "Aggregate accuracy masks weak segments, which the lead's observations point to." },
-        { "text": "Field-level accuracy overstates quality, so only document-level accuracy should be used for the decision.", "why": "Document-level accuracy helps, but it still doesn't reveal which segments are weak.", "trap": "Incomplete coverage" },
-        { "text": "There is little risk if the aggregate accuracy exceeds the rate achieved by manual entry clerks.", "why": "This ignores segment variance and the cost of errors in specific fields.", "trap": "Unverified assumption" }
+        { "text": "The proportion of complete documents with every field correct, pooled across languages and document types.", "why": "This measures whole-record success but still blends rare formats into the dominant group.", "trap": "Incomplete coverage" },
+        { "text": "Breakdowns by document type, language and field showing sample sizes and where more labels are needed.", "correct": true, "why": "This reveals whether particular groups have poor results or too little evidence for a posting decision." },
+        { "text": "The overall accuracy of each field weighted by the expected volume of that field next month.", "why": "Volume weighting preserves the influence of common layouts and can hide a rare segment's risk.", "trap": "Incomplete coverage" },
+        { "text": "The change in aggregate accuracy since the last release, using the same sample and labelling procedure.", "why": "This measures improvement across releases without identifying which groups are ready.", "trap": "Wrong scope" }
       ],
       "explanation": "Break accuracy down by document type, language and field before deciding what to automate.",
       "ref": "Exam Guide task 5.5"
     },
     {
-      "id": "S6-12", "scenario": "S6", "domain": "D5", "task": "5.5",
-      "stem": "Automation is live for invoices and bills of lading, about 20,000 auto-posted records a week. About 40 new suppliers onboard each month, often with unfamiliar layouts. Leadership asks how quality will be monitored over time when reviewers can audit only about 300 records a week. What should the team do?",
+      "id": "S6-12", "scenario": "S6", "domain": "D5", "task": "5.5", "difficulty": "demanding",
+      "stem": "You audit 300 of 20,000 automatically posted records each week. A new supplier cohort accounts for about 1% of volume and uses unfamiliar layouts. Operations needs at least 60 audits from this cohort to spot problems quickly. Management also wants an estimate of the error rate for all posted records. Each cohort has more than 60 records. Which sampling and reporting plan should you use?",
       "options": [
-        { "text": "Select the 300 lowest-confidence records each week to concentrate the review budget on likely errors.", "why": "Records the model was confidently wrong about would never be audited.", "trap": "Uncalibrated confidence" },
-        { "text": "Audit the first 300 records processed each Monday, a consistent weekly sample at fixed cost.", "why": "Not random, and biased toward particular suppliers and batches.", "trap": "Incomplete coverage" },
-        { "text": "Use a stratified random sample across languages, document types and suppliers with coverage for newly added suppliers.", "correct": true, "why": "Stratification keeps every segment visible, including new suppliers." },
-        { "text": "Stop auditing after three consecutive months above target, and re-audit only after an incident.", "why": "New suppliers and layouts bring drift that would go unnoticed.", "trap": "Unverified assumption" }
+        { "text": "Audit the 60 lowest-confidence new records and 240 random established records, weighting cohort results by production volume.", "why": "The new records were selected for likely errors. Volume weighting cannot remove that selection bias.", "trap": "Unverified assumption" },
+        { "text": "Draw 300 records at random across all postings and report the fraction with an error in the sample.", "why": "A simple random sample would include only about three new records on average.", "trap": "Incomplete coverage" },
+        { "text": "Randomly sample 60 new and 240 established records, weighting each cohort's error rate by its actual production share.", "correct": true, "why": "This guarantees the requested coverage while correcting the overall estimate for oversampling new suppliers." },
+        { "text": "Randomly sample 60 new and 240 established records and report the total errors divided by 300.", "why": "This gives new suppliers 20% of the estimate despite their much smaller share of the population.", "trap": "Unverified assumption" }
       ],
-      "explanation": "Stratified random sampling keeps quality visible across all segments.",
+      "explanation": "Stratified sampling can increase coverage of rare formats. Weight the group rates by actual posting shares when estimating overall quality.",
       "ref": "Exam Guide task 5.5"
     },
     {
-      "id": "S6-13", "scenario": "S6", "domain": "D5", "task": "5.5", "family": "confidence",
-      "stem": "Today every customs form, about 4,000 a week, goes to human review. The team wants to use per-field confidence to send only the risky ones. A pilot using the model's raw confidence routed 600 forms, but a later audit found real errors in 9% of the forms it auto-posted. Which TWO steps are required for this routing to work?",
+      "id": "S6-13", "scenario": "S6", "domain": "D5", "task": "5.5", "family": "confidence", "difficulty": "demanding",
+      "stem": "Your customs workflow auto-posts a form when every critical field scores at least a minimum confidence. Higher scores indicate greater confidence. At the current cutoff, 9% of posted forms contain an error. Operations wants fewer than 2% and requires review of any inconsistent totals. You have labelled forms, including an untouched evaluation set. Which TWO changes should you make before deploying the routing policy?",
       "select": 2,
       "options": [
-        { "text": "Calibrate the scores on a labelled validation set, so each threshold maps to a known error rate.", "correct": true, "why": "Raw confidence demonstrably failed in the pilot, and calibration fixes that." },
-        { "text": "Route low-confidence fields, and records whose validations contradict each other, to human review.", "correct": true, "why": "This is the routing policy that calibration makes trustworthy." },
-        { "text": "Keep the model's raw confidence but lower the threshold until more forms are routed.", "why": "Uncalibrated thresholds just trade one unknown error rate for another.", "trap": "Uncalibrated confidence" },
-        { "text": "Use one global threshold for every field and document type, so the routing rule is easy to audit.", "why": "Calibration differs by field and segment, so one untested threshold misroutes.", "trap": "Uncalibrated confidence" },
-        { "text": "Send only high-confidence forms for spot-checks, since low-confidence ones will be retried anyway.", "why": "That is backwards.", "trap": "Incomplete coverage" }
+        { "text": "Calibrate field scores on development data and measure errors among auto-posted forms under the proposed policy on held-out data.", "correct": true, "why": "The target concerns whole forms accepted by the policy. Evaluate them on examples excluded from calibration and threshold selection." },
+        { "text": "Route inconsistent totals and below-cutoff fields to review, raising the minimum for automatic posting when necessary.", "correct": true, "why": "A higher minimum is more selective. The separate consistency check catches contradictions even among confident predictions." },
+        { "text": "Lower the minimum for automatic posting until the fraction of posted forms with errors falls below 2%.", "why": "Lowering the minimum admits less confident forms. It offers no basis for expecting a safer subset.", "trap": "Uncalibrated confidence" },
+        { "text": "Assess the average error across all fields in the held-out set and use that rate to authorize automatic posting.", "why": "That average includes reviewed cases and can obscure errors within a posted form.", "trap": "Incomplete coverage" },
+        { "text": "Permit an inconsistent total when every field's calibrated score exceeds the minimum by at least five percentage points.", "why": "The required consistency check applies at every confidence level.", "trap": "Missing validation" }
       ],
-      "explanation": "Field-level confidence calibrated on labelled data, plus routing of low-confidence or contradictory items, makes review efficient.",
+      "explanation": "Calibrate on separate data, enforce the review rules and evaluate error rates on the forms that would actually be posted.",
       "ref": "Exam Guide task 5.5"
     },
     {
-      "id": "S6-14", "scenario": "S6", "domain": "D5", "task": "5.1",
+      "id": "S6-14", "scenario": "S6", "domain": "D5", "task": "5.1", "difficulty": "applied",
       "stem": "Customs packets are 80–120 pages and are processed in one request. Fields on the first 5 and last 5 pages are extracted with about 97% accuracy. Fields in the middle pages, such as consignee details on page 47, come out at about 71%. The packets have consistent section boundaries: cover, commercial invoice, packing list, certificates. Which mitigation is most appropriate?",
       "options": [
         { "text": "Repeat the full field list at the end of the prompt, so the model is reminded after reading the packet.", "why": "This may help slightly, but it doesn't fix weak attention over the middle pages.", "trap": "Prompt alone" },
@@ -171,19 +171,19 @@
       "ref": "Exam Guide task 5.1"
     },
     {
-      "id": "S6-15", "scenario": "S6", "domain": "D5", "task": "5.6",
-      "stem": "A bill of lading lists a gross weight of 12,400 kg on page 1 (the header) and 14,200 kg on page 3 (the cargo manifest). The customs declaration depends on this figure, and misdeclaration fines start at €5,000. Most suppliers are consistent, and conflicts like this appear in about 0.3% of documents. In past conflicts, the header was right about 60% of the time and the manifest about 40%. The extraction currently has one `gross_weight_kg` field and keeps whichever value it reads first. What should the extraction record?",
+      "id": "S6-15", "scenario": "S6", "domain": "D5", "task": "5.6", "difficulty": "applied",
+      "stem": "Your bill of lading shows 12,400 kg on page 1 and 14,200 kg on page 3 for the same gross weight. Conflicts occur in 0.3% of documents. In past disputes the header was right 60% of the time. Customs requires a verified figure, and neither page takes precedence. How should you represent this case?",
       "options": [
         { "text": "Record the header value as authoritative and attach the cargo manifest’s weight as a secondary note.", "why": "This applies an arbitrary rule and still treats the record as final.", "trap": "Unverified assumption" },
-        { "text": "Both values with their page numbers and a conflict flag, with the record sent to review rather than picking one.", "correct": true, "why": "Provenance is kept, the conflict is surfaced, and a person decides." },
+        { "text": "Flag the discrepancy for review with both page-specific measurements preserved as evidence.", "correct": true, "why": "Both observations remain traceable until someone resolves the discrepancy." },
         { "text": "Record the higher value to minimise the risk of under-declaration and retain the other value in a note.", "why": "This is arbitrary, and over-declaring is also a misdeclaration.", "trap": "Unverified assumption" },
-        { "text": "The mean (13,300 kg) with a lowered confidence score, so the record can still be auto-posted.", "why": "This invents a value that neither page states.", "trap": "Unverified assumption" }
+        { "text": "Use the weight that agrees with the previous shipment from the supplier and include both page references.", "why": "An earlier shipment provides no verification of this shipment's weight.", "trap": "Unverified assumption" }
       ],
       "explanation": "When sources conflict, keep both values with provenance and flag the conflict for review.",
       "ref": "Exam Guide tasks 4.4 / 5.6"
     },
     {
-      "id": "S6-16", "scenario": "S6", "domain": "D2", "task": "2.2", "family": "distinguish-error",
+      "id": "S6-16", "scenario": "S6", "domain": "D2", "task": "2.2", "family": "distinguish-error", "difficulty": "applied",
       "stem": "The pipeline enriches records by calling the MCP tool `lookup_supplier(tax_id)`. It fails in three ways: the extracted tax ID is malformed (about 1%), the supplier registry is briefly down (several times a week), or the pipeline lacks permission for restricted suppliers. All three currently return `null`, and the pipeline treats `null` as \"new supplier\", creating duplicate supplier records. How should the tool respond?",
       "options": [
         { "text": "Return `null` in all three cases, but have the pipeline check the tax-ID format first, which catches the malformed case.", "why": "This fixes one of the three causes. Outages and permission failures still look like new suppliers.", "trap": "Lost evidence" },
