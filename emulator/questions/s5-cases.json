@@ -38,14 +38,14 @@
     },
     {
       "id": "S5-27", "scenario": "S5", "domain": "D1", "task": "1.5", "difficulty": "applied",
-      "stem": "You want your CI reviewer to see the exit status and first failing assertion after each test run. A failed assertion produces a nonzero exit and the tool reports an error. Operations needs complete logs for both outcomes. Search commands use the same shell tool. How should you limit the output sent to the reviewer?",
+      "stem": "Your CI reviewer runs tests and searches through the same shell tool. A failed assertion produces a tool error. The reviewer needs only the exit status and first failing assertion, while operations needs complete logs. The CI dashboard is updated by Claude Code hooks and currently misses failed runs. How should you handle test output and dashboard updates without changing search results?",
       "options": [
-        { "text": "Wrap test execution to archive both output streams and return a compact result on success and failure.", "correct": true, "why": "The wrapper can capture the status and diagnostics even on nonzero exits, leaving searches alone." },
-        { "text": "Forward every shell result to the reviewer and have it extract the first assertion for the run log.", "trap": "Context overload", "why": "The reviewer sees all the output and the run log loses details." },
-        { "text": "Archive results in a `PostToolUse` hook for successful test commands and summarize each archived result.", "trap": "Incomplete coverage", "why": "A tool error follows the failure path, so the failing assertions are missed." },
-        { "text": "Set the runner to emit just the status and first failure, and archive its output for each command.", "trap": "Lost evidence", "why": "Suppressing diagnostics at the source loses the full log that operations needs." }
+        { "text": "Archive logs in a test wrapper, return a compact result and report test outcomes through `PostToolUse` and `PostToolUseFailure`.", "correct": true, "why": "The wrapper preserves full diagnostics and the exit status. Test-specific hooks cover successful and failed executions." },
+        { "text": "Archive the full test output, return it to the reviewer and register `PostToolUse` and `PostToolUseFailure` for test commands.", "trap": "Context overload", "why": "Both paths reach the dashboard, but the full logs still consume review context." },
+        { "text": "Archive the streams in a test wrapper and use a test-specific `PostToolUse` hook to report the compact result.", "trap": "Incomplete coverage", "why": "A tool execution that raises an error takes the failure path, so the dashboard would still miss it." },
+        { "text": "Enable the test runner's brief output mode, archive its summary and update the dashboard from `PostToolUse` and `PostToolUseFailure`.", "trap": "Lost evidence", "why": "The summary does not contain the full logs that operations requires." }
       ],
-      "explanation": "Scope output processing to the operation that produced the data and retain diagnostics outside the model's working context.",
+      "explanation": "Capture full diagnostics before reducing what reaches the model. Restrict dashboard hooks to test commands and handle successful and failed executions separately.",
       "ref": "Exam Guide task 1.5 · https://code.claude.com/docs/en/hooks#posttoolusefailure"
     },
     {
@@ -111,15 +111,15 @@
       "ref": "Exam Guide task 2.2"
     },
     {
-      "id": "S5-33", "scenario": "S5", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
-      "stem": "You maintain an approved MCP configuration containing only an issue reader. A shared CI runner may acquire additional servers through project or user settings. Which invocation keeps the reviewer's MCP inventory limited to the approved file?",
+      "id": "S5-33", "scenario": "S5", "domain": "D2", "task": "2.4", "difficulty": "applied", "family": "tracker-credentials",
+      "stem": "Your team's PR reviewer needs the same issue-tracker MCP integration on workstations and CI. The endpoint must follow repository changes, and each client has its own token. One developer also wants to try a private analysis server across several projects. Which configuration best fits these requirements?",
       "options": [
-        { "text": "Add the issue reader to the project's MCP configuration and load the normal settings for the run.", "trap": "Incomplete coverage", "why": "This can still include servers from other scopes." },
-        { "text": "List the permitted servers in the prompt passed with `-p` and include the reviewed file as context.", "trap": "Prompt alone", "why": "Prompt instructions do not control the loaded configuration." },
-        { "text": "Pass the approved file through `--mcp-config` and grant the job permission to use the issue reader.", "trap": "Too much access", "why": "A grant for the issue reader does not remove servers loaded from other scopes." },
-        { "text": "Pass the reviewed file with `--mcp-config` and use `--strict-mcp-config` for the CI invocation.", "correct": true, "why": "This limits the invocation to the servers specified for the job." }
+        { "text": "Store both definitions in the repository's `.mcp.json` and give each developer a different token for the analysis server.", "trap": "Wrong scope", "why": "The private experiment would become part of the shared project configuration." },
+        { "text": "Configure both servers at user scope on each workstation and copy the issue-tracker definition to the CI runner.", "trap": "Manual overhead", "why": "Future endpoint updates would depend on synchronising each local definition with the repository." },
+        { "text": "Commit the tracker URL and a shared read-only token in `.mcp.json`. Keep the experiment in user settings.", "trap": "Ignored constraint", "why": "One shared token loses the required client identity and places a credential in version control." },
+        { "text": "Commit the tracker definition with a token variable in `.mcp.json` and configure the experimental server at user scope.", "correct": true, "why": "The versioned project definition supplies the endpoint to the team. Each environment supplies its own credential, and the experiment remains personal." }
       ],
-      "explanation": "Use strict MCP configuration to limit which servers load. The exact CLI switches are supplemental practice beyond the guide’s CI examples.",
+      "explanation": "Separate shared server settings from per-client credentials. A developer's private integration can be available in multiple projects through user configuration.",
       "ref": "Exam Guide task 2.4"
     },
     {
@@ -135,64 +135,64 @@
       "ref": "Exam Guide task 2.5"
     },
     {
-      "id": "S5-35", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "demanding",
-      "stem": "Brightwater's review job runs Claude Code in print mode. A maintainer adds `--allowedTools \"Read\"` expecting the reviewer to have no other built-in tools. A trace shows that it can still request an edit. The maintainer wants the tool list itself restricted to Read and wants reads of ordinary files in the local checkout to proceed without prompts. What should the maintainer change?",
+      "id": "S5-35", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
+      "stem": "Your Claude Code review job runs in print mode with `--allowedTools \"Read\"`. A trace shows that an edit can still be requested. No MCP servers are configured. How should you expose only the Read built-in and keep ordinary reads of the local checkout pre-approved?",
       "options": [
         { "text": "Append the instruction \"Use Read for every file operation\" to the system prompt for the review.", "trap": "Prompt alone", "why": "An instruction leaves the tool list unchanged." },
-        { "text": "Repeat `--allowedTools \"Read\"` in the project configuration to override the default list of tools.", "trap": "Unsupported configuration", "why": "Preapproval for one tool does not remove other tools." },
+        { "text": "Add `Read` to the project's permission allow list alongside the existing `--allowedTools` setting.", "trap": "Weak enforcement", "why": "Preapproval for one tool does not remove other tools." },
         { "text": "Add `--disallowedTools \"Edit\"` while keeping the default built-in tools available to the job.", "trap": "Incomplete coverage", "why": "Other built-in tools outside the requested inventory remain available." },
-        { "text": "Use `--tools \"Read\"` to restrict the built-in inventory and retain the Read permission if needed.", "correct": true, "why": "Tool availability and permission to execute a tool without prompting are separate settings." }
+        { "text": "Set `--tools \"Read\"` and retain `--allowedTools \"Read\"` for the job.", "correct": true, "why": "Tool availability and permission to execute a tool without prompting are separate settings." }
       ],
       "explanation": "Use availability controls for the tool inventory and permission settings for approvals.",
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-36", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
-      "stem": "A GitHub Actions job invokes Claude Code with `-p`. The team wants to display tool activity as the review runs and collect the final result for a downstream job. The current `--output-format json` invocation produces a single object at the end of the run. The team does not need individual text tokens. Which change best meets the requirement?",
+      "id": "S5-36", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied", "family": "shared-memory",
+      "stem": "Each release branch has a different test harness. Your CI reviewer sees the changed code and the existing tests, yet it suggests tests that use fixtures from a newer branch. The supported fixtures and setup rules are already documented in each branch's `CLAUDE.md`. Changes to these rules take effect only after merge. The pull request edits both the implementation and that file. Which context should you supply to the test generator?",
       "options": [
-        { "text": "Use `--output-format stream-json --verbose` and handle complete events, including the final result.", "correct": true, "why": "The job receives a stream of structured events it can process incrementally." },
-        { "text": "Use `--input-format stream-json` and send the review instructions as individual lines to the process.", "trap": "Wrong scope", "why": "Input framing has no effect on when output events are emitted." },
-        { "text": "Run with text output and identify completed tool calls by matching phrases in the assistant's response.", "trap": "Unverified assumption", "why": "Narrative text is an unreliable source of tool events." },
-        { "text": "Keep `--output-format json` and add a schema with one array element for each tool invocation.", "trap": "Unsupported configuration", "why": "The schema can change the final payload but does not enable incremental delivery." }
+        { "text": "The target revision's fixture guidance, relevant tests and proposed code changes, treating proposed guidance edits as review material.", "correct": true, "why": "The test recommendations follow the branch being maintained. Proposed standards remain visible for review without becoming active prematurely." },
+        { "text": "The default branch's fixture guide and the target branch's tests, with instructions to prefer the newest setup rules.", "trap": "Stale context", "why": "A fixture supported on the default branch may be unavailable on this release branch." },
+        { "text": "The proposed branch's CLAUDE.md and all proposed tests, treating the revised conventions as effective for this run.", "trap": "Unverified assumption", "why": "A proposed edit could authorise a fixture that the current branch's harness does not support." },
+        { "text": "The implementation diff and every test name from the target branch, asking the generator to infer the fixture APIs.", "trap": "Incomplete coverage", "why": "Test names reveal coverage topics but seldom describe how fixtures are created or which helpers the branch supports." }
       ],
-      "explanation": "Choose a streaming output format for live progress and handle the terminal event separately from intermediate activity.",
+      "explanation": "For branch-specific test generation, supply the applicable project guidance and existing tests together with the proposed change.",
       "ref": "Exam Guide task 3.6"
     },
     {
       "id": "S5-37", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
-      "stem": "Your nightly job gives each module its own `claude -p` process and a budget of six agentic turns. A run uses the entire allowance after checking just two of five files. It has already identified one valid issue. The dashboard must retain confirmed findings and distinguish partial coverage from a completed review. How should the job handle this?",
+      "stem": "Your CI job allows six agentic turns per module. A reviewer has saved a confirmed finding as a workflow artifact after checking two of five files. It then reaches its limit without producing a final report. The dashboard must distinguish completed modules from partial reviews and retain valid findings. How should the job enforce the budget and report this run?",
       "options": [
-        { "text": "Stop after six findings per invocation and mark modules with fewer results as fully reviewed.", "trap": "Misleading success", "why": "A finding count measures neither turns nor coverage." },
-        { "text": "Apply `--max-turns 6` to each process and discard its findings if the process stops at the limit.", "trap": "Lost evidence", "why": "This enforces the limit but drops a confirmed finding." },
-        { "text": "Enforce `--max-turns 6` on every process. Record a partial review with its confirmed findings on limit termination.", "correct": true, "why": "The process enforces the turn budget. Its termination reason lets the dashboard distinguish a partial review." },
-        { "text": "Set `--max-turns 6` for each process and mark the review complete when it emits a valid finding.", "trap": "Misleading success", "why": "Valid findings can arrive while several files remain unchecked." }
+        { "text": "Stop the process after six tool executions and mark the module incomplete if any files remain unchecked.", "trap": "Wrong scope", "why": "One turn may request multiple tools. Counting executions changes the resource that the budget limits." },
+        { "text": "Set `--max-turns 6` per module and report an incomplete review with findings only from the final report.", "trap": "Lost evidence", "why": "There was no final report, so the existing verified finding is lost." },
+        { "text": "Set `--max-turns 6` per module and report partial coverage with the finding saved before termination.", "correct": true, "why": "The process enforces the turn limit. The saved artifact survives even if no final report is produced." },
+        { "text": "Set `--max-turns 6` per module and count a module as complete when it produces a valid finding artifact.", "trap": "Misleading success", "why": "The artifact demonstrates one finding. Three files still lack review evidence." }
       ],
-      "explanation": "Align the enforced budget with the resource being limited and the scope where it is consumed.",
+      "explanation": "Track review coverage separately from confirmed findings. A budget exit can leave usable evidence from completed work.",
+      "ref": "Exam Guide task 3.6 · https://code.claude.com/docs/en/cli-reference"
+    },
+    {
+      "id": "S5-38", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "demanding", "family": "incremental-review",
+      "stem": "Your CI reviewer runs in a fresh session on each push. The previous run flagged a missing check in a helper. The author changed only a caller and says the helper can no longer receive invalid input. A second caller still uses it. You need to reassess the earlier finding and catch regressions introduced in this push. What should the next review receive?",
+      "options": [
+        { "text": "The earlier finding and its evidence, the latest changes and current code for the helper and both callers.", "correct": true, "why": "The reviewer can test whether the original failure is still reachable and look for new defects in the change." },
+        { "text": "The incremental diff and the author's explanation, asking the reviewer to check only code added since the last run.", "trap": "Incomplete coverage", "why": "The untouched caller can still reach the helper. The incremental diff alone cannot settle the earlier concern." },
+        { "text": "The earlier findings and the original review snapshot, asking which findings remain valid in that snapshot.", "trap": "Stale context", "why": "The previous snapshot cannot show whether the caller change altered reachability or introduced a regression." },
+        { "text": "The current diff and the list of previously reported locations, excluding those locations from the next pass.", "trap": "Incomplete coverage", "why": "Excluding earlier sites can hide a persistent issue or a new defect at a familiar location." }
+      ],
+      "explanation": "Provide the reviewer with prior findings and current evidence. Reassess unresolved issues separately from discovering new ones.",
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-38", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "straightforward",
-      "stem": "You discover that the CI reviewer lost Claude Code's default instructions after a workflow began loading `review.md` using `--system-prompt-file`. The file changes weekly. Local sessions should stay unchanged, and the job should use the current contents on every run. What should you change?",
+      "id": "S5-39", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "applied",
+      "stem": "Developers dismiss many findings labelled “missing validation.” Some involve a guard in a caller, others a value checked by the framework. The bot's wording changes from run to run. The team wants to compare dismissal rates by code pattern before and after a prompt change. What should the integration record?",
       "options": [
-        { "text": "Replace the current switch with `--append-system-prompt-file review.md` on the CI invocation.", "correct": true, "why": "This extends the default instructions for that invocation with the current file contents." },
-        { "text": "Copy today's text from `review.md` into the workflow as the literal value of `--append-system-prompt`.", "trap": "Stale context", "why": "Later edits to the versioned file would not be picked up." },
-        { "text": "Import `review.md` from the repository's root CLAUDE.md and remove the current switch from CI.", "trap": "Wrong scope", "why": "Local sessions would also receive the review instructions." },
-        { "text": "Pass the same file with `--system-prompt-file` and append the project's README as a second instruction source.", "trap": "Ignored constraint", "why": "Supplying additional project context does not restore the default system prompt that the switch replaces." }
+        { "text": "Save the `message` text of dismissed comments, group similar messages and compare the number of groups after each release.", "trap": "Incomplete coverage", "why": "Dismissed comments alone omit the total findings in each group. Wording changes can also create artificial groups." },
+        { "text": "Store a stable `detected_pattern` on every finding with its unique ID, reviewer disposition and prompt version.", "correct": true, "why": "This supports a denominator for each pattern and version. Keep unresolved reviews separate when comparing dismissal rates." },
+        { "text": "Record `file`, `severity` and disposition for every finding and compare the proportions of dismissed comments by directory.", "trap": "Wrong scope", "why": "Different causes can occur in the same directory at the same severity. This cannot distinguish caller guards from framework checks." },
+        { "text": "Store `confidence` for every finding and compare average scores for accepted and dismissed findings by prompt version.", "trap": "Uncalibrated confidence", "why": "A confidence difference cannot tell you which code constructs produce avoidable findings." }
       ],
-      "explanation": "A per-invocation addition keeps shared development instructions and the default system behavior intact.",
-      "ref": "Exam Guide task 3.6"
-    },
-    {
-      "id": "S5-39", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "straightforward",
-      "stem": "Your CI jobs start with fresh prompts and publish the final report as an artifact. On the shared runner, you can still resume past reviews. How do you prevent future print-mode reviews from being saved?",
-      "options": [
-        { "text": "Disable log uploads for successful reviews and leave the runner's default session configuration in place.", "trap": "Wrong scope", "why": "Workflow log retention does not control Claude Code session storage." },
-        { "text": "Add `--no-session-persistence` to the runner's print-mode invocation and keep publishing the review artifact.", "correct": true, "why": "This prevents a resumable session from being stored for that invocation." },
-        { "text": "Launch a fresh `claude -p` process for each job and omit `--continue` and `--resume` on the shared runner.", "trap": "Unverified assumption", "why": "A new conversation may still be saved when it ends." },
-        { "text": "Supply a unique `--session-id` per invocation and save the job's final report under that identifier.", "trap": "Incomplete coverage", "why": "Unique sessions can still be saved and resumed." }
-      ],
-      "explanation": "Starting fresh and preventing session persistence address different stages of the session lifecycle.",
-      "ref": "Exam Guide task 3.6"
+      "explanation": "Track each finding from generation through human disposition. A stable category tied to the code pattern lets you compare the same failure mode across prompt revisions.",
+      "ref": "Exam Guide tasks 3.6 / 4.4"
     },
     {
       "id": "S5-40", "scenario": "S5", "domain": "D3", "task": "3.1", "difficulty": "applied",
@@ -256,11 +256,11 @@
     },
     {
       "id": "S5-45", "scenario": "S5", "domain": "D4", "task": "4.3", "difficulty": "applied",
-      "stem": "A review can contain both inline findings and a general concern about the design of a change. The publishing service requires a file and line for inline comments and no file location for a general comment. The current schema requires a line number on every finding. Claude often uses line 1 for design concerns. What is the best way to model these results?",
+      "stem": "The publisher requires a file and line for inline comments and rejects either field on general comments. The review bot currently assigns design concerns to line 1 to satisfy a required location field. Which schema would prevent both kinds of invalid record?",
       "options": [
-        { "text": "Use a separate array for each kind of finding and require locations only for inline comments.", "correct": true, "why": "The result shape expresses the two valid publishing destinations." },
-        { "text": "Allow an absent line number and infer the destination from the comment text when it is missing.", "trap": "Incomplete coverage", "why": "An incomplete inline item becomes indistinguishable from a general comment." },
-        { "text": "Reserve line 1 for design concerns and move genuine first-line findings to the next available line.", "trap": "Misleading success", "why": "That misrepresents real first-line defects and creates confusing locations." },
+        { "text": "Use separate closed schemas. Require file and line on inline comments and exclude both on general comments.", "correct": true, "why": "Closing the general schema to extra properties prevents spurious locations. Inline findings still require a usable target." },
+        { "text": "Add a required comment type to a shared schema and make both file and line optional for every record.", "trap": "Missing validation", "why": "This still permits an inline comment with no location or a general comment with a misleading line number." },
+        { "text": "Allow file and line to be null and require explicit null values for both fields on design concerns.", "trap": "Tool contract", "why": "The publisher rejects the fields themselves even when their values are null." },
         { "text": "Keep the required fields and add examples of design concerns without a line number to the prompt.", "trap": "Unclear instructions", "why": "The examples would contradict the enforced schema." }
       ],
       "explanation": "Represent distinct output variants explicitly when they require different sets of fields.",

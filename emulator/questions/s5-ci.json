@@ -25,7 +25,7 @@
       "ref": "Exam Guide task 3.6"
     },
     {
-      "id": "S5-03", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "demanding",
+      "id": "S5-03", "scenario": "S5", "domain": "D3", "task": "3.6", "difficulty": "demanding", "family": "incremental-review",
       "stem": "Your CI reviewer runs on every push. A new commit moves a block of code to another line, fixes one defect and introduces another instance of the same rule violation in that file. The bot describes the remaining defect slightly differently on each run. You need to preserve the discussion, avoid notifying the author again for unchanged issues and report new defects promptly. How should the publisher handle the next review?",
       "options": [
         { "text": "Supply the previous comments to the reviewer and open a thread for every issue it considers unresolved.", "why": "An existing defect is still unresolved, so the bot can open another thread for it.", "trap": "Incomplete coverage" },
@@ -50,14 +50,14 @@
     },
     {
       "id": "S5-05", "scenario": "S5", "domain": "D3", "task": "3.6", "family": "review-independent", "difficulty": "applied",
-      "stem": "A CI job lets Claude fix a failing test, then asks it in the same session to review its own fix before auto-committing. Over a month, the reviews approved 98% of fixes, but humans later reverted 15% of them, typically because the fix changed the assertion instead of the code. Adding a review checklist to the prompt changed nothing. What is the architectural problem?",
+      "stem": "Your CI job asks Claude to fix a failing test and review the fix in the same session. Review approves 98% of patches. Developers later revert some because an assertion was weakened. Which change would most directly reduce the chance that the reviewer inherits the author's assumptions about the expected behaviour?",
       "options": [
-        { "text": "The review prompt is still too lenient. A stricter rubric with examples of bad fixes would make the session critical.", "why": "The question says a checklist didn't help, because the bias comes from the shared context.", "trap": "Prompt alone" },
-        { "text": "The reviewer shares the generator's context and reasoning, so it is biased toward approving. Use an independent instance.", "correct": true, "why": "Self-review keeps the generator's blind spots, and an independent instance doesn't share them." },
-        { "text": "Both steps should use extended thinking, so the same session reasons more carefully about each fix.", "why": "The same context still has the same blind spots.", "trap": "Unverified assumption" },
+        { "text": "Add a rubric covering assertions, fixtures and expected behaviour to the existing session before asking for review.", "why": "Examples can improve the rubric, but the reviewer still sees the author's interpretation and reasoning.", "trap": "Prompt alone" },
+        { "text": "Start a separate review with the original requirements and failing test to assess the patch independently.", "correct": true, "why": "The reviewer gets the evidence needed to evaluate the change independently of the proposed justification." },
+        { "text": "Ask a second reviewer to inspect the proposed patch, resuming the generation transcript to challenge each decision.", "why": "Resuming the transcript carries over the assumptions the review should examine independently.", "trap": "Unverified assumption" },
         { "text": "Replace the review stage with the project’s full test suite and commit fixes that pass every test.", "why": "Tests pass when the assertion has been weakened, which is exactly the failure mode described.", "trap": "Unverified assumption" }
       ],
-      "explanation": "Self-review is weak because the model keeps its own generation reasoning. Use separate instances for review.",
+      "explanation": "A separate review context reduces the influence of the generation history. Supply the original requirements and evidence so the reviewer can reconstruct the intended behaviour.",
       "ref": "Exam Guide tasks 3.6 / 4.6"
     },
     {
@@ -86,10 +86,10 @@
     },
     {
       "id": "S5-08", "scenario": "S5", "domain": "D4", "task": "4.1", "difficulty": "applied",
-      "stem": "Triage shows that 70% of the bot's false positives come from one category, \"possible performance issue\". Its security and correctness findings are accurate, and developers value them. Rewriting the performance criteria and examples properly will take about two weeks. Developer trust is falling fast. What is the best immediate step?",
+      "stem": "Your bot's performance warnings account for 70% of its false alarms. Security and correctness findings remain useful, but developers are starting to ignore all three categories. Performance review can safely wait two weeks while the team tests revised criteria. What should you change now?",
       "options": [
-        { "text": "Temporarily disable the performance category, so trust recovers while its criteria are refined offline.", "correct": true, "why": "This removes most of the noise now and protects the valuable categories." },
-        { "text": "Keep the category but label its comments \"low confidence\", so developers can choose to skip them.", "why": "The noise stays, and labels don't stop the loss of trust.", "trap": "Ignored constraint" },
+        { "text": "Pause publication of performance warnings and evaluate the revised criteria offline while the other checks continue.", "correct": true, "why": "This removes most of the noise now and protects the valuable categories." },
+        { "text": "Keep publishing every performance warning with a lower confidence label and a link to the tuning plan.", "why": "The same volume of false alarms will still reach developers.", "trap": "Ignored constraint" },
         { "text": "Pause the whole bot for two weeks until every category is revised, then relaunch.", "why": "This loses the valued security findings for two weeks.", "trap": "Incomplete coverage" },
         { "text": "Keep everything as is, and run a developer workshop on interpreting and filtering the bot's output.", "why": "This pushes the system's precision problem onto developers.", "trap": "Ignored constraint" }
       ],

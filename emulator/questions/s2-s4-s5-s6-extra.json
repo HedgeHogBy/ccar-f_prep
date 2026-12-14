@@ -26,26 +26,26 @@
     },
     {
       "id": "S2-19", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "straightforward",
-      "stem": "The API guild maintains `docs/api-style.md`, a 150-line style guide that they update monthly. The platform team wants Claude Code to follow it in every session. Last quarter someone copied an older version into CLAUDE.md, and for weeks Claude enforced outdated rules before anyone noticed. What is the cleanest approach?",
+      "stem": "The API guild updates `docs/api-style.md` monthly. A stale copy in `CLAUDE.md` caused weeks of incorrect suggestions. How can you load the guild's single maintained copy automatically in every project session, including design discussions before anyone opens a source file?",
       "options": [
-        { "text": "Reference the guide from CLAUDE.md with an import line, such as `@docs/api-style.md`.", "correct": true, "why": "An `@import` keeps one source of truth, so there's no copy to go stale." },
-        { "text": "Copy the guide into CLAUDE.md again, and add a CI check that fails whenever the two copies differ.", "why": "The CI check catches drift, but this keeps two copies plus extra machinery.", "trap": "Manual overhead" },
-        { "text": "Move the guide into `.claude/settings.json` under a `styleGuide` key that Claude Code reads.", "why": "Settings don't hold memory content, and no such key exists.", "trap": "Unsupported configuration" },
-        { "text": "Ask engineers to attach the guide manually at the start of any session that touches API code.", "why": "This is manual and error-prone, and sessions will miss it.", "trap": "Manual overhead" }
+        { "text": "Import `@docs/api-style.md` in the project's root `CLAUDE.md`.", "correct": true, "why": "The project loads the guild's own file with its startup instructions, keeping a single maintained copy." },
+        { "text": "Copy `docs/api-style.md` into `CLAUDE.md` and fail CI if the two files differ.", "why": "The CI check catches drift, but this keeps two copies plus extra machinery.", "trap": "Manual overhead" },
+        { "text": "Put the guide in a project rule scoped to `api/**/*` so it loads with the API sources.", "why": "A design discussion may never touch a matching file.", "trap": "Wrong scope" },
+        { "text": "Ask engineers to run `/api-style` to load the guide when they begin a design discussion.", "why": "This is manual and error-prone, and sessions will miss it.", "trap": "Manual overhead" }
       ],
-      "explanation": "CLAUDE.md supports `@path` imports, which give modular memory without duplicated copies.",
+      "explanation": "An `@path` import in the root `CLAUDE.md` loads the maintained guide with the project instructions.",
       "ref": "Exam Guide task 3.1"
     },
     {
-      "id": "S2-20", "scenario": "S2", "domain": "D3", "task": "3.3", "difficulty": "applied",
-      "stem": "You maintain Terraform modules in `infra/terraform/` and deployment manifests in `infra/kubernetes/`. Engineers start Claude Code at the repository root. You want the shared Terraform conventions to load automatically when a session reads or edits files anywhere inside the Terraform tree. Sessions working only on application code or Kubernetes manifests should skip this guidance. Which TWO configurations independently meet the requirement?",
+      "id": "S2-20", "scenario": "S2", "domain": "D3", "task": "3.3", "difficulty": "applied", "family": "subtree-memory",
+      "stem": "Engineers start Claude Code at the repository root. Terraform conventions must load automatically on reads and edits anywhere under `infra/terraform/`. Sessions confined to application code or sibling manifests in `infra/kubernetes/` should never load them. Which TWO configurations would each meet these requirements?",
       "select": 2,
       "options": [
-        { "text": "Commit a rule under `.claude/rules/` with `paths: [\"infra/terraform/**/*\"]` in its YAML frontmatter.", "correct": true, "why": "Matching file access loads the rule even for deeply nested modules." },
-        { "text": "Commit a CLAUDE.md containing the conventions in the `infra/terraform/` directory.", "correct": true, "why": "Claude loads the nested instructions when working in that subtree." },
-        { "text": "Add a Terraform section to the root CLAUDE.md and limit its wording to work inside `infra/terraform/`.", "why": "It is always loaded, so it appears in application sessions.", "trap": "Wrong scope" },
-        { "text": "Put a CLAUDE.md in `infra/` so all Terraform modules and sibling infrastructure projects inherit the same instructions.", "why": "This includes sibling infrastructure projects outside the requested scope.", "trap": "Wrong scope" },
-        { "text": "Use a project skill whose description mentions Terraform modules and recommends invoking it for infrastructure changes.", "why": "Skill selection is discretionary. A description cannot guarantee loading on matching file access.", "trap": "Incomplete coverage" }
+        { "text": "Commit a rule to `.claude/rules/` with `paths: [\"infra/terraform/**/*\"]` in its frontmatter.", "correct": true, "why": "Matching file access loads the rule even for deeply nested modules." },
+        { "text": "Commit a `CLAUDE.md` with the conventions at the root of `infra/terraform/`.", "correct": true, "why": "Claude loads the nested instructions when working in that subtree." },
+        { "text": "Commit a section to the root `CLAUDE.md` headed “For files under infra/terraform/ only”.", "why": "It is always loaded, so it appears in application sessions.", "trap": "Wrong scope" },
+        { "text": "Commit a `CLAUDE.md` with the conventions in the common `infra/` directory.", "why": "This includes sibling infrastructure projects outside the requested scope.", "trap": "Wrong scope" },
+        { "text": "Commit a project skill whose description recommends its use when reading or updating Terraform modules.", "why": "Skill selection is discretionary. A description cannot guarantee loading on matching file access.", "trap": "Incomplete coverage" }
       ],
       "explanation": "Directory instructions and path rules can load on reads as well as edits. They scope guidance to relevant work.",
       "ref": "Exam Guide task 3.3 · https://code.claude.com/docs/en/memory"
@@ -99,11 +99,11 @@
       "ref": "Exam Guide task 1.5"
     },
     {
-      "id": "S4-19", "scenario": "S4", "domain": "D1", "task": "1.4", "difficulty": "applied",
-      "stem": "Policy says automated code changes must pass the test suite before the assistant opens a PR. In about 1 in 20 runs it opens a PR without running tests, usually after it judged a fix \"trivial\". Two of those PRs broke the main branch last month. The system prompt already states the rule, with an example of running tests even for trivial changes. What is the most reliable fix?",
+      "id": "S4-19", "scenario": "S4", "domain": "D1", "task": "1.4", "difficulty": "applied", "family": "revision-gate",
+      "stem": "The release policy requires a passing test suite before the assistant opens a PR. Despite a clear prompt, the assistant sometimes skips tests for “trivial” fixes. Yesterday it cited a green run from before its last edit on the same branch. What would most reliably enforce the policy?",
       "options": [
-        { "text": "Strengthen the prompt further, with a dedicated section on why \"trivial\" changes still need tests, plus two more examples.", "why": "The prompt already states the rule. More prompting stays probabilistic.", "trap": "Prompt alone" },
-        { "text": "Require the PR tool to verify a passing test result tied to the exact commit before opening a PR.", "correct": true, "why": "A programmatic prerequisite gate guarantees the order of steps." },
+        { "text": "Accept the most recent passing full-suite run for the source branch if it ran during the current session.", "why": "A branch can point to several commits during one session, including the earlier one in this incident.", "trap": "Stale context" },
+        { "text": "Gate PR creation on a full-suite pass recorded by the test service for the proposed head commit.", "correct": true, "why": "The tool can refuse the action when the proposed revision lacks the required evidence." },
         { "text": "Require the assistant to state in the PR description that tests passed, and have reviewers verify the claim.", "why": "This is self-reported and checked only after the PR exists.", "trap": "Weak enforcement" },
         { "text": "Run tests in CI after the PR opens, and auto-close PRs whose tests fail within an hour.", "why": "This is a good safety net, but the required order is still violated.", "trap": "Weak enforcement" }
       ],
@@ -124,16 +124,16 @@
     },
     {
       "id": "S4-21", "scenario": "S4", "domain": "D2", "task": "2.1", "difficulty": "applied",
-      "stem": "Your deployment tool is named `query` and described as “Query the catalog.” Engineers ask about recent releases, but Claude usually searches the wiki. When it does use the tool, it sends plain English instead of filters like `service:checkout env:prod since:7d`. Policy questions about releasing a service still belong in the wiki. Which TWO changes to the deployment tool definition would most directly address these failures?",
+      "stem": "Your MCP tool `query` is described as “Query the catalog.” Claude often sends requests for recent deployments to wiki search. When it does call the catalog, it sends prose in a free-text field. The backend requires a service, an environment from a fixed list and an integer lookback in days. Release policy questions still belong in the wiki. Which TWO changes improve routing and enforce valid filter structure?",
       "select": 2,
       "options": [
-        { "text": "Rename it to something specific, such as `find_service_deployments`.", "correct": true, "why": "A specific name clarifies the tool's purpose and improves selection." },
-        { "text": "Explain the supported filters, typical requests and when the catalog should be selected over wiki search.", "correct": true, "why": "The description covers both routing and the input language." },
-        { "text": "Set `tool_choice` to force the catalog whenever a user mentions a service or release.", "why": "Keyword-based forcing is brittle and breaks other tasks.", "trap": "Wrong scope" },
-        { "text": "Add the term “release” to the catalog description and refer all questions about specific deployments to the wiki.", "why": "This sends operational requests to the wrong service.", "trap": "Wrong scope" },
-        { "text": "Provide a valid sample query for a single service as the default filter whenever the request is plain text.", "why": "Defaulting to a sample service could return data for the wrong service and leaves routing unresolved.", "trap": "Incomplete coverage" }
+        { "text": "Give the tool a deployment-specific name and describe how deployment history differs from release policy searches.", "correct": true, "why": "The name and description help Claude choose between the operational catalog and the policy wiki." },
+        { "text": "Validate the service name, environment enum and integer day count before constructing the filter.", "correct": true, "why": "The wrapper can enforce the environment enumeration and integer lookback before constructing the query." },
+        { "text": "Route all questions that mention a release or a service directly to the catalog.", "why": "Keyword-based forcing is brittle and breaks other tasks.", "trap": "Wrong scope" },
+        { "text": "Keep the free-text argument and add valid filter examples for each supported environment to its description.", "why": "Examples illustrate syntax but cannot enforce the required field types.", "trap": "Weak enforcement" },
+        { "text": "Substitute the most recent valid catalog filter whenever the caller supplies unrecognised text.", "why": "The reused filter may query another service or time period without fixing the request.", "trap": "Missing validation" }
       ],
-      "explanation": "Generic names and thin descriptions cause both selection errors and input errors.",
+      "explanation": "Tool names and descriptions guide selection. Validate the argument structure separately before translating inputs into a backend query.",
       "ref": "Exam Guide task 2.1"
     },
     {
@@ -150,9 +150,9 @@
     },
     {
       "id": "S5-17", "scenario": "S5", "domain": "D1", "task": "1.6", "difficulty": "demanding",
-      "stem": "Your team reviews a large change one file at a time. The integration pass has an 8,000-token input budget and cannot fetch files. The full diff is 48,000 tokens. One module now emits invoice amounts in dollars, while an unchanged consumer still divides the field by 100. Neither local review reports a defect. What should the pipeline give the integration pass so it can catch issues like this?",
+      "stem": "Your team reviews a large change one file at a time. The first pass can inspect unchanged callers and consumers through a dependency index. The integration pass cannot fetch files and has 8,000 tokens for a 48,000-token diff. One producer now emits amounts in dollars, while an unchanged consumer still divides by 100. Neither local review reports a defect. What should the first pass supply to help catch this class of error?",
       "options": [
-        { "text": "Paired producer and consumer contract summaries covering units, data assumptions and relevant source locations.", "correct": true, "why": "Both sides of the boundary are available even if neither local pass produced a finding." },
+        { "text": "Linked summaries of what each producer emits and its consumers expect, including units and source locations.", "correct": true, "why": "The index exposes unchanged consumers. Summaries can carry the conflicting assumptions across the review boundary even when there are no local findings." },
         { "text": "The complete pull request with source context for consumers and local findings grouped by module.", "why": "The diff alone exceeds the input budget sixfold.", "trap": "Ignored constraint" },
         { "text": "A consolidated list of local findings with severity, code locations and links to the relevant modules.", "why": "Neither local pass emitted a finding, so the integration pass still has no evidence.", "trap": "Incomplete coverage" },
         { "text": "Changed producer signatures with field names, declared data types and downstream reference counts.", "why": "The type can remain numeric across a unit change. Reference counts omit what each consumer assumes.", "trap": "Incomplete coverage" }
@@ -198,26 +198,26 @@
     },
     {
       "id": "S5-21", "scenario": "S5", "domain": "D4", "task": "4.3", "difficulty": "straightforward",
-      "stem": "Findings are submitted through a `report_findings` tool whose schema declares `severity` as a string. About once a day a finding arrives with `severity: \"urgent\"` or `\"high\"` instead of the dashboard's expected `critical`/`major`/`minor`. The dashboard then crashes for everyone until someone patches the record. What is the best fix at the schema level?",
+      "stem": "The dashboard accepts only `critical`, `major` and `minor`. A call to `report_findings` includes `severity: \"urgent\"`. Which input schema change ensures each submitted finding has a severity the dashboard accepts?",
       "options": [
-        { "text": "Map unknown severities to `minor` in the dashboard, and log a warning so the prompt can be improved later.", "why": "This patches downstream and silently misclassifies, so an \"urgent\" finding ends up as minor.", "trap": "Misleading success" },
-        { "text": "Constrain `severity` to an enum of the three allowed values and enable strict tool use.", "correct": true, "why": "Strict tool use makes outputs conform to the schema, so the enum becomes a guarantee rather than a hint." },
-        { "text": "List the allowed severities in the prompt, and ask the model to double-check its choice before submitting.", "why": "This is probabilistic, and the failures already happen once a day.", "trap": "Prompt alone" },
-        { "text": "Remove `severity` from the schema, and have the dashboard compute it from keywords in each finding.", "why": "This replaces the model's judgement with brittle keyword matching.", "trap": "Unverified assumption" }
+        { "text": "Require a string, show three valid examples in the field description and enable strict tool use.", "why": "An example list leaves other strings valid under the schema.", "trap": "Missing validation" },
+        { "text": "Require an enum containing the dashboard's three values and enable strict tool use.", "correct": true, "why": "The required field must be present and strict validation limits it to the permitted values." },
+        { "text": "Require an enum containing the three values plus `unknown` and enable strict tool use.", "why": "The dashboard has no representation for the fourth value.", "trap": "Tool contract" },
+        { "text": "Use an optional enum containing the three supported values and enable strict tool use.", "why": "The submitted object could omit severity altogether.", "trap": "Missing validation" }
       ],
-      "explanation": "Use enums for constrained categorical fields (adding `other`/`unclear` where appropriate). Without strict tool use the schema guides the model but does not guarantee conformance.",
+      "explanation": "Make mandatory fields required and constrain their values to the receiving system's contract.",
       "ref": "Exam Guide task 4.3"
     },
     {
-      "id": "S5-22", "scenario": "S5", "domain": "D4", "task": "4.6", "difficulty": "applied",
-      "stem": "Two independent reviewers inspect each pull request. On 200 labelled pull requests, reviewer A found 46 of 50 critical defects, reviewer B found 42, and both found the same 38. Human triage can handle all critical disagreements. The team wants fewer duplicate comments while ensuring every detected critical defect reaches a developer or human reviewer. Which policy meets both goals?",
+      "id": "S5-22", "scenario": "S5", "domain": "D4", "task": "4.6", "difficulty": "demanding",
+      "stem": "On a batch of pull requests, reviewer A raises 46 critical findings and reviewer B raises 42. Matching by defect shows 38 in common. Agreements can be published automatically. Every disagreement needs an individual review before publication. The triage team has ten slots today and the release lead can take overflow. How should you avoid duplicate comments, cover all findings today and minimise work for the lead?",
       "options": [
-        { "text": "Publish only findings reported by both reviewers and use disagreements to refine the prompts during the next evaluation.", "why": "The intersection contains 38 critical defects. Twelve detected by exactly one reviewer would be dropped.", "trap": "Incomplete coverage" },
-        { "text": "Publish reviewer A’s findings and use reviewer B only to enrich the evidence on matching findings.", "why": "Reviewer B found four additional critical defects that reviewer A missed.", "trap": "Incomplete coverage" },
-        { "text": "Publish both sets separately and ask the pull request author to resolve duplicate findings during remediation.", "why": "This preserves coverage but leaves duplicate comments for the developer to sort through.", "trap": "Ignored constraint" },
-        { "text": "Merge findings about the same defect, publish confirmed matches once and route single-reviewer critical findings to human triage.", "correct": true, "why": "This preserves the 38 shared and 12 distinct critical findings while eliminating duplicate notifications." }
+        { "text": "Publish the matches once and send the eight findings unique to A to triage.", "why": "Four findings unique to B would never be reviewed.", "trap": "Incomplete coverage" },
+        { "text": "Publish the matches once, send ten disagreements to triage and review the remainder in tomorrow's batch.", "why": "Two disagreements would miss today's deadline.", "trap": "Incomplete coverage" },
+        { "text": "Publish the matches once, send A's unique findings to triage and route B's unique findings to the lead.", "why": "This assigns four reviews to the lead even though triage has two unused slots.", "trap": "Manual overhead" },
+        { "text": "Publish each match once, assign ten disagreements to triage and send two to the lead.", "correct": true, "why": "A contributes eight unique findings and B contributes four. Triage can cover ten of those twelve today." }
       ],
-      "explanation": "Each reviewer contributes unique findings. A requirement for agreement would discard some critical issues. The available triage capacity makes a second path practical.",
+      "explanation": "Match reports by underlying defect. Count the findings unique to each reviewer before allocating the manual work.",
       "ref": "Exam Guide task 4.6"
     },
     {
@@ -246,9 +246,9 @@
     },
     {
       "id": "S6-19", "scenario": "S6", "domain": "D4", "task": "4.4", "difficulty": "straightforward",
-      "stem": "Reviewers have found 31 cases where your extractor copied the insured value into the declared value field. Both amounts are plausible and printed in adjacent numbered boxes on the same form page. Which schema change would most help reviewers locate the error?",
+      "stem": "Reviewers find insured amounts in the declared value field on 31 customs forms. Both amounts are plausible and printed in adjacent numbered boxes on the same page. Which schema change would most help reviewers trace the error?",
       "options": [
-        { "text": "A source box identifier for each extracted amount so a reviewer can check the field against the form.", "correct": true, "why": "Provenance fields make extraction errors visible and checkable." },
+        { "text": "Record the source box number alongside each amount for comparison with the scanned form.", "correct": true, "why": "The numbered box identifies which of the adjacent fields supplied a value." },
         { "text": "Record the source page for each amount and store the page image with the extracted record.", "why": "The page contains both boxes. A page reference alone cannot distinguish them.", "trap": "Incomplete coverage" },
         { "text": "Record the document template version and the currency detected for each amount in the totals section.", "why": "The amounts share a layout and currency. This cannot identify which box was read.", "trap": "Incomplete coverage" },
         { "text": "Store the original OCR text of each amount with its normalized value and confidence score.", "why": "Text and confidence can help identify transcription problems while leaving the source box ambiguous.", "trap": "Incomplete coverage" }
@@ -258,16 +258,16 @@
     },
     {
       "id": "S6-20", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
-      "stem": "Your ERP accepts ISO dates. A UK supplier prints `03/04/2026` but uses US month-first dates under a verified supplier agreement. Another supplier has no verified convention. You must avoid silently guessing on ambiguous dates and retain enough information to check each conversion. Which TWO changes should you make?",
+      "stem": "A UK supplier prints `03/04/2026` using US month-first dates under a verified agreement. A second supplier has no verified convention. Your ERP accepts ISO dates. The extractor should generate consistent conversions for known formats, and a separate check must catch swapped dates and prevent silent guesses. Which TWO changes should you make, one during generation and one during verification?",
       "select": 2,
       "options": [
-        { "text": "Specify the verified supplier date convention in the prompt with examples of the expected ISO 8601 conversion.", "correct": true, "why": "Explicit rules plus examples drive consistent conversion." },
-        { "text": "Retain the original date and check the conversion against supplier rules in code, flagging unresolved cases for review.", "correct": true, "why": "Checking against the original and the known convention catches a valid-looking swapped date. Unknown conventions can require review." },
-        { "text": "Submit the original strings to the ERP importer and rely on automatic date parsing for each regional format.", "why": "The ERP requires ISO 8601 and cannot disambiguate dates from the original strings alone.", "trap": "Tool contract" },
-        { "text": "Store dates exactly as printed in a text field, and convert them later when finance actually needs them.", "why": "This breaks downstream integration and only defers the problem.", "trap": "Ignored constraint" },
-        { "text": "Use the supplier's country as a default whenever a slash-separated date is ambiguous and no profile is available.", "why": "A country default can be wrong for individual suppliers and would silently resolve an unknown case.", "trap": "Unverified assumption" }
+        { "text": "Supply each verified supplier convention with examples of its ISO conversion and a way to flag ambiguous inputs.", "correct": true, "why": "Explicit rules plus examples drive consistent conversion." },
+        { "text": "Compare the output with the retained original and verified convention in code, routing unresolved dates to review.", "correct": true, "why": "Checking against the original and the known convention catches a valid-looking swapped date. Unknown conventions can require review." },
+        { "text": "Check that the generated ISO value parses and represents a valid calendar date before posting it.", "why": "Both March 4 and April 3 are valid dates. A syntax check cannot resolve the source convention.", "trap": "Missing validation" },
+        { "text": "Verify that a second extraction returns the same ISO date when given the same document and instructions.", "why": "Both attempts can agree on the same unsupported interpretation.", "trap": "Missing validation" },
+        { "text": "Instruct the extractor to infer the format from the supplier's country whenever the date is ambiguous.", "why": "A country default can be wrong for individual suppliers and would silently resolve an unknown case.", "trap": "Unverified assumption" }
       ],
-      "explanation": "Combine prompt or schema normalisation rules with deterministic validation.",
+      "explanation": "Supply verified date conventions during generation and independently recompute the expected date from the original evidence. Route unresolved ambiguity to review.",
       "ref": "Exam Guide tasks 4.3 / 4.4"
     },
     {

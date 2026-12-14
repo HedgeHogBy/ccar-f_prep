@@ -101,7 +101,7 @@ ITOne warns that habits from Cursor or Codex can mislead you, so learn *Claude's
 - Keep an "anti-patterns" sheet of every distractor that fooled you, and why it was wrong.
 - Optionally take a second opinion from a free mock such as [ccaf.cyberskill.world](https://ccaf.cyberskill.world) or the [utkarsh1agarwal 6×60 player](https://github.com/utkarsh1agarwal/claude-architect-exam-guide).
 
-**Check how many questions are new.** In 1,000 simulated sequences using the 300-question bank, the second full mock averaged 0.13 previously seen items and the third averaged 2.50. Individual draws vary. Use the exposure counts in History to interpret your score, especially after drills. See [COMPARISON.md](COMPARISON.md#other-exam-engines-to-try-and-in-what-order) for other question banks.
+**Check how many questions are new.** In 1,000 simulated sequences using the 300-question bank, the second full mock averaged 0.13 previously seen items and the third averaged 2.49. Individual draws vary. Use the exposure counts in History to interpret your score, especially after drills. See [COMPARISON.md](COMPARISON.md#other-exam-engines-to-try-and-in-what-order) for other question banks.
 
 **Readiness.** Consider accuracy on unseen questions, pace and whether you can explain the closest distractors. The simulator’s raw score conversion is a local estimate. A specific simulated score cannot predict a pass.
 

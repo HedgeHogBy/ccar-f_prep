@@ -37,13 +37,13 @@
       "ref": "Exam Guide task 3.2"
     },
     {
-      "id": "S2-04", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "applied",
-      "stem": "The `/audit-deps` skill reads about 300 lockfile entries and dozens of changelogs, then writes a half-page risk report. Engineers like the report. But after running it, their sessions feel sluggish, and Claude forgets decisions made before the audit. The skill needs all the tools it currently uses. Which SKILL.md frontmatter change best fixes this?",
+      "id": "S2-04", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "applied", "family": "skill-context",
+      "stem": "Your `/audit-deps` skill reads hundreds of lockfile entries and dozens of changelogs. The report fits on half a page, but the intermediate results fill the conversation and Claude loses earlier design decisions. You need to keep the same tools and cover every dependency in one invocation. Which change to the skill's frontmatter best addresses the problem?",
       "options": [
         { "text": "Narrow `allowed-tools` to `Read` and `Grep`, so the skill can't run commands that produce large outputs.", "why": "The question says the skill needs its current tools, and the reads alone still flood the session.", "trap": "Ignored constraint" },
-        { "text": "Set `context: fork`, so the skill runs in an isolated context and only its report returns to the main session.", "correct": true, "why": "This isolates the verbose work while keeping the tools and the report." },
+        { "text": "Set `context: fork` to run the audit in a separate context and return the report to the caller.", "correct": true, "why": "This isolates the verbose work while keeping the tools and the report." },
         { "text": "Add an `argument-hint` asking for one package name, so engineers audit a single dependency at a time.", "why": "This changes the skill's purpose, since the full audit is what engineers value.", "trap": "Ignored constraint" },
-        { "text": "Add a final step to the skill body that runs `/compact`, shrinking the session once the report is written.", "why": "Compacting afterwards is lossy, which is how earlier decisions get forgotten.", "trap": "Ignored constraint" }
+        { "text": "Set `disable-model-invocation: true` to keep the skill out of context until an engineer explicitly runs it.", "why": "This controls when the skill can run. Its intermediate results would still accumulate in the main conversation during an audit.", "trap": "Wrong scope" }
       ],
       "explanation": "`context: fork` keeps a skill's verbose intermediate work out of the caller's context.",
       "ref": "Exam Guide task 3.2"
@@ -85,13 +85,13 @@
       "ref": "Exam Guide task 3.1"
     },
     {
-      "id": "S2-08", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "applied",
-      "stem": "You've split a 900-line CLAUDE.md into shared conventions, frontend patterns, API guidance and Terraform rules. Every engineer needs the shared conventions. A UI-only session should start without the API and infrastructure instructions. Which arrangement best fits?",
+      "id": "S2-08", "scenario": "S2", "domain": "D3", "task": "3.1", "difficulty": "applied", "family": "scoped-rules",
+      "stem": "Your root `CLAUDE.md` imports `@docs/web.md` and `@docs/api.md` alongside shared build instructions. The web guide requires camelCase in JSON and the API guide requires snake_case. Claude sometimes changes API responses while implementing a web client. You want both guides maintained separately and only the applicable conventions loaded during single-component work. What should you change?",
       "options": [
-        { "text": "Import the three area guides into a shorter root CLAUDE.md, keeping the shared conventions in the root file.", "why": "Imports still bring all three guides into the initial context.", "trap": "Context overload" },
-        { "text": "Place each area guide under .claude/rules/ with the same project-wide paths pattern and an area-specific title.", "why": "The broad pattern activates all three guides for the same files.", "trap": "Wrong scope" },
-        { "text": "Create an on-demand skill for each section, including the shared conventions, and document when to invoke each one.", "why": "Always-needed conventions would then depend on someone remembering to invoke a skill.", "trap": "Wrong scope" },
-        { "text": "Keep shared instructions in CLAUDE.md and move each area’s conventions to rules scoped to its files.", "correct": true, "why": "This solves both complaints: less always-loaded content, and conventions that load where they're relevant." }
+        { "text": "Keep both imports and add examples to the root `CLAUDE.md` showing the naming convention for each component.", "why": "Examples clarify intent, but sessions still load both conflicting conventions.", "trap": "Context overload" },
+        { "text": "Move `@docs/api.md` after `@docs/web.md` to give the API contract precedence whenever Claude works with JSON fields.", "why": "Import order cannot select a convention based on the file being edited.", "trap": "Wrong scope" },
+        { "text": "Make the shared build instructions and the two conventions separate skills that engineers invoke before each edit.", "why": "This makes required guidance depend on manual selection.", "trap": "Wrong scope" },
+        { "text": "Keep build instructions at the root and move each guide's import to its component's `CLAUDE.md`.", "correct": true, "why": "The component file and its imports load on work in that subtree. The root still supplies the common build instructions." }
       ],
       "explanation": "Keep shared guidance in project memory and scope area-specific guidance using `.claude/rules/` or directory-level memory.",
       "ref": "Exam Guide task 3.1"
@@ -157,7 +157,7 @@
       "ref": "Exam Guide task 1.7"
     },
     {
-      "id": "S2-14", "scenario": "S2", "domain": "D2", "task": "2.4", "difficulty": "applied",
+      "id": "S2-14", "scenario": "S2", "domain": "D2", "task": "2.4", "difficulty": "applied", "family": "tracker-credentials",
       "stem": "Every engineer's Claude Code should connect to the company's issue-tracker MCP server. Each engineer has a personal API token, because the tracker records who made each change. Security forbids committing secrets, and the platform team wants the server definition version-controlled. How should this be configured?",
       "options": [
         { "text": "Each engineer adds the server and their token to user-level `~/.claude.json`, following a wiki setup page.", "why": "Tokens stay private, but the server definition isn't version-controlled.", "trap": "Manual overhead" },

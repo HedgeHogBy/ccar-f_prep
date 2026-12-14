@@ -6,6 +6,27 @@ import { styleAudit } from '../scripts/style-audit.mjs';
 import { mistakeTips } from '../public/training.js';
 
 const { questions } = await loadBank();
+test('closely related decisions stay grouped for mock selection', () => {
+  const byId = new Map(questions.map(q => [q.id, q]));
+  for (const [a, b] of [
+    ['S1-27', 'S1-49'], ['S2-08', 'S2-37'], ['S1-50', 'S6-12'], ['S1-15', 'S5-23'],
+    ['S2-27', 'S4-19'], ['S2-20', 'S4-07'], ['S2-04', 'S6-25'], ['S2-14', 'S5-33'],
+    ['S5-03', 'S5-38'], ['S5-06', 'S5-36'],
+  ]) {
+    assert.ok(byId.get(a)?.family, a);
+    assert.equal(byId.get(a).family, byId.get(b)?.family, a + ' and ' + b);
+  }
+});
+
+test('a shared two-word opening never singles out just the two correct options', () => {
+  const opening = o => o.text.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
+  for (const q of questions.filter(q => q.select === 2)) {
+    const [a, b] = q.options.filter(o => o.correct).map(opening);
+    if (a === b) assert.ok(q.options.some(o => !o.correct && opening(o) === a),
+      q.id + ' gives the pair a unique opening: ' + a);
+  }
+});
+
 test('questions have distinct stems and answer sets across the bank', () => {
   const normalize = s => s.toLowerCase().match(/[\p{L}\p{N}]+/gu).join(' ');
   const answers = new Map();

@@ -2,24 +2,24 @@
   "questions": [
     {
       "id": "S6-01", "scenario": "S6", "domain": "D4", "task": "4.3", "family": "strict", "difficulty": "applied",
-      "stem": "The invoice extractor already forces `extract_invoice` on a model that supports forced tool use. The tool schema requires `amount` as a number. The pipeline reads the tool input directly, yet some completed calls still contain a string such as `\"1,240.00\"`. Finance requires the input to conform before the tool executes. Which change enforces that requirement during generation?",
+      "stem": "Your extractor forces `extract_invoice`, whose schema requires a numeric `amount`. Some completed calls still supply `\"1,240.00\"`. The model supports both forced selection and strict tool use. Which change enforces the required type during generation of the tool arguments?",
       "options": [
-        { "text": "Enable strict tool use on the extraction tool and retain the required numeric type in its input schema.", "correct": true, "why": "Setting `strict: true` constrains generated arguments to the schema on a completed call. The numeric field remains required." },
-        { "text": "Keep the current tool definition and add examples of numeric amounts with several different thousands separators.", "why": "Examples guide formatting but cannot enforce a numeric type on every completed call.", "trap": "Prompt alone" },
-        { "text": "Switch the final text response to a JSON output format and leave the extraction tool’s input schema unchanged.", "why": "A constraint on the final text response does not constrain the arguments sent to the tool.", "trap": "Tool contract" },
-        { "text": "Keep forcing the tool and add a pre-execution validator that rejects quoted amounts and requests another extraction.", "why": "Validation can prevent executing a bad input. It still permits generation of the wrong type and requires recovery.", "trap": "Ignored constraint" }
+        { "text": "Set `strict: true` on `extract_invoice` and keep `amount` required with type `number`.", "correct": true, "why": "Setting `strict: true` constrains generated arguments to the schema on a completed call. The numeric field remains required." },
+        { "text": "Keep the tool schema and include several valid numeric examples in the `amount` field description.", "why": "Examples guide formatting but cannot enforce a numeric type on every completed call.", "trap": "Prompt alone" },
+        { "text": "Set `output_config.format` for the final JSON response and leave the tool definition unchanged.", "why": "A constraint on the final text response does not constrain the arguments sent to the tool.", "trap": "Tool contract" },
+        { "text": "Add a pre-execution check that rejects `amount` when it is a string and requests a fresh extraction.", "why": "Validation can prevent executing a bad input. It still permits generation of the wrong type and requires recovery.", "trap": "Ignored constraint" }
       ],
       "explanation": "Forcing a named tool determines which tool is called. Strict tool use constrains its arguments. A separate reconciliation check is still needed for the amount’s accuracy.",
       "ref": "Exam Guide task 4.3 · https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
     },
     {
-      "id": "S6-02", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
-      "stem": "Your extractor returns records that pass strict schema validation. Finance still finds invoice dates in `due_date` and tax amounts in the line total. All the dates are valid and all amounts are numeric. How should you address these errors?",
+      "id": "S6-02", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "straightforward",
+      "stem": "The extractor returns valid ISO dates and numeric amounts. Reviewers still find invoice dates in `due_date` and tax amounts in the line total. Which additional check would best detect these errors?",
       "options": [
-        { "text": "Enable strict mode on the submission tool to check the source label associated with each value.", "why": "The schema already enforces structure. The source label is outside the type check.", "trap": "Unsupported configuration" },
-        { "text": "Parse the record with a second JSON library before assigning the dates and amounts to their destination fields.", "why": "A second parser accepts the same valid values in the wrong fields.", "trap": "Missing validation" },
-        { "text": "The values have valid types but incorrect meanings. Check date ordering and reconcile totals against the source.", "correct": true, "why": "Schemas remove syntax errors, and semantic errors need validation and better prompting." },
-        { "text": "Restrict both dates to ISO format and set a nonnegative range on the amount fields.", "why": "Both dates can be valid ISO strings and both amounts can be positive even when they are interchanged.", "trap": "Incomplete coverage" }
+        { "text": "Check the record against the strict schema again, validating required fields and types before posting.", "why": "The schema already enforces structure. The source label is outside the type check.", "trap": "Unsupported configuration" },
+        { "text": "Compare all dates, line amounts and taxes with a list of the values appearing anywhere on the invoice.", "why": "Both values can appear on the invoice while belonging to different fields.", "trap": "Missing validation" },
+        { "text": "Match both dates to the printed labels and reconcile the invoice arithmetic including tax.", "correct": true, "why": "The labels establish what each date represents. Reconciling the separate components can expose a misplaced tax amount." },
+        { "text": "Check that the due date is no earlier than the invoice date and that amounts are nonnegative.", "why": "The extractor can copy the invoice date twice and still satisfy the ordering check. Tax can be positive in the wrong field.", "trap": "Incomplete coverage" }
       ],
       "explanation": "Use source evidence and business rules to check field meaning after validating the shape of the record.",
       "ref": "Exam Guide task 4.3"
@@ -38,14 +38,14 @@
     },
     {
       "id": "S6-04", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied",
-      "stem": "`document_type` is an enum: `invoice`, `bill_of_lading`, `customs_form`. Over the last month, suppliers started sending packing lists and credit notes, and those are being forced into the existing categories. Credit notes classified as `invoice` were posted as charges, and finance had to reverse 37 of them. More new document types are expected. What is the best fix?",
+      "stem": "Your classifier requires a document type from a fixed list. When suppliers introduced credit notes, some were classified as invoices and posted as charges. Packing lists are also new. Another type could arrive before the next deployment. Finance wants automated routing for recognised documents and review for anything the classifier cannot safely route. How should you revise the schema and routing?",
       "options": [
-        { "text": "Replace the enum with a free-text document type and permit the model to supply new type names.", "why": "This loses the consistency that downstream routing depends on.", "trap": "Missing validation" },
-        { "text": "Add `packing_list` and `credit_note` now, and add new values as they show up in production.", "why": "This helps today, but each future type will be misrouted until someone notices.", "trap": "Incomplete coverage" },
-        { "text": "Route unknown types to review using `other` with a description for clear cases and `unclear` for ambiguous ones.", "correct": true, "why": "Escape-hatch values prevent forced misclassification of types nobody anticipated." },
-        { "text": "Instruct the model to choose the closest matching type when a document doesn't fit any category exactly.", "why": "That forced choice is how credit notes were posted as charges.", "trap": "Unverified assumption" }
+        { "text": "Accept free-text type names and map each new label to the closest recognised category for automated posting.", "why": "A novel label can still be mapped to an inappropriate financial action.", "trap": "Tool contract" },
+        { "text": "Add `credit_note` and `packing_list` to the enum and schedule regular updates as suppliers introduce new documents.", "why": "This helps today, but each future type will be misrouted until someone notices.", "trap": "Incomplete coverage" },
+        { "text": "Add both types and route `other` with a description or `unclear` to human review.", "correct": true, "why": "A recognisable new type can be described under other. An ambiguous document can be marked unclear. Neither needs to trigger a posting." },
+        { "text": "Add the new types and a `confidence` field, reviewing low-confidence predictions while requiring a known type on every submission.", "why": "An unfamiliar document can still produce a confident but incorrect forced choice.", "trap": "Unverified assumption" }
       ],
-      "explanation": "Include `other` plus a detail field, and `unclear`, in enums for cases outside the known categories. Add known new types as well.",
+      "explanation": "Support known new types explicitly and give the model a safe route for unfamiliar or ambiguous documents.",
       "ref": "Exam Guide task 4.3"
     },
     {
@@ -86,26 +86,26 @@
     },
     {
       "id": "S6-08", "scenario": "S6", "domain": "D4", "task": "4.2", "difficulty": "applied",
-      "stem": "Field accuracy is 98% on the five most common invoice layouts, but under 70% on rare ones, such as multi-page tables, totals printed at the top, and two-column Japanese invoices. Together, rare layouts are about 12% of volume. The prompt has three few-shot examples, all common layouts, and is near the team's token budget. Errors on rare layouts are mostly fields left `null` or values taken from the wrong table column. Which improvement helps most?",
+      "stem": "Your extractor is accurate on common invoices but misses totals at the top of a page and confuses columns on Japanese invoices. It also loses rows in tables spanning pages. You can replace any of the three common-layout examples in the prompt. One labelled invoice combines a totals-first layout with a multi-page table. How can you improve coverage without increasing the example budget?",
       "options": [
-        { "text": "Add 20 more examples of common layouts, to reinforce the extraction pattern the model handles well.", "why": "This reinforces what already works and blows the token budget.", "trap": "Context overload" },
-        { "text": "Add a paragraph explaining that layouts vary and that totals and tables may appear in unexpected places.", "why": "This describes the problem without showing how to handle it.", "trap": "Prompt alone" },
-        { "text": "Route rare layouts directly to reviewers and maintain automated extraction only for the five common layouts.", "why": "That's about 3,000 documents a week sent to people for a segment that can be improved.", "trap": "Unnecessary escalation" },
-        { "text": "Replace some of the common examples with multi-page, totals-first and two-column layouts within the existing budget.", "correct": true, "why": "Examples covering structural variety improve generalisation within the budget." }
+        { "text": "Choose three common invoices from different suppliers and include more line items in each example.", "why": "More examples of familiar table structures leave the observed layout failures unaddressed.", "trap": "Incomplete coverage" },
+        { "text": "Keep the three examples and add a sentence warning that totals and tables may move.", "why": "This describes the problem without showing how to handle it.", "trap": "Prompt alone" },
+        { "text": "Use three examples of multi-page tables with the usual bottom totals and one column of amounts.", "why": "These demonstrate continuation across pages but miss the two other failure modes.", "trap": "Incomplete coverage" },
+        { "text": "Keep one common example and use the combined layout and a two-column Japanese invoice for the other two.", "correct": true, "why": "The three examples cover all three observed failure modes while retaining a familiar baseline." }
       ],
       "explanation": "Few-shot examples should span the variety of document structures the system encounters.",
       "ref": "Exam Guide task 4.2"
     },
     {
       "id": "S6-09", "scenario": "S6", "domain": "D4", "task": "4.5", "difficulty": "demanding",
-      "stem": "The weekly backlog of 25,000 documents must be extracted before finance close at 09:00 Monday. The team chose overnight batch processing for the 50% saving. Recent batches finished in 40–70 minutes, and the validation-retry step adds about 2 hours. A developer suggests submitting at 05:00 Monday \"to keep data fresh\". What is the sound operating approach?",
+      "stem": "The weekly batch of 25,000 documents is ready on Saturday. Finance closes at 09:00 UTC Monday. Recent batches took about an hour, but requests can expire after 24 hours. Validation and synchronous recovery of unresolved records require a further two hours. Finance wants the batch discount on the initial run and a result or explicit exception for every document by close. Which schedule should you use?",
       "options": [
-        { "text": "Submit at 05:00 Monday as suggested, since recent batches finished in about an hour and there is margin.", "why": "Typical completion isn't guaranteed. There is no latency SLA, and the window can be up to 24 hours.", "trap": "Latency risk" },
-        { "text": "Allow 24 hours plus recovery time, correlate by `custom_id` and retry eligible failures before 09:00 Monday.", "correct": true, "why": "Plan to the worst case rather than the typical case, and retry selectively." },
-        { "text": "Run validation-retry loops inside each batch request with multi-turn tool calls, so results return final.", "why": "Batch requests don't support multi-turn tool loops.", "trap": "Unsupported configuration" },
-        { "text": "Split by document type into three batches without IDs, and match results back by their order.", "why": "Result order isn't a reliable key, so use `custom_id`.", "trap": "Tool contract" }
+        { "text": "Submit at 05:00 Monday, match results by `custom_id` and switch to synchronous recovery when the batch finishes.", "why": "Recent runs are too weak a basis for a four-hour window. The batch could still be processing at close.", "trap": "Latency risk" },
+        { "text": "Submit by 07:00 Sunday, reconcile by `custom_id` and use the reserved recovery window for expired or failed records.", "correct": true, "why": "The schedule allows 24 hours plus two for recovery. Retry eligible requests synchronously and record exceptions for unresolved problems." },
+        { "text": "Submit at 09:00 Sunday, track results by `custom_id` and reserve the last two batch hours for validation.", "why": "The last results may arrive at close, leaving no recovery window.", "trap": "Latency risk" },
+        { "text": "Submit Saturday evening and resubmit expired requests as another batch with the same processing allowance.", "why": "Two full batch windows from Saturday evening can run past Monday morning.", "trap": "Latency risk" }
       ],
-      "explanation": "Allow up to 24 hours plus recovery time. Correlate by `custom_id`, inspect each error and fix invalid inputs before retrying.",
+      "explanation": "Allow for the entire batch window and reconcile every request independently. An expired request still needs recovery or an explicit exception.",
       "ref": "Exam Guide task 4.5"
     },
     {
@@ -133,7 +133,7 @@
       "ref": "Exam Guide task 5.5"
     },
     {
-      "id": "S6-12", "scenario": "S6", "domain": "D5", "task": "5.5", "difficulty": "demanding",
+      "id": "S6-12", "scenario": "S6", "domain": "D5", "task": "5.5", "difficulty": "demanding", "family": "weighted-audit",
       "stem": "You audit 300 of 20,000 automatically posted records each week. A new supplier cohort accounts for about 1% of volume and uses unfamiliar layouts. Operations needs at least 60 audits from this cohort to spot problems quickly. Management also wants an estimate of the error rate for all posted records. Each cohort has more than 60 records. Which sampling and reporting plan should you use?",
       "options": [
         { "text": "Audit the 60 lowest-confidence new records and 240 random established records, weighting cohort results by production volume.", "why": "The new records were selected for likely errors. Volume weighting cannot remove that selection bias.", "trap": "Unverified assumption" },
@@ -160,14 +160,14 @@
     },
     {
       "id": "S6-14", "scenario": "S6", "domain": "D5", "task": "5.1", "difficulty": "applied",
-      "stem": "Customs packets are 80–120 pages and are processed in one request. Fields on the first 5 and last 5 pages are extracted with about 97% accuracy. Fields in the middle pages, such as consignee details on page 47, come out at about 71%. The packets have consistent section boundaries: cover, commercial invoice, packing list, certificates. Which mitigation is most appropriate?",
+      "stem": "Customs packets of about 100 pages must be processed in a single model request. Accuracy is 97% near either end but 71% for details such as the consignee on page 47. Responses finish well within the output limit. Your preprocessor can identify invoices, packing lists and certificates, including tables that span pages. Which change would best address the observed pattern?",
       "options": [
-        { "text": "Repeat the full field list at the end of the prompt, so the model is reminded after reading the packet.", "why": "This may help slightly, but it doesn't fix weak attention over the middle pages.", "trap": "Prompt alone" },
-        { "text": "Raise `max_tokens`, so the model has room to output every field found in the packet.", "why": "This controls output length, not attention over the input.", "trap": "Unsupported configuration" },
-        { "text": "Divide the packet at its section boundaries and merge the results after extracting each section individually.", "correct": true, "why": "This counters lost-in-the-middle and uses the consistent section boundaries." },
-        { "text": "Instruct the model to read every page carefully and not skip any section of the packet.", "why": "This is vague guidance that doesn't change how attention is distributed.", "trap": "Prompt alone" }
+        { "text": "Start with the full field list and repeat it after the final certificate, retaining the current page layout.", "why": "This may help slightly, but it doesn't fix weak attention over the middle pages.", "trap": "Prompt alone" },
+        { "text": "Increase the output token budget in proportion to the number of pages in the packet.", "why": "The response already fits. Extra output space does little to improve retrieval from the middle pages.", "trap": "Ignored constraint" },
+        { "text": "Add a short opening summary pointing to key pages and use labelled sections that preserve complete tables.", "correct": true, "why": "The opening map directs attention to important evidence. Labels preserve the relationship between fields and their surrounding context." },
+        { "text": "Divide the input into numbered ten-page blocks, treating each block as a separate unit even when a table continues.", "why": "A fixed boundary can separate rows from their column labels and does little to locate the relevant evidence.", "trap": "Lost evidence" }
       ],
-      "explanation": "Mitigate lost-in-the-middle by chunking, putting key information first, and using section headers.",
+      "explanation": "Help the model navigate a long input with an early summary and meaningful section headings. Preserve relationships within the evidence.",
       "ref": "Exam Guide task 5.1"
     },
     {
@@ -184,12 +184,12 @@
     },
     {
       "id": "S6-16", "scenario": "S6", "domain": "D2", "task": "2.2", "family": "distinguish-error", "difficulty": "applied",
-      "stem": "The pipeline enriches records by calling the MCP tool `lookup_supplier(tax_id)`. It fails in three ways: the extracted tax ID is malformed (about 1%), the supplier registry is briefly down (several times a week), or the pipeline lacks permission for restricted suppliers. All three currently return `null`, and the pipeline treats `null` as \"new supplier\", creating duplicate supplier records. How should the tool respond?",
+      "stem": "Your supplier lookup returns `null` for a malformed tax ID, a registry outage and access denial. The caller treats that value as a confirmed absence and creates a supplier, leading to duplicate records. How should the MCP tool report these outcomes?",
       "options": [
-        { "text": "Return `null` in all three cases, but have the pipeline check the tax-ID format first, which catches the malformed case.", "why": "This fixes one of the three causes. Outages and permission failures still look like new suppliers.", "trap": "Lost evidence" },
-        { "text": "Retry inside the tool with exponential backoff until it succeeds, so callers always receive a supplier record.", "why": "Malformed and permission failures never succeed on retry.", "trap": "Blind retry" },
-        { "text": "Return a placeholder supplier marked \"pending enrichment\", so records post and get corrected later.", "why": "This creates exactly the kind of bad supplier records already causing trouble.", "trap": "Misleading success" },
-        { "text": "Return `isError: true`, identify the failure category and distinguish a retryable outage from input and permission errors.", "correct": true, "why": "With distinct categories, the pipeline can fix the input, retry, or escalate as appropriate." }
+        { "text": "Report `isError: true` for a malformed ID, returning `null` for both registry outages and access denials.", "why": "This fixes one of the three causes. Outages and permission failures still look like new suppliers.", "trap": "Lost evidence" },
+        { "text": "Retry each failure twice with backoff, then return `isError: true` with one generic temporary error.", "why": "Repeating a malformed or unauthorised request does not address the cause. The caller still needs to know which remedy applies.", "trap": "Blind retry" },
+        { "text": "Return `isError: false` with a pending supplier record and schedule another enrichment attempt.", "why": "This creates exactly the kind of bad supplier records already causing trouble.", "trap": "Misleading success" },
+        { "text": "Set `isError: true` with a separate category for each failure to allow retries only for outages.", "correct": true, "why": "With distinct categories, the pipeline can fix the input, retry, or escalate as appropriate." }
       ],
       "explanation": "Structured MCP error categories drive the right recovery, and stop failures being mistaken for valid empty results.",
       "ref": "Exam Guide task 2.2"

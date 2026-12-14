@@ -1,6 +1,37 @@
 # CCAR-F question bank reassessment
 
-14 December 2026 · [Current assessment of all 300 items](QUESTION_REASSESSMENT.csv) · [Earlier review and revision summary](QUESTION_BANK_REVIEW.md)
+14 December 2026 · [Assessment of all 300 items before this revision](QUESTION_REASSESSMENT.csv) · [Earlier review](QUESTION_BANK_REVIEW.md)
+
+## Revision results
+
+**All 9 priority questions were fixed, 56 were refined and 9 were replaced.** The 74 targeted items have new stems and choices. The other 226 retain their wording, with six receiving only new grouping metadata. IDs, answer positions, response formats, task assignments and scenario counts are unchanged. Existing history continues to count earlier encounters with these IDs. This includes the nine replacements.
+
+| Priority items | What changed |
+|---|---|
+| S1-18, S1-47 | Five comparable payment checks use the stated $500 policy. The settlement case gives the investigation outcome and the processor's acceptance date. |
+| S3-46, S4-32 | Handoffs must preserve page citations and progress, or separate reproduction evidence from completed patch checks. |
+| S4-07, S4-16 | Billing instructions must stay out of unrelated sessions. The debugging case requires space for a full trace and a durable record of excluded causes. |
+| S4-34, S5-37, S6-28 | The transaction log identifies the successful attempt. CI has saved evidence before reaching its limit. Separate executions can return the same file. |
+
+| Replacement | Decision in the new question |
+|---|---|
+| S1-28 | Choose the next action after an order lookup while enforcing payment policy. |
+| S4-28 | Scope personal instructions across repositories. |
+| S4-39 | Use the deployment catalog and issue tracker together to trace a live build. |
+| S5-33 | Share a tracker configuration while keeping credentials and an experimental server private. |
+| S5-36 | Supply test fixture conventions for the target branch when the PR also changes guidance. |
+| S5-38 | Recheck a prior finding after a caller changes, accounting for an unchanged caller. |
+| S5-39 | Compare dismissal rates by code pattern and prompt version. This also covers the feedback loop in task 4.4. |
+| S6-35 | Give the agent a compact catalog of current supplier formats. |
+| S6-43 | Require an extraction call when the document type is still unknown. |
+
+**Mock verification.** The four pairs identified below appeared together on 210 of 1,000 fresh forms before the edit and zero after it, using the same seeds. All 300 questions appeared at least once. None of the 67 tagged pairs appeared together. All 300 additional forms across the 15 scenario combinations met the exact domain targets. The engine can still allow related items when its alternatives are constrained. The bank validation and all 46 tests passed.
+
+**What remains uncertain.** The current estimates are 69 straightforward, 192 applied and 39 demanding. Fresh mocks averaged 7.3 demanding items. No difficulty quota was added. The wording classifier rose from 29.8% to 34.9% across single-answer items, with the highest result in extraction at 19/45. This suggests a remaining risk of answer cues. The [first-attempt report](../README.md#measuring-first-attempts) supports comparisons using current revisions. No independent learner results were available. The [public examples](https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946250/Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf#page=28) remain the reference for wording and difficulty.
+
+## Assessment before this revision
+
+The following ratings, counts, proposed rewrites and CSV describe the bank that led to these edits. They contain answer clues.
 
 **Estimated resemblance to the public exam examples is 8/10 for wording and 8/10 for difficulty.** Wording has improved from the earlier 7/10. The difficulty estimate stays at 8/10. Stronger choices have made several cases more useful, but a few easy eliminations remain and some sets demand more technical recall than the public examples. I would use this bank for timed practice and diagnosis. I would give the most weight to first attempts on unfamiliar cases.
 

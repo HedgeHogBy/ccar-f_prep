@@ -13,7 +13,7 @@
       "ref": "Exam Guide task 2.5"
     },
     {
-      "id": "S5-23", "scenario": "S5", "domain": "D2", "task": "2.2", "difficulty": "applied",
+      "id": "S5-23", "scenario": "S5", "domain": "D2", "task": "2.2", "difficulty": "applied", "family": "empty-or-error",
       "stem": "A CI reviewer calls an MCP tool to list unresolved discussions. A valid empty list permits a clean review. On a timeout the tool also returns an empty list, and the bot reports several disputed changes as resolved. The workflow can retry one failed request and must distinguish an incomplete check. What contract should the tool expose?",
       "options": [
         { "text": "Use a normal empty list for either outcome and place the timeout warning in the CI job summary.", "trap": "Misleading success", "why": "The reviewer still receives the same response for both outcomes. It can publish a false clean result." },
@@ -50,11 +50,11 @@
     },
     {
       "id": "S3-28", "scenario": "S3", "domain": "D3", "task": "3.4", "difficulty": "applied",
-      "stem": "Meridian will change how source IDs are generated. Three services and a weekly report reader share the format. Existing citations must remain resolvable. The coordinator team prefers an adapter, while the reporting team wants to backfill old IDs. Before approving edits, the architect wants a comparison based on actual consumers. How should the engineer use Claude Code?",
+      "stem": "Meridian is changing how it generates source IDs. Three services and a weekly report reader share the format. Existing citations must remain resolvable. One team proposes an adapter and another wants to backfill old IDs. Before approving edits, the architect wants a comparison based on the code that uses those IDs. How should you use Claude Code?",
       "options": [
         { "text": "Implement the adapter in a forked session and compare its test results with those of the current production version.", "trap": "Ignored constraint", "why": "The architect needs evidence about both approaches before code changes. A passing adapter alone does not provide it." },
-        { "text": "Use plan mode to trace reads and writes of source IDs, compare migration risks, then seek approval before implementation.", "correct": true, "why": "This investigates the consumers without editing them and gives the architect evidence to choose a migration strategy." },
-        { "text": "Start a backfill in a temporary branch and ask Claude to add compatibility handling wherever a test breaks.", "trap": "Unverified assumption", "why": "The team has yet to select a migration strategy. Tests may also miss historical report readers." },
+        { "text": "Use plan mode to compare both migrations against the actual ID readers and writers before requesting approval.", "correct": true, "why": "This investigates the consumers without editing them and gives the architect evidence to choose a migration strategy." },
+        { "text": "In plan mode, inspect each generator and compare how the two proposed migrations affect its output format.", "trap": "Incomplete coverage", "why": "Producer output alone cannot establish whether the report reader can still resolve historical references." },
         { "text": "Ask Claude for a comparison based on the two proposals and defer code exploration until the architect selects one.", "trap": "Incomplete coverage", "why": "The comparison would lack the requested evidence from actual consumers." }
       ],
       "explanation": "Plan mode supports investigation while an architectural choice is still open. Make the compatibility decision before executing a migration.",
@@ -73,7 +73,7 @@
       "ref": "Exam Guide task 3.5"
     },
     {
-      "id": "S6-25", "scenario": "S6", "domain": "D3", "task": "3.2", "difficulty": "demanding",
+      "id": "S6-25", "scenario": "S6", "domain": "D3", "task": "3.2", "difficulty": "demanding", "family": "skill-context",
       "stem": "Corvid’s schema migration checklist is used by a release engineer twice per quarter. It includes a comparison against archived schemas that produces thousands of lines. All maintainers should receive checklist changes through Git. They want the comparison to run on demand and leave only its summary in the conversation about release decisions. Which setup fits?",
       "options": [
         { "text": "Commit the checklist in the root CLAUDE.md and instruct Claude to discard comparison details once the release summary is written.", "trap": "Context overload", "why": "The instructions load for unrelated work, and comparison output can accumulate in the main conversation." },
@@ -85,13 +85,13 @@
       "ref": "Exam Guide task 3.2"
     },
     {
-      "id": "S1-27", "scenario": "S1", "domain": "D5", "task": "5.3", "difficulty": "applied",
-      "stem": "A support coordinator delegates shipment tracing and payment review for one order. Payment review succeeds. The carrier subagent checks two parcels, confirms one delivery and exhausts its retry budget on the second. The coordinator can still contact an alternate carrier service. What should the shipping subagent return so the coordinator can recover without repeating completed work?",
+      "id": "S1-27", "scenario": "S1", "domain": "D5", "task": "5.3", "difficulty": "applied", "family": "partial-recovery",
+      "stem": "The coordinator asks a payment specialist to investigate a duplicate charge. The order ledger shows one capture and supplies its transaction ID. The processor's history service times out after two retries. Only the coordinator can request a settlement export, which it can search by transaction ID. What should the specialist return so the investigation can continue?",
       "options": [
-        { "text": "Return the confirmed parcel and its evidence, identify the unresolved parcel and timeout, and include the remaining lookup alternative.", "correct": true, "why": "The coordinator knows precisely which result to keep and which parcel needs a separate recovery decision." },
-        { "text": "Return one shipment failure with the order ID and recommend that both subagents repeat their checks against the latest records.", "trap": "Lost evidence", "why": "This discards the confirmed delivery and needlessly repeats completed payment work." },
-        { "text": "Return a successful shipment result with the confirmed parcel and retain the second lookup’s timeout in the subagent log.", "trap": "Misleading success", "why": "The coordinator would have no evidence that coverage was incomplete." },
-        { "text": "Return the unresolved parcel as undelivered and recommend an immediate replacement based on the carrier’s missing confirmation.", "trap": "Unverified assumption", "why": "A timeout establishes no delivery status. Treating it as a negative result could trigger an unwarranted replacement." }
+        { "text": "The ledger's capture record and ID, the failed history check and the available settlement lookup.", "correct": true, "why": "The coordinator can reuse the verified record and request the missing evidence directly." },
+        { "text": "The order number, timeout details and a recommendation to rerun both checks when the processor recovers.", "trap": "Lost evidence", "why": "This loses the verified capture and the identifier needed to search the export." },
+        { "text": "A single-charge conclusion citing the ledger entry, with the processor timeout recorded in the specialist's private log.", "trap": "Misleading success", "why": "The coordinator cannot see that the processor side of the reconciliation is still open." },
+        { "text": "A suspected second capture with a recommendation to reverse it if the history service remains unavailable.", "trap": "Unverified assumption", "why": "A timeout provides no evidence of an additional capture to reverse." }
       ],
       "explanation": "Partial success is actionable when the caller can identify what succeeded, what remains unknown and which recovery choices remain.",
       "ref": "Exam Guide task 5.3"
@@ -109,13 +109,13 @@
       "ref": "Exam Guide task 2.1"
     },
     {
-      "id": "S2-27", "scenario": "S2", "domain": "D1", "task": "1.4", "difficulty": "applied",
-      "stem": "Quillstone’s release assistant must run the API compatibility check against the proposed package before publication. A successful check is recorded against a build digest. Last week an engineer rebuilt the package after the check and the assistant published the replacement using the earlier result. What should the publication step require?",
+      "id": "S2-27", "scenario": "S2", "domain": "D1", "task": "1.4", "difficulty": "applied", "family": "revision-gate",
+      "stem": "Two builds of `payments@2.1` are awaiting publication. The build service records a passing compatibility check for digest `8ac2` at 10:02 and a failed check for digest `79bf` at 10:05. Both checks are current. The release tag now points to `79bf`. Policy permits publication of any compatible build under this version. What should the release assistant allow?",
       "options": [
-        { "text": "A successful compatibility result in the current conversation and an explicit confirmation of the planned package name.", "why": "The conversation still contains the success from the earlier build.", "trap": "Stale context" },
-        { "text": "A successful check recorded by the build service for the digest of the package being published.", "correct": true, "why": "The gate verifies the exact artifact against independently recorded evidence. A rebuilt package has to qualify again." },
-        { "text": "A compatibility check completed within the last five minutes by the engineer who requested the release.", "why": "A second build can be produced inside the freshness window.", "trap": "Stale context" },
-        { "text": "A release summary listing the earlier compatibility result and the digest copied from the package manifest.", "why": "Listing both values does not establish that the check covered this digest.", "trap": "Weak enforcement" }
+        { "text": "Publish the tagged build since the service recorded a pass for this package name and version.", "why": "The version identifies two different artifacts. The pass belongs to the other one.", "trap": "Unverified assumption" },
+        { "text": "Publish the artifact fetched by `8ac2` after verifying its digest against the passing result.", "correct": true, "why": "The service recorded success for that exact build, which the assistant can still fetch independently of the moving tag." },
+        { "text": "Block both builds until the latest check for the package version passes.", "why": "The failure belongs to a different build. The earlier artifact still has a valid pass.", "trap": "Wrong scope" },
+        { "text": "Verify that `8ac2` passed and publish by resolving the release tag at upload time.", "why": "Resolving the tag would upload the failed build despite checking the successful one.", "trap": "Missing validation" }
       ],
       "explanation": "Bind prerequisite checks to the exact artifact being acted on. Time, operator identity and chat history are weaker evidence.",
       "ref": "Exam Guide task 1.4"

@@ -2,15 +2,15 @@
   "questions": [
     {
       "id": "S1-28", "scenario": "S1", "domain": "D1", "task": "1.1", "difficulty": "applied",
-      "stem": "You're checking public carrier notices through a server-side search tool in the Messages API. After several searches Claude returns `stop_reason: \"pause_turn\"`. You have budget to continue. There is no outstanding client request. What should you send next?",
+      "stem": "A customer asks about two returns. One order lookup shows a pending credit. The other shows a completed refund. Your application always requests a refund after an order lookup, even when Claude has proposed no further action. You need the agent to decide what to do for each order while retaining the existing payment controls. What should the application do after a lookup?",
       "options": [
-        { "text": "Continue the request with the returned assistant content appended to the conversation and the server tool available.", "correct": true, "why": "The server-side loop has paused and can continue from its existing work." },
-        { "text": "Close the turn and present the most recent search result as the assistant's final explanation.", "trap": "Misleading success", "why": "A paused turn does not establish that the assistant has completed its answer." },
-        { "text": "Construct a client `tool_result` for the latest server search and mark the lookup as successful.", "trap": "Tool contract", "why": "The server owns this search and there is no pending client operation." },
-        { "text": "Reissue the original question with the last search query in a new user message and retain the same tools.", "trap": "Lost evidence", "why": "This restarts the work without preserving the completed search context." }
+        { "text": "Send Claude the corresponding tool result and check any further action it requests against payment policy.", "correct": true, "why": "Claude can use each result to decide whether to answer, ask for information or request another action. Payment controls still apply." },
+        { "text": "Ask Claude to choose the next tool for both orders before either lookup runs, then execute the approved sequence.", "trap": "Weak enforcement", "why": "The sequence is chosen without knowing which refunds have already been processed." },
+        { "text": "Replace the refund step with an automatic escalation whenever an order has a credit in any state.", "trap": "Wrong scope", "why": "Both routine outcomes would become escalations. The agent still lacks a chance to reason from the results." },
+        { "text": "Run the refund step only for pending credits and send completed credits directly to the response formatter.", "trap": "Incomplete coverage", "why": "A pending credit may already be in progress. This still initiates a payment without a request from the model." }
       ],
-      "explanation": "A server-side tool loop can pause before finishing. Continue from the returned assistant content. This API case extends the basic client tool loop in task 1.1.",
-      "ref": "Exam Guide task 1.1 · https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+      "explanation": "A tool result is new evidence for the next turn. Let the model choose the next action and use application controls to enforce mandatory prerequisites.",
+      "ref": "Exam Guide task 1.1"
     },
     {
       "id": "S1-29", "scenario": "S1", "domain": "D1", "task": "1.1", "difficulty": "straightforward",
@@ -112,11 +112,11 @@
     },
     {
       "id": "S1-37", "scenario": "S1", "domain": "D2", "task": "2.1", "difficulty": "straightforward",
-      "stem": "Your agent sometimes issues a credit when a customer asks for an estimate. Both `quote_refund` and `process_refund` are described as “Calculate the refund for an order.” An approval gate protects large credits. What should you try first to improve tool selection for all amounts?",
+      "stem": "Your agent issues credits when customers ask for estimates. The descriptions of `quote_refund` and `process_refund` both read “Calculate the refund for an order.” Which change should you try first to improve tool selection?",
       "options": [
         { "text": "Add paired examples of quote requests and payment instructions to the system prompt while retaining the current tool definitions.", "trap": "Prompt alone", "why": "Examples may help, but every call still presents two indistinguishable descriptions." },
-        { "text": "Describe the side effect of each operation and give contrasting examples of estimates and confirmed requests.", "correct": true, "why": "The examples distinguish customer intent even when the arguments are identical." },
-        { "text": "Raise the approval requirement to include all credits and ask reviewers to reject requests for estimates.", "trap": "Wrong scope", "why": "This treats the consequence and adds review work without correcting selection." },
+        { "text": "State in each tool description whether it issues credit and give an example of when to call it.", "correct": true, "why": "The descriptions distinguish an estimate from a financial action at the point where Claude chooses a tool." },
+        { "text": "Require human approval for all credits and ask reviewers to reject requests for estimates.", "trap": "Wrong scope", "why": "This treats the consequence and adds review work without correcting selection." },
         { "text": "Rename both tools to include the payment method and retain the current descriptions for compatibility.", "trap": "Wrong scope", "why": "Payment method does not distinguish an enquiry from an instruction." }
       ],
       "explanation": "Tool documentation should explain when a call changes external state.",
@@ -124,12 +124,12 @@
     },
     {
       "id": "S1-38", "scenario": "S1", "domain": "D2", "task": "2.1", "difficulty": "straightforward",
-      "stem": "The returns tool expects the date of the carrier's first scan. Claude often supplies the case creation date instead. Both are valid ISO dates. Which change to the input schema would help most?",
+      "stem": "A return qualifies on the day the carrier accepts it. The customer opened the case on Monday, handed over the parcel on Tuesday and received a depot scan on Thursday. All three are valid dates. Which input definition best identifies the required event?",
       "options": [
         { "text": "Replace `date` with a required `return_date` and include an example showing its accepted ISO representation.", "trap": "Unclear instructions", "why": "A return can be initiated and scanned on different dates. The example only distinguishes formats." },
-        { "text": "Accept both dates and define the earlier one as the start of the return period.", "trap": "Unverified assumption", "why": "The earlier date may be the customer request, which is not the event the carrier uses." },
-        { "text": "Require `first_carrier_scan_date` and describe it as the first acceptance event in the carrier's tracking history.", "correct": true, "why": "The name and description identify the event that supplies the value." },
-        { "text": "Restrict the field to the ISO date format and reject timestamps containing an explicit time zone.", "trap": "Missing validation", "why": "Both candidate dates already satisfy the format." }
+        { "text": "Define `return_scan_date` as the date the parcel was scanned into the receiving depot.", "trap": "Unverified assumption", "why": "The depot records a later stage of transit, which could incorrectly exclude an eligible return." },
+        { "text": "Require `carrier_acceptance_date` and define it as the carrier's first record of taking possession of the parcel.", "correct": true, "why": "The name and description identify the event that supplies the value." },
+        { "text": "Require `tracking_date` to be an ISO date found in the parcel's carrier event history.", "trap": "Missing validation", "why": "Both acceptance and depot scans are recorded in the tracking history." }
       ],
       "explanation": "Define inputs in terms of the facts the service consumes.",
       "ref": "Exam Guide task 2.1"
@@ -208,11 +208,11 @@
     },
     {
       "id": "S1-45", "scenario": "S1", "domain": "D4", "task": "4.2", "difficulty": "applied",
-      "stem": "Your agent treats a quoted “Please replace it” as a new request. In forwarded emails, the customer may confirm the earlier choice, withdraw it, or say “I'm not sure anymore.” The prompt already says to follow the latest intent. What examples should you add?",
+      "stem": "Your agent treats “Please replace it” in a forwarded message as a new instruction. The customer's latest reply might confirm that request, withdraw it or express doubt. Policy requires clarification when intent is unclear. Which examples would best teach the distinction?",
       "options": [
         { "text": "Add several replacement requests written in different tones, keeping each conversation to a single turn.", "trap": "Incomplete coverage", "why": "These examples omit the source of the confusion." },
-        { "text": "Show the same quoted request followed by confirmation, withdrawal and uncertainty, asking for clarification only in the uncertain case.", "correct": true, "why": "The examples demonstrate the evidence that changes the response, including when no action is justified." },
-        { "text": "Pair each quoted request with a response that follows the last sentence, even inside a quotation.", "trap": "Unverified assumption", "why": "Position alone would teach another unreliable shortcut." },
+        { "text": "Keep the quote fixed and show replies that trigger a replacement, a cancellation of the request or a clarifying question.", "correct": true, "why": "The examples demonstrate the evidence that changes the response, including when no action is justified." },
+        { "text": "Show the same quote with three replies, proceeding on confirmation, stopping on withdrawal and honouring the original request when uncertain.", "trap": "Unverified assumption", "why": "An earlier instruction cannot resolve a customer's newly expressed uncertainty." },
         { "text": "Show how to ask for fresh confirmation on each forwarded request, including messages that explicitly withdraw the request.", "trap": "Incomplete coverage", "why": "A withdrawal already resolves intent. Another confirmation creates needless friction." }
       ],
       "explanation": "Vary the feature that should change the answer and keep irrelevant features stable.",
@@ -232,14 +232,14 @@
     },
     {
       "id": "S1-47", "scenario": "S1", "domain": "D5", "task": "5.2", "difficulty": "applied",
-      "stem": "You receive a complaint on the fourth business day after a refund. Policy allows five business days for normal settlement but requires same-day investigation of a rejected transfer. The order page says “refunded.” The processor log shows an initial rejection followed by a successful resubmission yesterday. Its settlement clock starts at acceptance. The customer asks when to check again. What should the agent do?",
+      "stem": "A customer contacts your agent four business days after requesting a refund. The order page says “refunded.” The processor initially rejected the transfer. Payments staff investigated that day, corrected the problem and closed the incident. Yesterday the processor accepted the resubmission. Policy requires same-day escalation for unresolved rejections and allows five business days from acceptance for settlement. The customer asks when to follow up. What should the agent say?",
       "options": [
-        { "text": "Escalate as a rejected payment now and include both attempts in the case summary for payments staff.", "trap": "Unverified assumption", "why": "The later acceptance supersedes the earlier rejection." },
-        { "text": "Explain the ordinary settlement window using the date on the first refund request and advise checking again tomorrow.", "trap": "Stale context", "why": "The clock started when the processor accepted the resubmission." },
-        { "text": "Give the customer a settlement window of five business days starting from yesterday's accepted payment.", "correct": true, "why": "The latest payment event determines which rule applies and when to follow up." },
-        { "text": "Treat the order's refunded status as confirmation that the bank has credited the account and refer the customer to their bank.", "trap": "Misleading success", "why": "Issuance and bank settlement are different events." }
+        { "text": "Reopen the payments investigation based on the rejected attempt and transfer the customer to Tier 2.", "trap": "Unnecessary escalation", "why": "The investigation is closed and the resubmission was accepted. No unresolved rejection remains." },
+        { "text": "Explain that the original request is four business days old and ask the customer to check again tomorrow.", "trap": "Stale context", "why": "The clock starts at processor acceptance. The initial request was rejected." },
+        { "text": "Explain that the five-business-day settlement window began on acceptance yesterday and advise following up after that window.", "correct": true, "why": "Yesterday's acceptance starts the settlement period. Investigate if the funds are still missing after that window." },
+        { "text": "Confirm that the customer has received the funds and ask them to check the credit with their bank.", "trap": "Misleading success", "why": "The order page confirms the merchant's action. It cannot establish that the bank has credited the account." }
       ],
-      "explanation": "Apply the policy to the latest authoritative payment state. An earlier failed attempt does not determine the new settlement deadline.",
+      "explanation": "Check whether the rejection is still open, then use the processor's acceptance time to calculate the follow-up window.",
       "ref": "Exam Guide task 5.2"
     },
     {
@@ -255,21 +255,21 @@
       "ref": "Exam Guide task 5.2"
     },
     {
-      "id": "S1-49", "scenario": "S1", "domain": "D5", "task": "5.3", "difficulty": "applied",
-      "stem": "Your policy specialist confirms that loss in transit qualifies for replacement and supplies the applicable policy version. Tracking times out for one of three parcels. Delivery of the other two is confirmed. An alternate service accepts individual tracking numbers and bills by lookup. The original policy result remains valid for the life of the claim. Which TWO actions should the coordinator take to reach a decision without repeating completed work?",
+      "id": "S1-49", "scenario": "S1", "domain": "D5", "task": "5.3", "difficulty": "applied", "family": "partial-recovery",
+      "stem": "Your policy specialist confirms that loss in transit qualifies for replacement under the policy in force at purchase. The terms have since changed. Tracking confirms two deliveries but times out on the third parcel. An alternate service charges per tracking number. The coordinator must document eligibility and verify any loss before authorising a replacement. Which TWO actions complete the investigation at the lowest lookup cost?",
       "select": 2,
       "options": [
-        { "text": "Ask the carrier agent to refresh all three parcels using the alternate service and discard the original results.", "trap": "Blind retry", "why": "The two deliveries are already confirmed." },
-        { "text": "Clear the eligibility assessment and request a new policy decision once the carrier returns a final status.", "trap": "Lost evidence", "why": "The policy finding is reusable and has a known version." },
-        { "text": "Pass the missing parcel to fulfilment as lost, with a note that carrier confirmation is pending.", "trap": "Misleading success", "why": "A failed lookup cannot establish loss." },
+        { "text": "Ask the carrier agent to check the missing parcel and one delivered parcel as a control on the alternate service.", "trap": "Unnecessary complexity", "why": "A control lookup adds a fee without resolving any uncertainty about that parcel." },
+        { "text": "Record the latest policy version in the case file and apply the updated terms once tracking resumes.", "trap": "Stale context", "why": "The claim is governed by the purchase terms. The latest policy may lead to a different decision." },
+        { "text": "Record the third parcel as lost based on the other two deliveries and request a replacement.", "trap": "Unverified assumption", "why": "A timeout cannot establish the third parcel's status." },
         { "text": "Ask the carrier agent to query the alternate service for the unresolved tracking number only.", "correct": true, "why": "This targets only the missing observation." },
-        { "text": "Store the policy version and its eligibility condition in the case record for the final replacement decision.", "correct": true, "why": "This preserves the completed policy work independently of the tracking outcome." }
+        { "text": "Record the specialist's policy version and loss condition in the case file for the replacement decision.", "correct": true, "why": "This preserves the completed policy work independently of the tracking outcome." }
       ],
       "explanation": "Preserve completed findings and direct recovery at the missing evidence. Only confirmed loss satisfies the recorded condition.",
       "ref": "Exam Guide task 5.3"
     },
     {
-      "id": "S1-50", "scenario": "S1", "domain": "D5", "task": "5.5", "difficulty": "demanding",
+      "id": "S1-50", "scenario": "S1", "domain": "D5", "task": "5.5", "difficulty": "demanding", "family": "weighted-audit",
       "stem": "Support leadership wants to review 100 automatically resolved cases per week. A new policy affects only 2% of tickets. A proportional sample rarely contains enough affected tickets to estimate whether the new rule is working. Leadership also wants an unbiased estimate of overall error. Which sampling and reporting design meets both goals?",
       "options": [
         { "text": "Draw a simple random sample of 100 tickets and report separate rates for the two policy groups.", "trap": "Incomplete coverage", "why": "About two affected tickets per week provide little evidence on the new rule." },

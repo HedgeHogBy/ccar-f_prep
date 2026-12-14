@@ -14,23 +14,23 @@
     },
     {
       "id": "S6-28", "scenario": "S6", "domain": "D1", "task": "1.2", "difficulty": "applied",
-      "stem": "A customs declaration is split across four scanned files. The coordinator asks a separate agent to extract each file and waits for four successful responses. A delivery retry sends two responses for the first file before the fourth file has been analyzed. The system releases an incomplete record, although the response count is correct. How should the coordinator determine that extraction is complete?",
+      "stem": "Four extraction workers receive files A through D of a customs declaration. A timeout causes file A to be reassigned. The original worker and its replacement both succeed under different execution IDs. The other results are for B and C. Four successful executions trigger submission while D is still pending. What should control release of the declaration?",
       "options": [
-        { "text": "Count distinct agent execution IDs and release the record after four independent executions have completed.", "trap": "Unverified assumption", "why": "Two executions can analyze the same input." },
-        { "text": "Require a successful result for every expected file ID in the declaration's input manifest.", "correct": true, "why": "A duplicate for one file cannot satisfy another file's requirement." },
-        { "text": "Wait for a short period after the fourth response, then combine all results received during that interval.", "trap": "Latency risk", "why": "The missing result may arrive later or fail entirely." },
-        { "text": "Compare the number of fields extracted with the median field count for a declaration of this type.", "trap": "Wrong scope", "why": "Typical field counts do not establish which files were covered." }
+        { "text": "Count the distinct successful execution IDs and release once their number equals the manifest size.", "trap": "Unverified assumption", "why": "The two workers for A have distinct execution IDs. Four executions still cover only three files." },
+        { "text": "Require an accepted result for every file ID in the declaration's input manifest.", "correct": true, "why": "Both results for A satisfy the same requirement. The coordinator must wait for D." },
+        { "text": "Compare the number of successful responses with the original file count after a short grace period.", "trap": "Unverified assumption", "why": "A delay cannot establish which files the responses cover." },
+        { "text": "Check that the combined record contains every required field before releasing it for posting.", "trap": "Incomplete coverage", "why": "Required fields can all appear on the first three files while D contains additional line items." }
       ],
-      "explanation": "Measure completion against the identity of required inputs. A raw count of responses cannot establish coverage.",
+      "explanation": "Track completion by the identity of each expected input. A second worker finishing the same file cannot satisfy another file's requirement.",
       "ref": "Exam Guide task 1.2"
     },
     {
       "id": "S6-29", "scenario": "S6", "domain": "D1", "task": "1.3", "difficulty": "straightforward",
-      "stem": "A scan contains two invoices from the same supplier. The second refers to the first in a payment note. Your coordinator locates their page ranges correctly, yet two parallel workers receiving the whole scan and supplier name both return the first invoice. How should you delegate the extractions?",
+      "stem": "Your coordinator identifies the page range and invoice number of each of two invoices from one supplier. The second refers to the first in a payment note. Both parallel workers receive the whole scan and return the first invoice. How should you delegate the extractions?",
       "options": [
         { "text": "Run the second agent only after the first result is available and ask it to find a different invoice.", "trap": "Ignored constraint", "why": "This gives up parallelism despite already having independent page ranges." },
-        { "text": "Give each agent its assigned pages plus the invoice identity established during segmentation.", "correct": true, "why": "Each agent has the information needed to identify the intended record." },
-        { "text": "Give each worker the full scan and its starting page, asking it to collect subsequent charges for that supplier.", "trap": "Incomplete coverage", "why": "Without an end boundary the first worker can absorb items from the second invoice." },
+        { "text": "Give each worker its assigned page range and the corresponding invoice number from segmentation.", "correct": true, "why": "Each agent has the information needed to identify the intended record." },
+        { "text": "Give each worker a starting page and ask it to collect subsequent charges until the supplier changes.", "trap": "Incomplete coverage", "why": "There is no change in supplier between these invoices. The first worker could absorb charges from the second." },
         { "text": "Assign one agent to all header fields and another to all line items, then merge by supplier name.", "trap": "Incomplete coverage", "why": "Both invoices share the supplier and could be combined incorrectly." }
       ],
       "explanation": "Pass the boundaries identified by the coordinator into the subtask that relies on them.",
@@ -64,10 +64,10 @@
     },
     {
       "id": "S6-32", "scenario": "S6", "domain": "D2", "task": "2.1", "difficulty": "applied",
-      "stem": "Corvid's supplier lookup accepts a single string named id. Some issuers print a local supplier number that can be reused by different regional subsidiaries. Others print a globally unique registration number. The same digits may occur in either system, and an incorrect match can pass the invoice total checks. Which tool design best reduces the chance of selecting the wrong supplier?",
+      "stem": "Some suppliers print local account numbers that can be reused by different subsidiaries. Others use a global registration number. The same digits may appear in either system. A registration number can be looked up without knowing a subsidiary. How should you change the lookup tool to prevent ambiguous searches?",
       "options": [
-        { "text": "Require the identifier type and the issuing subsidiary for a lookup by local number.", "correct": true, "why": "These inputs identify the namespace in which the number is unique." },
-        { "text": "Require an integer of the expected length and reject all nonnumeric input before searching.", "trap": "Incomplete coverage", "why": "The two identifier systems can use identical digit sequences." },
+        { "text": "Require the identifier type on every request and the issuing subsidiary whenever the identifier is local.", "correct": true, "why": "These inputs identify the namespace in which the number is unique." },
+        { "text": "Require a subsidiary for every request and infer the number type from its length before searching.", "trap": "Missing validation", "why": "The same digits can represent either type. A global lookup also needlessly depends on knowing a subsidiary." },
         { "text": "Search both indexes together, then use the first active supplier account returned by either system.", "trap": "Unverified assumption", "why": "Multiple active accounts can share the same digits." },
         { "text": "Add the invoice currency to the request and prioritize suppliers that transact in that currency.", "trap": "Wrong scope", "why": "Several subsidiaries can use the same currency." }
       ],
@@ -101,25 +101,25 @@
       "ref": "Exam Guide task 2.3"
     },
     {
-      "id": "S6-35", "scenario": "S6", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
-      "stem": "You cache an MCP server's supplier resource index at startup. During a run, an existing supplier updates its instructions and a new supplier joins. Refreshing cached documents picks up the edit, yet the new supplier remains invisible. The server supports notifications about changes to the resource list. How should your client discover additions?",
+      "id": "S6-35", "scenario": "S6", "domain": "D2", "task": "2.4", "difficulty": "applied",
+      "stem": "The extraction agent tries several supplier lookups before it learns which document formats the registry supports. The registry already maintains a small, frequently updated index of suppliers, form versions and required fields. You want the application to provide this context at the start of a run without loading every supplier's complete instructions. What should the MCP integration expose?",
       "options": [
-        { "text": "Refresh the resource listing for that server before resolving the new supplier's instructions.", "correct": true, "why": "A new resource can now be discovered without restarting the processing run." },
-        { "text": "Refresh the MCP tool catalog and look for a tool named after the new supplier.", "trap": "Wrong scope", "why": "The change concerns resources and leaves the tool catalog unaffected." },
-        { "text": "Subscribe to updates for all known resource URIs and reread any document whose contents change.", "trap": "Incomplete coverage", "why": "A newly added URI was absent when the subscriptions were created." },
-        { "text": "Construct a URI from the supplier's name and assume it follows the previous supplier's naming convention.", "trap": "Unverified assumption", "why": "The server controls the actual resource identifiers." }
+        { "text": "A resource containing the current index that the application can attach before the agent requests individual instructions.", "correct": true, "why": "The client can supply a compact catalog of available data without exploratory lookups. Detailed instructions remain available on demand." },
+        { "text": "A tool that loads every supplier's complete instructions and asks Claude to build an index in each session.", "trap": "Context overload", "why": "This fetches the full contents before the agent knows which supplier it needs." },
+        { "text": "A permanent list of supported forms in the extraction tool description, copied from the registry during each application release.", "trap": "Stale context", "why": "The registry can change between releases, so an embedded copy can point at outdated forms." },
+        { "text": "A lookup tool that returns the next supplier to try whenever a requested version is unavailable.", "trap": "Latency risk", "why": "Discovery still consumes tool calls and can take several attempts before a supported version is found." }
       ],
-      "explanation": "A change to the set of available resources requires renewed discovery. Refreshing existing content alone misses additions.",
-      "ref": "Exam Guide task 2.4 · https://modelcontextprotocol.io/specification/2025-11-25/server/resources"
+      "explanation": "Use a compact MCP resource to expose an existing catalog. The application can include the index up front and retrieve the relevant detail later.",
+      "ref": "Exam Guide task 2.4"
     },
     {
       "id": "S6-36", "scenario": "S6", "domain": "D2", "task": "2.5", "difficulty": "straightforward",
-      "stem": "An update breaks a supplier's extraction. You have the last accepted JSON record and the rejected record. Both are single lines with hundreds of fields, and their key order differs. An approved utility compares objects by key and reports type changes. Which first step would isolate what changed between these two records?",
+      "stem": "An update breaks extraction for one supplier. You have the last accepted JSON record and the rejected record. Both are single lines with hundreds of nested fields in different key orders. How should you use Claude Code to isolate the changes?",
       "options": [
         { "text": "Validate only the rejected record against the new schema and list the fields that violate its constraints.", "trap": "Incomplete coverage", "why": "That shows current violations but cannot identify which values or types changed between records." },
-        { "text": "Compare the sets of top-level keys and inspect the names present only in the rejected record.", "trap": "Incomplete coverage", "why": "A field can retain its name while its value or nested type changes." },
+        { "text": "Compare all nested key paths and report fields that have been added to or removed from the record.", "trap": "Incomplete coverage", "why": "A field can keep exactly the same path while changing its type or value." },
         { "text": "Use a line-based diff on both files and search its output for the first changed line.", "trap": "Incomplete coverage", "why": "A single changed field can make the complete minified line appear different." },
-        { "text": "Run the comparison utility through Bash to isolate changed fields for inspection against the schema.", "correct": true, "why": "It compares structure independently of key order and exposes the type changes." }
+        { "text": "Run a structural comparison in Bash that reports differences in values and types by JSON path.", "correct": true, "why": "Comparing parsed objects ignores key order while preserving meaningful differences in nested fields." }
       ],
       "explanation": "Prefer a deterministic format-aware comparison when the question concerns structured differences between known files.",
       "ref": "Exam Guide task 2.5"
@@ -199,16 +199,16 @@
       "ref": "Exam Guide task 4.3"
     },
     {
-      "id": "S6-43", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "straightforward",
-      "stem": "You need a JSON invoice record in the final assistant text from the Messages API. The model supports structured outputs, and the service cannot call tools. How should you enforce the shape of the record?",
+      "id": "S6-43", "scenario": "S6", "domain": "D4", "task": "4.3", "difficulty": "applied", "family": "forced-choice",
+      "stem": "The intake service receives invoices, customs forms and bills of lading. It exposes a strict extraction tool for each type. There is no separate classification pass. Claude identifies the document from the scan, but sometimes describes it in prose and submits no record. The model supports forced tool use. Which configuration requires a tool call while leaving document classification to Claude?",
       "options": [
-        { "text": "Supply the record schema through `output_config.format` with the type set to `json_schema`.", "correct": true, "why": "This constrains the response content itself to the requested shape on normal completion." },
-        { "text": "Force a strict `submit_invoice` tool and parse the first assistant text block as the completed JSON record.", "trap": "Wrong scope", "why": "The arguments would be in a tool use block and the service cannot rely on calls." },
-        { "text": "Supply the record schema in the system prompt and disable calls by setting `tool_choice` to `none`.", "trap": "Prompt alone", "why": "Prompt text alone does not enforce the schema." },
-        { "text": "Configure strict validation for an optional `submit_invoice` tool and leave `tool_choice` set to `auto`.", "trap": "Tool contract", "why": "A strict tool validates its arguments and does not constrain an ordinary text response." }
+        { "text": "Use `tool_choice` with type `any` and offer the three extraction tools on the request.", "correct": true, "why": "A call is required and the model chooses which of the three schemas applies." },
+        { "text": "Use `tool_choice` with type `auto` and mark every field required in each extraction tool.", "trap": "Tool contract", "why": "A required field constrains the input once a tool is selected. Automatic choice still permits a prose reply." },
+        { "text": "Use `tool_choice` with type `tool` for invoices and retry with another extractor if schema validation fails.", "trap": "Unverified assumption", "why": "A record can pass the wrong schema. Starting with a fixed type also prevents the initial choice from following the scan." },
+        { "text": "Choose a named tool from the supplier's last document type and ask Claude to explain any mismatch.", "trap": "Ignored constraint", "why": "One supplier can issue several document types. This choice belongs to the current scan." }
       ],
-      "explanation": "The guide tests schema enforcement. As supplemental API practice, use `output_config.format` for the final JSON response. A strict tool schema constrains tool arguments.",
-      "ref": "Exam Guide task 4.3 · https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      "explanation": "Tool choice determines whether a call is required and who selects the tool. A strict input schema constrains the arguments after selection.",
+      "ref": "Exam Guide task 4.3"
     },
     {
       "id": "S6-44", "scenario": "S6", "domain": "D4", "task": "4.4", "difficulty": "applied",

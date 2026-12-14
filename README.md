@@ -8,7 +8,8 @@ A local toolkit for preparing for the **Claude Certified Architect – Foundatio
 | Comparison of existing prep solutions | [docs/COMPARISON.md](docs/COMPARISON.md) |
 | Raw research notes with sources | [docs/research/](docs/research/) |
 | Local exam emulator | [emulator/](emulator/) |
-| Revision results and the original 300-item review | [docs/QUESTION_BANK_REVIEW.md](docs/QUESTION_BANK_REVIEW.md) |
+| Latest revisions and the 300-item reassessment | [docs/QUESTION_BANK_REASSESSMENT.md](docs/QUESTION_BANK_REASSESSMENT.md) |
+| Original 300-item review | [docs/QUESTION_BANK_REVIEW.md](docs/QUESTION_BANK_REVIEW.md) |
 
 ## Run the emulator
 
@@ -67,7 +68,7 @@ The bank contains **300 original practice questions**, with 50 in each of the si
 | Prompt Engineering & Structured Output | 20% | 60 | 12 |
 | Context Management & Reliability | 15% | 45 | 9 |
 
-In 1,000 seeded sequences of three regular mocks, the second averaged 0.13 repeated questions and the third averaged 2.50. Without a reservation, three 30-item practice sets followed by a full exam produced 8.2 familiar items on average. A reserved form keeps its IDs out of the practice pool. Familiar concepts may still appear in different cases.
+In 1,000 seeded sequences of three regular mocks, the second averaged 0.13 repeated questions and the third averaged 2.49. Without a reservation, three 30-item practice sets followed by a full exam produced 8.2 familiar items on average. A reserved form keeps its IDs out of the practice pool. Familiar concepts may still appear in different cases.
 
 The engine draws four scenarios and targets 16/11/12/12/9 items by domain. It first fills a 60% minimum per domain, favours recent-item avoidance, then exchanges questions to improve coverage. Paired exchanges can remove closely related questions while preserving scenario counts, domain counts and freshness. These are selection preferences when the pool is constrained. All 300 fresh draws tested across the 15 combinations matched the exact counts. No tagged family appeared twice in the 1,000 fresh forms sampled. These targets approximate the guide’s weights.
 
@@ -81,14 +82,14 @@ The [12 public examples in the exam guide](https://cc.sj-cdn.net/instructor/6niz
 
 | Check | Official samples | This bank | Test limit |
 |---|---|---|---|
-| Question text, average words | 54 | 54.5 | 48–60 |
-| Question text, median words | 46 | 55 | 48–65 |
-| Questions under 45 words | 6/12 | 52/300 | ≥ 10% |
-| Questions of 60+ words | 4/12 | 103/300 | 30–60% |
+| Question text, average words | 54 | 54.1 | 48–60 |
+| Question text, median words | 46 | 54.5 | 48–65 |
+| Questions under 45 words | 6/12 | 57/300 | ≥ 10% |
+| Questions of 60+ words | 4/12 | 101/300 | 30–60% |
 | Questions of 70+ words | 3/12 | 18/300 | ≥ 4% |
-| Direct address using you or your | 11/12 | 140/300 | ≥ 30% |
+| Direct address using you or your | 11/12 | 160/300 | ≥ 30% |
 | Answer option, median words | 17.5 | 16 | 14–24 |
-| Words per question (text + options) | 124.5 | 121.4 | — |
+| Words per question (text + options) | 124.5 | 120.5 | — |
 | Scenario intro, words | ~50 | ~40 | ≤ 65 |
 | Correct answer is the single longest option | — | 14% | ≤ 35% |
 | Correct ÷ wrong option length (median) | — | 0.98 | 0.8–1.25 |
@@ -98,7 +99,13 @@ The [12 public examples in the exam guide](https://cc.sj-cdn.net/instructor/6niz
 - **Detail lives in the question, not the scenario intro.** Questions restate the situation with concrete metrics, targets, tool names, log lines and constraints. Scenario intros are short framing.
 - **Several plausible answers.** The wrong options are mostly real techniques, such as few-shot examples, prompt-based rules, classifiers, retries, caching, a bigger context window or consensus voting. They're wrong because the question states a constraint that rules them out: "zero tolerance", "no new infrastructure", "API can't change", "a 4-minute target", "one file to maintain". The closest distractors solve one part of the task while missing a stated constraint.
 
-**Wording audit.** A classifier trained on five scenarios at a time predicted the correct answer on the held-out scenario with 29.8% accuracy across 275 single-answer questions, splitting credit for ties. It uses punctuation, a digit indicator and common words. Random selection averages 25%. The test flags rates above 40% as an editorial warning. The questions have been edited in response to this diagnostic. Independent learner trials are still needed to measure difficulty.
+**Wording audit.** A classifier trained on five scenarios at a time predicted the correct answer on the held-out scenario with 34.9% accuracy across 275 single-answer questions, splitting credit for ties. It uses punctuation, a digit indicator and common words. Random selection averages 25%. The previous result was 29.8%. This increase suggests some wording cues remain. The test flags overall rates above 40%. A separate check flags a shared two-word opening used exclusively by the two correct options on a Select TWO item.
+
+### Measuring first attempts
+
+From `emulator/`, run `npm run first-attempts` for a local JSON report. To combine independent learners' results, use one complete, chronological history per learner, for example `npm run first-attempts -- data/learner-a.json data/learner-b.json`. Use separate histories from consenting learners and keep them private. A shared server history cannot distinguish individuals. The report stays local and contains answer clues.
+
+The report separates single-answer and Select TWO questions. Accuracy and median active seconds use complete answers on first encounters. Incomplete answers are counted separately. Each question lists the most frequently chosen wrong option, including ties. Older or unknown revisions count as prior exposure and are excluded from the measurements. These are submitted choices, which can include changes before submission. The app cannot detect prior study elsewhere. Record familiarity with the guide separately and compare groups before drawing conclusions about difficulty.
 
 **Add questions** by dropping any `*.json` file into `emulator/questions/`:
 

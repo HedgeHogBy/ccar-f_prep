@@ -50,14 +50,14 @@
     },
     {
       "id": "S3-05", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
-      "stem": "Briefs range from narrow (\"pricing of three SaaS tools\") to broad (\"state of climate fintech\"). The current coordinator prompt is a 12-step procedure. It works well for narrow briefs, but broad briefs come out shallow, because step 3 always creates exactly 4 subtopics. How should the coordinator's prompt be rewritten?",
+      "stem": "Two clients request comparisons of the same three vendors. One wants a pricing brief and the other needs evidence of regional compliance. Your coordinator assigns the same four research topics to both because its prompt specifies a fixed procedure. Both briefs have good citations but miss important parts of the client's question. How should you revise the prompt?",
       "options": [
-        { "text": "Keep the procedure, but make step 3 create between 4 and 12 subtopics depending on how broad the request sounds.", "why": "This is a patch that keeps the rigid procedure. The next mismatch will need another patch.", "trap": "Incomplete coverage" },
-        { "text": "Add a lookup table mapping request types to fixed subagent sequences, with a default for unknown types.", "why": "This is the same rigidity, organised as a table.", "trap": "Unnecessary complexity" },
-        { "text": "Define coverage, evidence quality and the available roles, leaving the number of subtasks to the coordinator.", "correct": true, "why": "Goals and criteria let the coordinator adapt its decomposition to each request." },
-        { "text": "Remove the procedure and its constraints to give the coordinator complete freedom in planning the brief.", "why": "Freedom without quality criteria hurts coverage and citations.", "trap": "Unclear instructions" }
+        { "text": "Let the coordinator choose four to twelve topics based on the number of vendors while retaining the current research sequence.", "why": "The requests have the same number of vendors. The client's decision changes which evidence matters.", "trap": "Incomplete coverage" },
+        { "text": "Group requests by industry and use a standard checklist of market research assignments for each industry.", "why": "Two comparisons in the same industry can require completely different research and sources.", "trap": "Unnecessary complexity" },
+        { "text": "Give the coordinator evidence standards and let it plan assignments to cover the client's objectives.", "correct": true, "why": "Goals and criteria let the coordinator adapt its decomposition to each request." },
+        { "text": "Remove the fixed topics, roles and citation requirements and let each researcher decide what the brief needs.", "why": "Freedom without quality criteria hurts coverage and citations.", "trap": "Unclear instructions" }
       ],
-      "explanation": "Specify goals and quality criteria in coordinator prompts, not step-by-step procedures.",
+      "explanation": "Describe the outcome and constraints. Allow the coordinator to choose research dimensions and assign work according to the particular request.",
       "ref": "Exam Guide task 1.3"
     },
     {
@@ -148,14 +148,14 @@
     },
     {
       "id": "S3-13", "scenario": "S3", "domain": "D2", "task": "2.3", "difficulty": "demanding", "guideSample": 9,
-      "stem": "The synthesis agent needs about 25 quick fact-checks per brief, such as \"confirm this company's HQ city\" or \"confirm the founding year\". Each check round-trips through the coordinator to the search agent, adding about 35% to total brief latency. About 80% are simple lookups. The rest need multi-source research. Security wants synthesis to keep the narrowest possible access. What is the best change?",
+      "stem": "About 25 times per brief, your synthesis agent must verify a fact before it can choose which comparison to write next. Routing each check through the coordinator to a researcher accounts for a third of total latency. Four in five checks need a single registry value. The rest require reconciling several sources. Bulk registry access is prohibited. How can you reduce this delay with minimal additional access for synthesis?",
       "options": [
-        { "text": "Give synthesis the full web search and fetch toolset, so it can verify facts itself without round trips.", "why": "This solves latency but violates the narrow-access requirement.", "trap": "Too much access" },
-        { "text": "Give synthesis a narrow `verify_fact` tool for routine checks and return complex requests to the coordinator.", "correct": true, "why": "This cuts most of the latency with minimal added privilege." },
-        { "text": "Have synthesis collect all its checks and send them to the coordinator in one batch at the end.", "why": "This creates late, blocking rework once the checks come back.", "trap": "Latency risk" },
-        { "text": "Pre-fetch and cache facts for every entity in the findings before synthesis starts, so lookups are local.", "why": "This is speculative work, misses unexpected checks and can serve stale data.", "trap": "Unnecessary complexity" }
+        { "text": "Give synthesis a general `web_search` tool and page fetching so it can resolve routine and multi-source checks itself.", "why": "This solves latency but violates the narrow-access requirement.", "trap": "Too much access" },
+        { "text": "Give synthesis a registry-backed `verify_fact` tool and route checks requiring multiple sources through the coordinator.", "correct": true, "why": "The agent can resolve common blocking questions immediately with access limited to routine facts." },
+        { "text": "Collect the questions as synthesis progresses and ask the coordinator to resolve them together before final publication.", "why": "The next comparison depends on each result, so synthesis cannot defer these checks until the end.", "trap": "Latency risk" },
+        { "text": "Preload a `facts` resource with registry data for every entity in the findings before synthesis starts.", "why": "This would require bulk access to registry records, including facts that synthesis may never use.", "trap": "Too much access" }
       ],
-      "explanation": "Scope tools to roles. For frequent cross-role needs, add a narrow tool rather than full access.",
+      "explanation": "A narrow verification tool handles frequent blocking lookups. The coordinator can continue to manage research across several sources.",
       "ref": "Exam Guide task 2.3"
     },
     {
@@ -172,14 +172,14 @@
     },
     {
       "id": "S3-15", "scenario": "S3", "domain": "D2", "task": "2.3", "family": "forced-choice", "difficulty": "straightforward",
-      "stem": "The report agent has three tools: `fetch_template`, `render_chart` and `submit_report`. The model supports forced tool use. On its final step it must deliver the brief by calling `submit_report`. In about 2% of runs it instead writes the brief as plain text, which the delivery pipeline can't ingest. What setting on that final request guarantees the correct behaviour?",
+      "stem": "Your report agent can call `fetch_template`, `render_chart` or `submit_report`. On the final request it sometimes writes prose instead of requesting submission. All three tools remain available and the model supports forced tool use. Which setting requires the model to request `submit_report`?",
       "options": [
-        { "text": "`tool_choice: {\"type\": \"auto\"}` plus a stronger instruction to finish by calling `submit_report`.", "why": "With `auto` the model may still answer in text.", "trap": "Prompt alone" },
-        { "text": "`tool_choice: {\"type\": \"any\"}`, which requires a tool call instead of a plain-text reply.", "why": "This forces some tool, which might be `render_chart` or `fetch_template`.", "trap": "Tool contract" },
-        { "text": "`tool_choice: {\"type\": \"tool\", \"name\": \"submit_report\"}`", "correct": true, "why": "Naming the tool guarantees that this specific tool is called." },
-        { "text": "Remove `fetch_template` and `render_chart` on the final step, and keep `tool_choice` as `auto`.", "why": "With only one tool available, `auto` still allows a plain-text reply.", "trap": "Tool contract" }
+        { "text": "Use `tool_choice: {\"type\":\"auto\"}` with a final instruction naming `submit_report`.", "why": "With `auto` the model may still answer in text.", "trap": "Prompt alone" },
+        { "text": "Use `tool_choice: {\"type\":\"any\"}` with `submit_report` listed first among the tools.", "why": "This forces some tool, which might be `render_chart` or `fetch_template`.", "trap": "Tool contract" },
+        { "text": "Use `tool_choice: {\"type\":\"tool\",\"name\":\"submit_report\"}` on the final request.", "correct": true, "why": "A named choice directs the model to request this tool. The application still has to execute it and check the result." },
+        { "text": "Use `tool_choice: {\"type\":\"auto\"}` and place the submission requirement in the tool description.", "why": "A description can influence selection, but automatic choice still permits a text response.", "trap": "Prompt alone" }
       ],
-      "explanation": "`auto` lets the model decide, `any` requires some tool, and the named form requires that specific tool.",
+      "explanation": "A named tool choice constrains the requested operation. Execution, delivery and the quality of the submitted content are separate checks.",
       "ref": "Exam Guide tasks 2.3 / 4.3"
     },
     {

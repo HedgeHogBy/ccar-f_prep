@@ -14,12 +14,12 @@
     },
     {
       "id": "S4-02", "scenario": "S4", "domain": "D2", "task": "2.5", "difficulty": "straightforward",
-      "stem": "The assistant must list every Terraform file under any `modules/` directory, at any depth, to check which ones still use a deprecated provider. Some modules don't declare a provider at all and inherit it from their parent. The list must therefore include every `.tf` file in those directories, not just the ones that mention a provider. Which built-in tool should build the list?",
+      "stem": "Your repository includes `modules/network/main.tf` and `apps/shop/modules/cache/v2/vars.tf`. Some modules inherit their provider and never mention it. You need an inventory of every Terraform file anywhere below a `modules/` directory. Which search should you run?",
       "options": [
         { "text": "Grep for the string `provider` across the repo, keeping only result paths that contain `modules/`.", "why": "This misses the inheriting modules, which the question says must be included.", "trap": "Incomplete coverage" },
-        { "text": "Glob with the pattern `**/modules/**/*.tf`.", "correct": true, "why": "Glob matches paths, which gives the complete file list whatever the files contain." },
+        { "text": "Run Glob with `**/modules/**/*.tf` from the repository root to collect the matching paths.", "correct": true, "why": "Glob matches paths, which gives the complete file list whatever the files contain." },
         { "text": "Read the root `main.tf` and follow module source references recursively to discover every module file.", "why": "This misses modules that nothing references, and it is slow.", "trap": "Incomplete coverage" },
-        { "text": "Bash with `ls -R modules/`, then filter the listing for entries that end in `.tf`.", "why": "This only covers a top-level `modules/` directory, a poor substitute for Glob.", "trap": "Incomplete coverage" }
+        { "text": "Run Glob with `**/modules/*/*.tf` to find the Terraform files in each named module.", "why": "The single wildcard matches one directory level after modules. It misses files in deeper subdirectories such as cache/v2.", "trap": "Incomplete coverage" }
       ],
       "explanation": "Use Glob for path patterns and Grep for contents. Combining them comes after you have the complete list.",
       "ref": "Exam Guide task 2.5"
@@ -73,16 +73,16 @@
       "ref": "Exam Guide task 2.4"
     },
     {
-      "id": "S4-07", "scenario": "S4", "domain": "D3", "task": "3.1", "difficulty": "applied",
-      "stem": "Everything under `legacy/billing/` follows conventions that contradict the rest of the repo: Java 8 only, no Lombok, and a custom `BillingLog` wrapper instead of SLF4J. About 15 engineers work there regularly with Claude Code. Elsewhere, Claude must keep using modern Java and SLF4J. Where should the billing conventions live?",
+      "id": "S4-07", "scenario": "S4", "domain": "D3", "task": "3.1", "difficulty": "applied", "family": "subtree-memory",
+      "stem": "Your team maintains Java 8 code under `legacy/billing/` and modern Java under `legacy/reports/`. Billing uses a custom logger. Engineers start Claude Code at the root. How should you load the billing conventions automatically when working in that subtree while keeping them out of sessions that work only on modern Java?",
       "options": [
-        { "text": "In the root CLAUDE.md under a \"Legacy billing exceptions\" heading, so the rules are always available.", "why": "They would load everywhere and could leak into modern code.", "trap": "Wrong scope" },
-        { "text": "In `.claude/rules/billing.md` with a `paths:` glob of `**/*.java`, so the rules load for Java edits.", "why": "That glob matches all Java files, including the modern code.", "trap": "Wrong scope" },
-        { "text": "In a CLAUDE.md inside `legacy/billing/`, which applies when working in that directory tree.", "correct": true, "why": "Directory-level memory suits conventions bounded by a directory." },
-        { "text": "In a `/billing-conventions` skill that the 15 engineers are told to invoke before editing billing code.", "why": "This isn't automatic, and depends on people remembering.", "trap": "Manual overhead" }
+        { "text": "Add a billing exception to the root `CLAUDE.md` and name the affected directory in the heading.", "why": "Every project session loads the exception, including sessions working exclusively on modern Java.", "trap": "Wrong scope" },
+        { "text": "Put the instructions in a shared rule whose `paths` pattern matches Java source files throughout the repository.", "why": "Modern Java files outside billing also match this pattern.", "trap": "Wrong scope" },
+        { "text": "Put a `CLAUDE.md` containing the Java 8 and logging instructions in `legacy/billing/`.", "correct": true, "why": "Claude Code loads the nested guidance when it works with files in the billing tree." },
+        { "text": "Put the conventions in `legacy/CLAUDE.md` and treat the billing subtree as the only exception in its text.", "why": "This also loads the guidance when engineers work only in a different legacy project.", "trap": "Wrong scope" }
       ],
-      "explanation": "Subdirectory CLAUDE.md suits directory-bounded conventions. Path-glob rules also work, but only with a correctly scoped glob such as `legacy/billing/**`.",
-      "ref": "Exam Guide tasks 3.1 / 3.3"
+      "explanation": "A nested `CLAUDE.md` scopes guidance to its directory tree. A path rule restricted to the same subtree could also work.",
+      "ref": "Exam Guide task 3.1 · https://code.claude.com/docs/en/memory#how-claudemd-files-load"
     },
     {
       "id": "S4-08", "scenario": "S4", "domain": "D3", "task": "3.2", "difficulty": "straightforward",
@@ -97,15 +97,15 @@
       "ref": "Exam Guide task 3.2"
     },
     {
-      "id": "S4-09", "scenario": "S4", "domain": "D3", "task": "3.2", "difficulty": "demanding",
-      "stem": "A `/db-migrate` skill reads migration files and runs `./bin/migrate`. Engineers complain that every run stops for an approval prompt on each `./bin/migrate` call, so they keep clicking through or wandering off. Security is fine with migrations running unprompted, but any other command or file edit must still ask for approval as it does today. What should change?",
+      "id": "S4-09", "scenario": "S4", "domain": "D3", "task": "3.2", "difficulty": "applied",
+      "stem": "Your `/db-migrate` skill invokes `./bin/migrate` without arguments. In the terminal, the team wants that exact command to run without a prompt during the skill's turn. The same command in later turns, invocations with extra flags and unrelated shell commands should still require normal approval. The project permits skill-based pre-approval. What should you change?",
       "options": [
-        { "text": "Add `allowed-tools` to the skill's frontmatter, listing `Bash(./bin/migrate *)` so that command runs without prompts.", "correct": true, "why": "This pre-approves exactly the migration command while the skill is active. Everything else keeps the normal permission flow." },
-        { "text": "Add `Bash` to the allow list in the project's `.claude/settings.json`, so shell commands no longer need approval.", "why": "This removes prompts for every shell command in every session, far beyond what security approved.", "trap": "Too much access" },
-        { "text": "Set `context: fork` in the frontmatter, so the skill runs in its own context with its own permission state.", "why": "A forked context isolates the conversation. It doesn't pre-approve any tool.", "trap": "Unsupported configuration" },
-        { "text": "State in SKILL.md that the user has already approved `./bin/migrate`, so Claude can run it without asking again.", "why": "Instructions can't grant permissions. The approval prompt comes from the permission system, not the model.", "trap": "Prompt alone" }
+        { "text": "List `Bash(./bin/migrate)` in the `allowed-tools` frontmatter of the migration skill.", "correct": true, "why": "The exact rule covers the intended invocation during the skill's turn. Other commands keep their normal permission checks." },
+        { "text": "Add `Bash(./bin/migrate)` to the project's permission allow list in `.claude/settings.json`.", "why": "Project permissions would also approve the command outside the skill.", "trap": "Too much access" },
+        { "text": "Set the skill's `allowed-tools` to `Bash(./bin/migrate *)` so callers can use the installed migration runner.", "why": "The wildcard also covers calls with flags, which require separate approval.", "trap": "Too much access" },
+        { "text": "Put the exact command and the team's approval in the skill's instructions before the execution step.", "why": "The instructions describe the intended action but do not change the permission check.", "trap": "Prompt alone" }
       ],
-      "explanation": "`allowed-tools` in SKILL.md frontmatter pre-approves the listed tools while the skill is active, scoped as narrowly as a single command. It grants permission without prompting. It doesn't remove other tools; those still go through normal approval.",
+      "explanation": "A trusted skill can pre-approve a specific invocation for its turn through `allowed-tools`. Both the command pattern and where the rule lives determine its scope.",
       "ref": "Exam Guide task 3.2"
     },
     {
@@ -182,16 +182,16 @@
     },
     {
       "id": "S4-16", "scenario": "S4", "domain": "D5", "task": "5.4", "family": "summarise", "difficulty": "applied",
-      "stem": "Three hours into debugging, Claude keeps revisiting a cache leak you already ruled out. A second test cleared the database connection pool. Both heap dumps remain in your artifact store, but the live context is mostly diagnostic output. You want to investigate a new hypothesis without repeating either test or losing the evidence behind the exclusions. Which TWO actions best preserve progress while freeing context?",
+      "stem": "After three hours of debugging, you have ruled out a cache leak and connection pool exhaustion. The heap dump and pool metrics remain in the artifact store. Your session is nearly full of diagnostic output, and Claude has started proposing the same tests again. You need room for a complete new trace in this session and a durable account of why the two causes were excluded. Which TWO actions should you take?",
       "select": 2,
       "options": [
-        { "text": "Before compaction, record the excluded causes, supporting evidence references and remaining hypotheses in a scratchpad.", "correct": true, "why": "The uncertain and verified parts of the investigation are preserved before context is reduced." },
-        { "text": "Compact the session once the checkpoint is saved, using it as the starting point for the next investigation.", "correct": true, "why": "The scratchpad keeps essential details accessible after verbose exploration is compressed." },
-        { "text": "Rerun the key diagnostic commands and append the full outputs so they appear close to the next question.", "why": "This increases context use and duplicates tests that already ruled out those causes.", "trap": "Context overload" },
-        { "text": "Ask Claude to reconsider the two earlier hypotheses using the complete transcript before starting the next investigation.", "why": "Reconsidering completed tests consumes more space and does little to preserve the evidence through compaction.", "trap": "Unverified assumption" },
-        { "text": "Retrieve the original heap dumps and append each complete diagnostic run to the session before continuing.", "why": "This restores evidence at the cost of the same context pressure.", "trap": "Context overload" }
+        { "text": "Save a scratchpad with the rejected hypotheses, supporting observations and links to the original artifacts.", "correct": true, "why": "The scratchpad keeps the reasoning and the underlying evidence available after the conversation is condensed." },
+        { "text": "Use `/compact` to summarise the investigation around the remaining hypotheses before loading the new trace.", "correct": true, "why": "Compaction makes space in the current session while preserving the direction of the investigation." },
+        { "text": "Save a list of the commands already run and the time each test took.", "why": "A command list records activity without the outcomes that ruled out each cause.", "trap": "Lost evidence" },
+        { "text": "Save a handoff containing the pending investigation and links to both artifacts, listing only the remaining hypotheses.", "why": "This leaves the next reader to repeat the analysis to reconstruct why the earlier hypotheses were discarded.", "trap": "Lost evidence" },
+        { "text": "Have an Explore subagent summarise the existing artifacts and append its summary to the session.", "why": "This adds a shorter account but leaves the earlier diagnostic output occupying the main conversation. The account would also remain inside the session.", "trap": "Context overload" }
       ],
-      "explanation": "Save the evidence needed to continue before compressing or discarding exploratory output.",
+      "explanation": "Preserve conclusions and their evidence outside the conversation. Reclaim space in the active session before adding more diagnostic output.",
       "ref": "Exam Guide task 5.4"
     }
   ]

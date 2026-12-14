@@ -86,11 +86,11 @@
     },
     {
       "id": "S1-08", "scenario": "S1", "domain": "D5", "task": "5.1", "difficulty": "applied",
-      "stem": "In conversations longer than 30 turns (about 6% of traffic), the agent sometimes quotes the wrong refund amount or delivery date. To control cost, the system progressively summarises everything older than the last 10 turns. A spot check of 50 such summaries found that 14 had dropped or rounded at least one amount or date. What is the most effective mitigation?",
+      "stem": "Your support agent summarises everything older than the last ten turns. In 14 of 50 long chats, the summary rounded a refund amount or lost a delivery date, even though the original tool results were accurate. The context budget allows ten turns, a summary and a small case record. What should you change to prevent these errors?",
       "options": [
-        { "text": "Retain the generated summary with exact amounts and dates requested in the prompt and a worked example.", "why": "This would help, but it keeps critical facts inside a lossy, probabilistic process.", "trap": "Prompt alone" },
-        { "text": "Retain the verified amounts, dates and IDs directly from tool results so later summaries cannot alter them.", "correct": true, "why": "A separate record preserves exact values from the tools across repeated summaries." },
-        { "text": "Retain the full conversation for the 6% of cases exceeding 30 turns and summarise the remaining cases.", "why": "This contains the cost, but long raw histories suffer lost-in-the-middle effects, so the errors may persist.", "trap": "Context overload" },
+        { "text": "Ask the summariser to copy dates, amounts and identifiers exactly and include a worked example in its instructions.", "why": "This would help, but it keeps critical facts inside a lossy, probabilistic process.", "trap": "Prompt alone" },
+        { "text": "Copy verified transaction fields to the case record independently of the rolling summary.", "correct": true, "why": "A separate record preserves exact values from the tools across repeated summaries." },
+        { "text": "Retain the full chat for orders with refunds and shorten the summaries for other cases to offset the cost.", "why": "The limit applies to each request. Saving space on other orders cannot make a long chat fit.", "trap": "Context overload" },
         { "text": "Retain shorter generated summaries covering five turns each, reducing the number of facts in each summarisation request.", "why": "More summarisation passes compound the loss of precise values.", "trap": "Ignored constraint" }
       ],
       "explanation": "Summaries are lossy. Facts that must stay exact belong in a persistent structured block populated from tool data.",
@@ -157,29 +157,29 @@
       "ref": "Exam Guide task 1.5"
     },
     {
-      "id": "S1-14", "scenario": "S1", "domain": "D1", "task": "1.4", "family": "bundle", "difficulty": "straightforward",
-      "stem": "A customer writes in one message: \"My jacket arrived torn (order ORD-48213377), I was charged shipping twice on that order, and I need to change my account email.\" The agent replied only about the torn jacket. The other two issues surfaced later as repeat contacts, and the case counted against first-contact resolution. Analytics shows that 22% of chats raise more than one issue. How should such messages be handled?",
+      "id": "S1-14", "scenario": "S1", "domain": "D1", "task": "1.4", "family": "bundle", "difficulty": "applied",
+      "stem": "“My jacket arrived torn, you charged me twice for shipping, and I need to change my email.” Your agent resolved only the first issue. Replacement, shipping credits and profile changes each have their own approval requirements. How should the agent handle this message?",
       "options": [
         { "text": "Resolve the most severe concern first, then ask the customer to open a new chat for each remaining concern.", "why": "This guarantees repeat contacts, which is the failure described.", "trap": "Ignored constraint" },
-        { "text": "Route multiple concerns as a single escalation to Tier 2 for coordinated resolution in one conversation.", "why": "Each concern here is routine, so blanket escalation hurts first-contact resolution.", "trap": "Unnecessary escalation" },
-        { "text": "Issue one goodwill refund covering the jacket and the double shipping charge, then handle the email change.", "why": "This conflates separate issues and skips checking each one on its own merits.", "trap": "Unverified assumption" },
-        { "text": "Create a checklist so each concern is resolved or escalated separately and the customer receives all three outcomes.", "correct": true, "why": "Decomposing a multi-concern request means no issue gets dropped." }
+        { "text": "Route the complete message to Tier 2 whenever it involves both an account update and a payment.", "why": "Nothing here requires escalation of every issue. The agent can handle routine concerns under their respective policies.", "trap": "Unnecessary escalation" },
+        { "text": "Track the replacement, shipping credit and email change together and apply the replacement approval to all three.", "why": "A replacement decision establishes neither a duplicate charge nor authority to modify an account.", "trap": "Unverified assumption" },
+        { "text": "Use a checklist to handle each issue under its own policy and give the customer all three outcomes.", "correct": true, "why": "A separate status for each issue prevents a successful replacement from closing the entire conversation prematurely." }
       ],
       "explanation": "Decompose multi-concern requests and track each one to resolution.",
       "ref": "Exam Guide task 1.4"
     },
     {
-      "id": "S1-15", "scenario": "S1", "domain": "D2", "task": "2.2", "difficulty": "applied",
-      "stem": "During a database outage, `lookup_order` returned an empty list for 340 valid orders. The same list normally indicates an unknown ID. You want the assistant to distinguish temporary unavailability from a completed lookup, even when the tool executes successfully at the protocol level. Which TWO changes should you make?",
+      "id": "S1-15", "scenario": "S1", "domain": "D2", "task": "2.2", "difficulty": "applied", "family": "empty-or-error",
+      "stem": "During an outage, `lookup_order` returned the same empty list for valid and unknown IDs. Your integration retries temporary failures based on MCP tool errors. After a successful call, it reads a structured field to decide whether to ask for a different order number. Which TWO changes let both parts of the integration work reliably?",
       "select": 2,
       "options": [
-        { "text": "Mark a database timeout as an MCP tool error with a transient category and retry guidance.", "correct": true, "why": "The caller can recover from a failed lookup without drawing a conclusion about the order." },
+        { "text": "Return a tool error with a transient category and retry guidance when the database times out.", "correct": true, "why": "The caller can recover from a failed lookup without drawing a conclusion about the order." },
         { "text": "Return a successful result containing `found: false` when the database confirms there is no matching order.", "correct": true, "why": "A completed negative lookup lets the assistant check the supplied ID with the customer." },
         { "text": "Mark an unknown ID as a transient error and include the requested order number for the next attempt.", "why": "Reissuing the same lookup does not correct a mistyped identifier.", "trap": "Tool contract" },
-        { "text": "Keep a successful empty result on timeout and include the database warning in the server's diagnostic log.", "why": "Only the server can see the difference.", "trap": "Misleading success" },
-        { "text": "On timeout return the latest cached result as current, including the time of the last successful lookup.", "why": "A timestamp cannot establish that the cached order status still applies.", "trap": "Misleading success" }
+        { "text": "Return a successful result with `found: false` and a warning in the text when a lookup times out.", "why": "This sends a temporary failure down the wrong branch and prompts the customer to correct a potentially valid ID.", "trap": "Misleading success" },
+        { "text": "Return an empty success payload with “no match” in the text after a completed search finds no order.", "why": "The caller needs a structured negative result. It cannot reliably act on text intended for display.", "trap": "Tool contract" }
       ],
-      "explanation": "Make access failures (errors, often retryable) distinguishable from valid empty results (success with no data).",
+      "explanation": "A completed search can establish that an order is absent. A timeout leaves the order's existence unknown. Represent those outcomes in the fields the caller actually reads.",
       "ref": "Exam Guide tasks 2.2 / 5.3"
     },
     {

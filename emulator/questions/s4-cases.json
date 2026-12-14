@@ -38,16 +38,16 @@
     },
     {
       "id": "S4-32", "scenario": "S4", "domain": "D1", "task": "1.4", "difficulty": "applied",
-      "stem": "A team taking over your investigation cannot access your session or checkout. They must reproduce the original failure on the affected revision and continue testing a proposed patch without redoing completed checks. Which TWO handoff components should you supply?",
+      "stem": "Your teammate has a clean checkout and access to shared CI artifacts. They cannot open your session or working directory. They need to reproduce a failure on its original revision and finish evaluating your patch without repeating completed checks. Which TWO records should you send?",
       "select": 2,
       "options": [
-        { "text": "A link to the patch and the number of successful checks, omitting which environments have already been tested.", "trap": "Lost evidence", "why": "A total does not show the recipient what remains unverified." },
-        { "text": "The failing input and error message against the latest development branch, with a link to the incident ticket.", "trap": "Lost evidence", "why": "The current branch may differ from the affected revision." },
-        { "text": "The failing revision, expected behaviour and a path to the reproducer in your local checkout.", "trap": "Lost evidence", "why": "The recipient cannot access the reproducer at that path." },
-        { "text": "Include the affected revision, reproduction steps and expected and observed behavior for the failing case.", "correct": true, "why": "The recipient can reproduce the starting condition on a known revision." },
-        { "text": "Attach an accessible patch reference and summarize checks already run and outstanding verification work.", "correct": true, "why": "The recipient can evaluate the proposed fix and continue from the known state." }
+        { "text": "The patch artifact, latest branch name and aggregate pass count across all supported environments.", "trap": "Lost evidence", "why": "The total alone cannot identify which environment still needs verification." },
+        { "text": "The incident link, reproduction command for the latest branch and current CI summary.", "trap": "Stale context", "why": "A moving branch can contain later fixes. It does not identify the affected revision." },
+        { "text": "The original commit, stack trace and path to the failing fixture in your local checkout.", "trap": "Ignored constraint", "why": "The recipient cannot access the fixture at that location." },
+        { "text": "The affected commit, failing input, reproduction command and expected and observed results.", "correct": true, "why": "This lets the recipient reproduce the original defect on a clean checkout and recognise it." },
+        { "text": "The patch artifact, results for each environment tested and remaining verification steps.", "correct": true, "why": "This supplies the change and a precise account of which checks remain." }
       ],
-      "explanation": "A handoff must be usable in the recipient's environment without access to the originating conversation.",
+      "explanation": "A reproducible baseline and a record of verification on the patch let a new engineer continue from the known state.",
       "ref": "Exam Guide task 1.4"
     },
     {
@@ -64,14 +64,14 @@
     },
     {
       "id": "S4-34", "scenario": "S4", "domain": "D1", "task": "1.6", "difficulty": "demanding",
-      "stem": "A customer's order carries jurisdiction CA. The Java default, a mobile override and a Python import can all produce that value. Your production trace shows a mobile request at 09:14 and a retry at 09:16. A routing flag changed at 09:15. Both requests reached the same persistence method, which records only the final value. You have the request IDs, commit log and flag history. How should Claude Code determine which rule produced the stored value?",
+      "stem": "You are investigating why an order was assigned jurisdiction CA. The Java default and a mobile routing override can both select CA. The original request evaluated the routing flag at 09:14 and its retry at 09:16. The flag changed at 09:15. Both attempts reached persistence, but only one committed. The transaction log records the successful request ID. You have the deployed code and flag history. How should you determine which rule selected the value?",
       "options": [
-        { "text": "Trace the value from the database through the shared persistence method and inspect its default for missing jurisdictions.", "trap": "Incomplete coverage", "why": "Identical values reach that method through several paths. Its default cannot reveal which request supplied the value." },
-        { "text": "Identify the request that committed the order and trace its deployed path using the flag state at execution time.", "correct": true, "why": "The write identifies which attempt matters. Historical configuration distinguishes the default path from a mobile override." },
-        { "text": "Reproduce the original mobile payload against the current routing flags and compare its jurisdiction with the stored value.", "trap": "Stale context", "why": "A replay can produce CA even if a flag change sends the request through a different rule." },
-        { "text": "Follow the retry through the mobile override active at 09:16 and verify that it returns the recorded jurisdiction.", "trap": "Unverified assumption", "why": "The first attempt could have committed successfully. A matching value on the retry cannot prove which path wrote the order." }
+        { "text": "Trace the Java default through the shared persistence method and compare its output with the stored jurisdiction.", "trap": "Unverified assumption", "why": "Matching CA is consistent with both paths. This cannot identify the branch taken by the committed attempt." },
+        { "text": "Trace the committed request through the deployed code using the flag value in effect for that attempt.", "correct": true, "why": "The transaction log identifies the attempt that mattered. Its historical configuration determines which branch ran." },
+        { "text": "Replay the original payload against the current routing flags and compare the resulting jurisdiction with the order.", "trap": "Stale context", "why": "The same jurisdiction can result from different paths, and the flag changed between attempts." },
+        { "text": "Trace the retry using the post-change configuration and check whether it can produce the stored value.", "trap": "Unverified assumption", "why": "The original request may have committed. Seeing the expected value on replay cannot identify the writer." }
       ],
-      "explanation": "When several implementations exist, let the actual execution path determine which branches merit deeper investigation.",
+      "explanation": "Identify the successful write before tracing the execution path. Reconstruct the configuration for that attempt.",
       "ref": "Exam Guide task 1.6"
     },
     {
@@ -123,15 +123,15 @@
       "ref": "Exam Guide task 2.2"
     },
     {
-      "id": "S4-39", "scenario": "S4", "domain": "D2", "task": "2.4", "difficulty": "straightforward",
-      "stem": "Your team distributes a stdio MCP server. It works in a shell, but Claude Code fails during initialisation after an update. A capture shows an unframed startup banner, then a valid JSON-RPC response on the same stream. Engineers still need the diagnostics. Which change should you make first?",
+      "id": "S4-39", "scenario": "S4", "domain": "D2", "task": "2.4", "difficulty": "applied",
+      "stem": "The developer assistant connects to an issue tracker and a deployment catalog through MCP. An engineer asks which open incidents affect the build currently deployed to staging. The catalog returns a build ID, and the tracker can filter incidents by that ID. A prototype switches servers between calls and often loses the ID. How should the assistant handle this request?",
       "options": [
-        { "text": "Redirect the banner to standard error to keep it separate from the MCP message stream.", "correct": true, "why": "The client receives a clean protocol stream and diagnostics remain available." },
-        { "text": "Move the banner to the end of initialization and print it after the first successful tool call.", "trap": "Tool contract", "why": "An unexpected line still corrupts the protocol stream later." },
-        { "text": "Disable the banner in interactive terminals and keep startup diagnostics on standard output for background runs.", "trap": "Incomplete coverage", "why": "The failing client starts the server in a background process, so the stream remains contaminated." },
-        { "text": "Teach the client to ignore the first line of every server response before passing it to the JSON-RPC parser.", "trap": "Tool contract", "why": "That can discard valid messages when the banner is absent and makes the client dependent on the server's logging behaviour." }
+        { "text": "Keep both servers connected and pass the catalog's build ID into the tracker's incident query.", "correct": true, "why": "The agent can use tools discovered from both connections in one investigation. The build ID is the join between them." },
+        { "text": "Query both servers in parallel using the staging environment name and join the results by deployment time.", "trap": "Unverified assumption", "why": "An environment and timestamp need not identify the same build in both systems. The authoritative ID is available." },
+        { "text": "Build a third server that mirrors both catalogs hourly and answers questions from that snapshot.", "trap": "Unnecessary infrastructure", "why": "The two existing tools already support the lookup. A periodic mirror can miss a just-deployed build." },
+        { "text": "Save the last successful build ID in the tracker configuration and reuse it across subsequent investigations.", "trap": "Stale context", "why": "The deployment can change between requests. A previously valid ID may identify an older build." }
       ],
-      "explanation": "A stdio transport shares process streams with ordinary logging. Keep log output off the protocol channel.",
+      "explanation": "A client can use tools from multiple connected MCP servers in the same session. Pass identifiers explicitly between dependent lookups.",
       "ref": "Exam Guide task 2.4"
     },
     {
@@ -197,13 +197,13 @@
       "ref": "Exam Guide task 3.5"
     },
     {
-      "id": "S4-45", "scenario": "S4", "domain": "D3", "task": "3.4", "difficulty": "straightforward",
-      "stem": "You need a recommendation on consolidating clients used by a batch job and a latency-sensitive API. Your design review requires a comparison of observed timeout and failure behaviour. You have permission to investigate but not to change files. Which approach should you use?",
+      "id": "S4-45", "scenario": "S4", "domain": "D3", "task": "3.4", "difficulty": "applied",
+      "stem": "Your batch job and latency-sensitive API use different HTTP clients. The clients expose similar defaults, but callers can override deadlines and translate errors. You have read-only access. What evidence should you gather before recommending whether to consolidate the clients?",
       "options": [
         { "text": "Ask an Explore subagent to catalogue client signatures and import counts, then recommend the client with fewer dependants.", "trap": "Incomplete coverage", "why": "That read-only inventory omits timeout and failure semantics at call sites." },
         { "text": "Have Claude implement one consolidation in a temporary branch and present the resulting diff as the proposal.", "trap": "Ignored constraint", "why": "Even a temporary implementation goes beyond the authorized investigation." },
-        { "text": "Ask Claude to compare only the public type signatures and recommend the client with fewer methods.", "trap": "Incomplete coverage", "why": "Matching types can conceal differences in timeouts, retries and failure handling." },
-        { "text": "Trace timeout and error handling across both caller groups in plan mode, using the observed differences to assess feasibility.", "correct": true, "why": "This provides the requested behavioural evidence without implementing a change." }
+        { "text": "In plan mode, compare the clients' configured timeout values and default exception mappings across both environments.", "trap": "Incomplete coverage", "why": "A caller may set a different deadline or handle an exception in a way that changes the observed behaviour." },
+        { "text": "Use plan mode to trace each client's effective deadlines and error handling through representative callers.", "correct": true, "why": "This provides the requested behavioural evidence without implementing a change." }
       ],
       "explanation": "Match the mode to the requested deliverable. A decision about feasibility can require exploration without edits.",
       "ref": "Exam Guide task 3.4"
@@ -222,14 +222,14 @@
     },
     {
       "id": "S4-47", "scenario": "S4", "domain": "D5", "task": "5.4", "difficulty": "demanding",
-      "stem": "Production dispatches `PaymentPosted` through a routing table. The entry points to an alias, `payments.active`. In tests the container binds that alias to a recorder. In production two handler implementations ship in the same build and the active binding depends on the region. Searching the event literal returns thousands of generated references. You have the affected region's configuration and the deployed revision. Which TWO steps would most efficiently identify the active handler?",
+      "stem": "Production dispatches `PaymentPosted` through a routing table whose entries reference container aliases. Tests bind those aliases to recorders. Two handlers with identical signatures ship in the production build, and the active binding depends on the region. Searching the event literal returns thousands of generated references. You have the deployed revision and the affected region's configuration. Which TWO steps would most efficiently identify the active handler?",
       "select": 2,
       "options": [
-        { "text": "Resolve the alias in the integration test container built from the deployed revision and inspect its registered callback.", "trap": "Wrong scope", "why": "That binding points to the test recorder even though the revision matches." },
-        { "text": "Inspect the generated event schema and look for the package that defines its serialization code.", "trap": "Context overload", "why": "The event definition describes the payload. Routing is resolved separately." },
-        { "text": "Compare the implementations in the build and select the class whose method signature matches the event type.", "trap": "Unverified assumption", "why": "Both implementations can handle this type. Their signatures alone do not identify the active binding." },
-        { "text": "Find the registration for the event in the deployed routing declarations and verify the referenced alias.", "correct": true, "why": "The routing table links the literal to the identifier used in code." },
-        { "text": "Resolve the alias through the affected region's production bindings and follow the selected import to the implementation.", "correct": true, "why": "The selected implementation may only be reachable through a symbolic reference." }
+        { "text": "Resolve the event through the integration test container built from the deployed revision and inspect its registered callback.", "trap": "Wrong scope", "why": "That binding points to the test recorder even though the revision matches." },
+        { "text": "Inspect the generated `PaymentPosted` schema and locate the package that defines how the event is serialised.", "trap": "Context overload", "why": "The event definition describes the payload. Routing is resolved separately." },
+        { "text": "Compare the implementations in the build and select the class whose method signature accepts `PaymentPosted`.", "trap": "Unverified assumption", "why": "Both implementations can handle this type. Their signatures alone do not identify the active binding." },
+        { "text": "Find the registration that maps `PaymentPosted` to a container alias in the deployed routing declarations.", "correct": true, "why": "The routing table links the literal to the identifier used in code." },
+        { "text": "Trace the affected region's production bindings to the class imported for the registered handler.", "correct": true, "why": "Regional configuration resolves the symbolic reference to the implementation that receives events in production." }
       ],
       "explanation": "Follow changes in representation as you explore a codebase. A search term may become a different symbol at a registration boundary.",
       "ref": "Exam Guide task 5.4"

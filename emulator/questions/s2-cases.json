@@ -14,26 +14,26 @@
     },
     {
       "id": "S2-30", "scenario": "S2", "domain": "D1", "task": "1.7", "family": "fork", "difficulty": "straightforward",
-      "stem": "You fork a design session twice in the same checkout. In one fork Claude edits `adapter.ts`. A fresh Read in the other fork sees the uncommitted edit, although its transcript contains none of the first fork's discussion. Why?",
+      "stem": "Two forks of your design session are implementing competing changes to `adapter.ts`. Their conversations stay separate, yet tests in one fork pick up the other's unfinished edits. How can you run both experiments concurrently from the same commit?",
       "options": [
-        { "text": "Conversation branches are independent while reads still reflect the contents of the shared working directory.", "correct": true, "why": "The fork preserved the conversation baseline without copying the checkout." },
-        { "text": "Both forks restored independent copies of the committed revision and the edit reached the second through a branch merge.", "trap": "Unverified assumption", "why": "There is no commit or merge transferring this edit." },
-        { "text": "The second fork reused an earlier cached Read from the shared analysis that already contained the proposed implementation.", "trap": "Unverified assumption", "why": "The edit was made after branching and the second fork performed a fresh read." },
-        { "text": "The second fork read a staged version from Git's index instead of the contents of the working directory.", "trap": "Unverified assumption", "why": "Read sees the file on disk. Staging is unnecessary for the observed behaviour." }
+        { "text": "Give each fork its own Git worktree checked out from the common starting commit.", "correct": true, "why": "Each experiment gets an independent set of files, so its tests see only its own edits." },
+        { "text": "Give each fork a separate session ID and run both from the original project directory.", "trap": "Wrong scope", "why": "The conversations already have separate histories. The two processes still read the same files." },
+        { "text": "Create a branch for each approach and switch the shared checkout to the appropriate branch before each test.", "trap": "Wrong scope", "why": "Concurrent edits and checkouts in one directory can still change files while the other test is running." },
+        { "text": "Give each fork a separate build output directory while keeping the source checkout shared.", "trap": "Ignored constraint", "why": "Separate outputs do not isolate the input file that both experiments edit." }
       ],
       "explanation": "Use separate working trees when experiments need independent file state as well as independent reasoning.",
       "ref": "Exam Guide task 1.7"
     },
     {
       "id": "S2-31", "scenario": "S2", "domain": "D1", "task": "1.6", "difficulty": "demanding",
-      "stem": "You have one day to reduce build failures. Your investigation identifies three unrelated causes. Resolving a dependency conflict would prevent 45 failures per week and take a day. Fixing test isolation would prevent 32 and take half a day. Regenerating a stale client would prevent 21 and take half a day. Estimates include verification and are equally reliable. The release manager will count only fixes verified by the end of the day. Which instruction best uses these findings to maximise the expected reduction?",
+      "stem": "You asked Claude to split recurring build failures into independent fixes. The first report attributed 45 failures a week to dependency resolution and 32 to shared test state. A trace now shows that 30 of the 45 disappear after regenerating a client. The remaining 15 require a full day of dependency work. Regeneration and test isolation each take half a day including verification. Which plan should you delegate to prevent the most failures in one engineer-day?",
       "options": [
-        { "text": "Spend the first half-day tracing the common build step and use the remaining time on the highest-volume cause.", "trap": "Wrong scope", "why": "The causes are independent and the largest fix needs a full day." },
-        { "text": "Assign half a day to test isolation and spend the remaining time preparing the dependency fix for the next release.", "trap": "Incomplete coverage", "why": "Only the 32 isolation failures would be addressed today. A second verified fix is achievable." },
-        { "text": "Allocate half a day apiece to test isolation and client regeneration, including verification for both fixes.", "correct": true, "why": "The two half-day fixes together prevent an estimated 53 failures, more than the full-day alternative." },
-        { "text": "Rank the clusters by weekly failure count and assign the full day to the dependency conflict.", "trap": "Unverified assumption", "why": "The single largest cause offers fewer prevented failures than the feasible pair." }
+        { "text": "Assign a day to dependency resolution, checking the result against the 45 builds in the original cluster.", "trap": "Unverified assumption", "why": "Only 15 failures still need the dependency fix. The initial grouping combined two causes." },
+        { "text": "Fix test isolation in the morning, then delegate the first stage of the dependency upgrade.", "trap": "Incomplete coverage", "why": "The dependency work would remain unfinished while a complete second fix is feasible." },
+        { "text": "Assign half a day each to client regeneration and test isolation with verification built into both tasks.", "correct": true, "why": "The revised clusters are independent. The two verified fixes address 30 and 32 failures within the available day." },
+        { "text": "Regenerate the client and use the rest of the day to fix the remaining dependency failures.", "trap": "Ignored constraint", "why": "The remaining dependency work takes a full day on its own." }
       ],
-      "explanation": "Adapt the work plan to the measured impact and effort of each independent problem.",
+      "explanation": "Revise the task breakdown when traces split an apparent root cause. Prioritise fixes that can be completed and verified within the available time.",
       "ref": "Exam Guide task 1.6"
     },
     {
@@ -98,11 +98,11 @@
     },
     {
       "id": "S2-37", "scenario": "S2", "domain": "D3", "task": "3.1", "family": "scoped-rules", "difficulty": "applied",
-      "stem": "You've replaced a 900-line root CLAUDE.md with six imports, one for each component manual. The root file is now only 30 lines, but a new session still starts with roughly the same context usage. How can you keep automatic component guidance while reducing the initial load?",
+      "stem": "You've replaced a 900-line root `CLAUDE.md` with six imports, one for each component manual. The root file is now 30 lines. Before you open a source file, a fresh session still uses roughly the same number of tokens for instructions. How can you retain automatic component guidance while reducing the initial load?",
       "options": [
         { "text": "Move the six imports into an unscoped project rule and retain just the shared conventions in CLAUDE.md.", "trap": "Context overload", "why": "An unscoped rule still loads even when the component is irrelevant." },
         { "text": "Replace the imports with links to the same manuals and ask engineers to open the relevant ones on demand.", "trap": "Incomplete coverage", "why": "Manual selection loses automatic loading for component work." },
-        { "text": "Group the six imports under a single index file and import that file from the project root.", "trap": "Context overload", "why": "Nested imports still bring the content into the root context." },
+        { "text": "Import a single index from the root file and have that index import all six manuals.", "trap": "Context overload", "why": "Nested imports still bring the content into the root context." },
         { "text": "Keep shared guidance at the root and move the component instructions into rules scoped to each component's paths.", "correct": true, "why": "Imported files load with the parent. Path conditions defer component guidance until relevant." }
       ],
       "explanation": "Separate the convenience of organising instructions from the decision about when to load them.",
@@ -158,14 +158,14 @@
     },
     {
       "id": "S2-42", "scenario": "S2", "domain": "D3", "task": "3.2", "difficulty": "applied", "family": "skill-input",
-      "stem": "A platform team is designing a project skill for checking API compatibility. It must take a baseline revision supplied by the engineer and show the expected argument in the command interface. It also must stop with a useful message when a developer omits the revision. Which TWO changes address those requirements?",
+      "stem": "The `/check-api <revision>` skill compares an API against a baseline. Engineers want the invocation menu to show what to enter after the command name. If the revision is missing, the skill must stop before comparison and explain how to correct the request. Which TWO changes meet these requirements?",
       "select": 2,
       "options": [
-        { "text": "Run the skill in a fork to prevent the comparison from starting with missing arguments.", "trap": "Unsupported configuration", "why": "Context isolation provides no argument validation." },
-        { "text": "Add an `argument-hint` illustrating the revision syntax in the skill’s frontmatter.", "correct": true, "why": "The hint makes the expected input visible when invoking the skill." },
-        { "text": "Default an empty argument to the latest commit on the current branch.", "trap": "Ignored constraint", "why": "The requirement is to stop and tell the engineer what is missing." },
-        { "text": "Read the supplied arguments and explicitly check for a missing revision before running the comparison.", "correct": true, "why": "A missing value must be handled by the workflow itself." },
-        { "text": "Specify the expected syntax in `argument-hint` and rely on it to enforce a required argument.", "trap": "Unverified assumption", "why": "A display hint does not validate the input." }
+        { "text": "Set `argument-hint` to the current branch name and silently compare against that branch if no argument is supplied.", "trap": "Unverified assumption", "why": "A changing branch name offers a misleading default. The omission would still trigger a comparison." },
+        { "text": "Set `argument-hint` to `<baseline-revision>` to show the required input when invoking the skill.", "correct": true, "why": "The hint makes the expected input visible when invoking the skill." },
+        { "text": "Add a usage example to the report template and compare against the previous release on an empty argument.", "trap": "Ignored constraint", "why": "A report comes after the comparison and an inferred baseline could hide the error." },
+        { "text": "Check for an empty revision and exit with a usage example before running the comparison.", "correct": true, "why": "The check enforces the requirement and gives the caller a way to recover." },
+        { "text": "Treat the positional argument reference in the comparison command as a required field that validates itself.", "trap": "Weak enforcement", "why": "Argument substitution alone does not provide a missing-value check or a useful error message." }
       ],
       "explanation": "A usage hint guides the caller while a validation step handles omissions.",
       "ref": "Exam Guide task 3.2"
@@ -184,11 +184,11 @@
     },
     {
       "id": "S2-44", "scenario": "S2", "domain": "D3", "task": "3.3", "difficulty": "applied",
-      "stem": "Backend tests under `services/` need both the service logging conventions and the test isolation conventions. One rule already matches `services/**/*.ts` and another matches `**/*.test.ts`. Both have valid frontmatter and their instructions agree. An engineer wants to add a third rule containing both sets for `services/billing/fees.test.ts`. What is the best response?",
+      "stem": "Your project has compatible rules for service logging in `services/**/*.ts` and test isolation in `**/*.test.ts`. Both should apply to `services/billing/fees.test.ts` and its sibling tests. Tests outside the service tree need only the isolation rule. How should you configure this?",
       "options": [
-        { "text": "Add the combined rule because the most specific glob always suppresses the broader rule.", "trap": "Unverified assumption", "why": "Matching path rules are not mutually exclusive routing branches." },
+        { "text": "Replace the service pattern with `services/billing/fees.test.ts` and leave the general test rule in place.", "trap": "Incomplete coverage", "why": "This covers the example file but drops logging guidance for its siblings." },
         { "text": "Keep the two existing rules because the file matches both independent sets of instructions.", "correct": true, "why": "Matching conventions can apply together without a duplicate rule." },
-        { "text": "Move the service rule into a file named after the billing test so it overrides the general test rule.", "trap": "Wrong scope", "why": "Neither an override nor a test-specific filename is needed." },
+        { "text": "Restrict the test isolation rule to `services/**/*.test.ts` so its scope overlaps the service rule exactly where needed.", "trap": "Wrong scope", "why": "Tests outside the service tree would lose their isolation guidance." },
         { "text": "Copy the logging instructions into the testing rule and keep the service rule unchanged.", "trap": "Manual overhead", "why": "That duplicates guidance and risks applying service-specific conventions outside the service tree." }
       ],
       "explanation": "Test the intersection of glob patterns before creating additional copies of a convention.",

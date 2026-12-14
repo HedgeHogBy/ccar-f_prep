@@ -74,12 +74,12 @@
     },
     {
       "id": "S3-35", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
-      "stem": "The coordinator must prepare a report on a newly regulated market. It can start a regulatory search and a customer survey analysis immediately. An economic impact estimate requires the final regulatory classification. The reporting agent needs all three outputs. Each subtask takes several minutes. Which execution plan minimises avoidable waiting while respecting the dependencies?",
+      "stem": "A regulatory search takes three minutes and a survey analysis takes nine. An impact estimate takes four minutes and requires the final regulatory classification from the search. The coordinator can run two assignments simultaneously. Reporting needs all three results. Which schedule gets the report started earliest?",
       "options": [
-        { "text": "Complete each assignment in the order it appears in the client’s request and then invoke reporting.", "trap": "Latency risk", "why": "The survey and regulatory search have no dependency on each other." },
-        { "text": "Start the search and survey together, launch estimation when classification arrives and assemble the report after all results.", "correct": true, "why": "Estimation depends only on classification, so a slow survey need not delay it." },
-        { "text": "Run the search and survey together but wait for both before starting the impact estimate.", "trap": "Latency risk", "why": "This introduces an unnecessary dependency on survey completion." },
-        { "text": "Launch all three analyses together with an assumed classification and have the reporter adjust the estimate.", "trap": "Unverified assumption", "why": "The assumption could invalidate the estimate." }
+        { "text": "Start with the survey, then perform the search and estimate in sequence before reporting.", "trap": "Latency risk", "why": "The survey and regulatory search have no dependency on each other." },
+        { "text": "Start the search and survey together and begin estimation as soon as the search returns.", "correct": true, "why": "Estimation finishes at minute seven while the survey is still running. Reporting can start at minute nine." },
+        { "text": "Start the search and survey together and begin estimation as soon as both have returned.", "trap": "Latency risk", "why": "Waiting for the survey delays the estimate until minute nine and reporting until minute thirteen." },
+        { "text": "Start the survey and estimate together and validate the assumed classification with a search when estimation finishes.", "trap": "Unverified assumption", "why": "The estimate requires a confirmed classification before it starts." }
       ],
       "explanation": "Parallelise the ready tasks and release dependent tasks as soon as their own prerequisites are satisfied.",
       "ref": "Exam Guide task 1.3"
@@ -109,13 +109,13 @@
       "ref": "Exam Guide task 1.6"
     },
     {
-      "id": "S3-38", "scenario": "S3", "domain": "D2", "task": "2.1", "difficulty": "applied",
-      "stem": "The search agent is supposed to retrieve the latest filing available as of a historical cutoff. The archive accepts both a fiscal period and a publication date. In failed runs, the agent supplies the cutoff as the fiscal year end and includes filings released months later. Both fields currently have the description \"date in YYYY-MM-DD format.\" What should you change first?",
+      "id": "S3-38", "scenario": "S3", "domain": "D2", "task": "2.1", "difficulty": "straightforward",
+      "stem": "You need filings public by March 31. The archive returns a December filing published in May. Both archive filters are described as “date in YYYY-MM-DD format.” Which change to the tool would best prevent this result?",
       "options": [
-        { "text": "Describe which event each parameter measures and show a filing published after its fiscal period.", "correct": true, "why": "The distinction determines which date can enforce availability at the cutoff." },
-        { "text": "Require the agent to supply both dates for each request to the archive.", "trap": "Incomplete coverage", "why": "Two required dates can still be assigned the wrong meanings." },
-        { "text": "Have the search agent return filing dates in a consistent time zone across all regions.", "trap": "Wrong scope", "why": "The errors span accounting periods and involve different events." },
-        { "text": "Replace both arguments with a single date interpreted as the end of the reporting period.", "trap": "Tool contract", "why": "This loses the publication constraint entirely." }
+        { "text": "Distinguish fiscal period end from publication date and show which filter enforces a public availability cutoff.", "correct": true, "why": "The publication date determines whether the filing was already public on March 31." },
+        { "text": "Require both filters and keep the same format description for the two dates.", "trap": "Incomplete coverage", "why": "Making both dates mandatory leaves their meanings ambiguous. The agent could still assign the cutoff to the fiscal period." },
+        { "text": "Normalise the publication and fiscal dates to UTC before applying the existing period filter.", "trap": "Wrong scope", "why": "The errors span accounting periods and involve different events." },
+        { "text": "Use a single `as_of` date described as the last day of the reporting period.", "trap": "Tool contract", "why": "This loses the publication constraint entirely." }
       ],
       "explanation": "Tool argument descriptions should distinguish business meanings even when the underlying data types match.",
       "ref": "Exam Guide task 2.1"
@@ -208,16 +208,16 @@
     },
     {
       "id": "S3-46", "scenario": "S3", "domain": "D5", "task": "5.3", "difficulty": "applied",
-      "stem": "The analysis agent processed only part of a 40-page survey before a tool limit stopped it. A replacement has access to the saved document but cannot read the previous session. Which TWO pieces of information would enable it to continue without duplicating successful work?",
+      "stem": "A researcher reached a tool limit partway through a 40-page survey. It processed a continuous run of pages from the beginning, including pages with no figures. Its replacement can access the saved survey and the coordinator's handoff, but cannot reopen the original session. You need to resume at the first unread page and cite the page behind every figure without reprocessing earlier pages. Which TWO records should the coordinator preserve?",
       "select": 2,
       "options": [
-        { "text": "Return the findings already extracted with the page ranges that were successfully analyzed.", "correct": true, "why": "This preserves usable work and establishes the completed range." },
-        { "text": "Identify the failed stage, the saved document reference and the first unprocessed page.", "correct": true, "why": "A replacement can continue analysis without repeating retrieval." },
-        { "text": "A complete list of extracted figures grouped by topic, with page references and processing boundaries removed.", "trap": "Lost evidence", "why": "It retains values but loses their evidence and gives no reliable way to locate unfinished work." },
-        { "text": "The document reference and total number of pages, with a recommendation to reduce the next request size.", "trap": "Incomplete coverage", "why": "This helps size a request but does not identify the restart point." },
-        { "text": "Include the original search ranking and all candidate document URLs considered by the researcher.", "trap": "Wrong scope", "why": "Discovery already succeeded and does not identify the unprocessed pages." }
+        { "text": "The extracted figures with the source page for each observation.", "correct": true, "why": "These mappings preserve traceable evidence even for claims that will be combined in synthesis." },
+        { "text": "The saved survey reference and the first page still awaiting analysis.", "correct": true, "why": "For a contiguous run, this identifies the exact place to resume even if some completed pages yielded no figures." },
+        { "text": "The totals for each topic with a link to the complete survey.", "trap": "Lost evidence", "why": "A link to the whole survey leaves the replacement unable to identify the page that supports each figure." },
+        { "text": "The last page that yielded a figure and the number of figures found so far.", "trap": "Unverified assumption", "why": "A completed page can contain no figures. The last cited page may precede the actual stopping point." },
+        { "text": "The survey's table of contents with each section marked as started or pending.", "trap": "Incomplete coverage", "why": "A partially analysed section can span many pages. A started flag cannot locate the next unread page." }
       ],
-      "explanation": "Actionable subagent errors preserve completed work and identify the smallest unfinished unit.",
+      "explanation": "Keep evidence for completed work separately from the point at which processing stopped. A page that yielded no findings can still be complete.",
       "ref": "Exam Guide task 5.3"
     },
     {

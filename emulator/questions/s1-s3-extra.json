@@ -14,16 +14,16 @@
     },
     {
       "id": "S1-18", "scenario": "S1", "domain": "D1", "task": "1.4", "family": "refund-gate", "difficulty": "applied",
-      "stem": "Your team can implement two new controls in the refund execution path. A recent audit found a refund issued to the wrong account and a $750 payment made on the strength of a customer's claim that Tier 2 had approved it. Finance wants to prevent unauthorised transfers even when Claude disregards an instruction. Customer communications are covered by separate controls. Which TWO requirements should the payment service enforce before accepting a request?",
+      "stem": "An audit of refund requests found two unauthorised payments. One used verification for a different account. The other paid $750 against a $600 approval on the same order. Only verified order owners may request refunds. Above $500, Tier 2 must approve the exact refund for that order. Which TWO checks should the payment service make before releasing funds?",
       "select": 2,
       "options": [
-        { "text": "A verified identity from the customer service must match the account that owns the order.", "correct": true, "why": "The payment service must tie identity to the affected order." },
-        { "text": "Refunds over $500 must have a Tier 2 approval for the proposed amount and order.", "correct": true, "why": "Checking the approval at execution prevents payment beyond delegated authority." },
-        { "text": "The agent should offer store credit when it would restore a promotional discount lost on a return.", "why": "This is a remedy preference and does not determine payment authority.", "trap": "Wrong scope" },
-        { "text": "The customer-facing receipt should conceal internal processor references and show only the last four card digits.", "why": "Receipt formatting belongs to the communication controls.", "trap": "Wrong scope" },
-        { "text": "Tier 2 should receive the total number and value of approved refunds at the end of each shift.", "why": "Reporting supports oversight after execution.", "trap": "Wrong scope" }
+        { "text": "Check that the verified account from the identity service owns the order named in the payment request.", "correct": true, "why": "This binds verification to the owner of the actual order being refunded, even when the conversation covers multiple accounts." },
+        { "text": "Check that Tier 2 approval for a refund over $500 covers the proposed order and exact amount.", "correct": true, "why": "An approval for $600 cannot authorise a payment of $750 on the same order." },
+        { "text": "Check that the order was retrieved in the same session as a successful identity verification.", "why": "A session can contain a valid verification followed by a lookup for someone else's order.", "trap": "Weak enforcement" },
+        { "text": "Check that a refund over $500 matches a Tier 2 approval for that amount on any of the customer's orders.", "why": "An approval on another purchase cannot authorise this order.", "trap": "Wrong scope" },
+        { "text": "Check that Tier 2 approved a refund on this order and the request stays within the order's refundable balance.", "why": "The balance prevents overpayment relative to the order value. It says nothing about the amount Tier 2 approved.", "trap": "Missing validation" }
       ],
-      "explanation": "Test authority against trusted account and approval records before the operation that transfers funds.",
+      "explanation": "Compare the proposed transaction with trusted records at execution time. Check ownership for every refund and the specific approval for amounts above $500.",
       "ref": "Exam Guide tasks 1.4 / 1.5"
     },
     {
@@ -64,12 +64,12 @@
     },
     {
       "id": "S1-22", "scenario": "S1", "domain": "D5", "task": "5.2", "difficulty": "applied",
-      "stem": "A customer wants a refund on a custom-engraved watch ($310, delivered 10 days ago) because the engraving has a typo. The refund policy covers damaged, defective and late items, but doesn't mention personalised goods. Two similar cases last month were resolved differently by different human agents. What should the agent do?",
+      "stem": "A customer sends a photo of a misspelled engraving on a $310 watch. The original request is missing, so the seller cannot determine who introduced the typo. Policy covers manufacturing defects and says nothing about disputed customisation. Two earlier cases had different outcomes. How should the agent respond?",
       "options": [
         { "text": "Classify the engraving error as a defect and process a refund under the existing defective-item policy.", "why": "This is a plausible interpretation, but the agent would be inventing policy, and humans have already disagreed on these cases.", "trap": "Unverified assumption" },
         { "text": "Document the gap in the policy and escalate the case for a human decision before promising a refund.", "correct": true, "why": "Policy gaps are escalation triggers, especially when even humans decide them inconsistently." },
-        { "text": "Request a photo of the engraving and refund under the defect policy if the spelling error is visible.", "why": "Gathering evidence is useful, but the decision still has no policy basis.", "trap": "Unverified assumption" },
-        { "text": "Decline the request on eligibility grounds and offer a 15% discount on a replacement watch.", "why": "This also improvises policy, in the opposite direction.", "trap": "Unverified assumption" }
+        { "text": "Ask the customer to confirm the intended spelling and treat any difference from the photo as a manufacturing defect.", "why": "The customer's current preference does not establish which text was originally submitted.", "trap": "Unverified assumption" },
+        { "text": "Decline the refund based on the most recent decision denying a similar request for a personalised watch.", "why": "A single past decision cannot establish a general exclusion, especially given conflicting precedents.", "trap": "Unverified assumption" }
       ],
       "explanation": "Escalate cases the policy doesn't cover. The inconsistent human decisions are a signal that the policy needs a decision-maker.",
       "ref": "Exam Guide task 5.2"
@@ -100,26 +100,26 @@
     },
     {
       "id": "S3-19", "scenario": "S3", "domain": "D1", "task": "1.3", "difficulty": "applied",
-      "stem": "You need a reusable fact-checker registered directly with your Agent SDK coordinator. It may fetch supplied URLs but cannot search for new ones. It should have separate context and its own instructions. You cannot deploy another service. How should you define it?",
+      "stem": "You need a reusable fact-checker in your Agent SDK coordinator. It may fetch any public URL, including links it finds on a page, but must have no search tool. It needs its own context and instructions, and you cannot deploy another service. How should you define it?",
       "options": [
-        { "text": "As a section of the coordinator's system prompt that tells it to adopt a strict fact-checker role when verifying claims.", "why": "This gives no context isolation and no tool restriction, so both stated requirements fail.", "trap": "Prompt alone" },
-        { "text": "Register an `AgentDefinition` with a fact-checking prompt, a routing description and `WebFetch` as its sole tool.", "correct": true, "why": "This meets every stated requirement: separate instructions, restricted tools, isolated context and a description for selection." },
+        { "text": "Add a fact-checking role to the coordinator's system prompt with instructions to use `WebFetch` for verification.", "why": "This gives no context isolation and no tool restriction, so both stated requirements fail.", "trap": "Prompt alone" },
+        { "text": "Register an `AgentDefinition` with a dedicated verification prompt and description, limiting its tools to `WebFetch`.", "correct": true, "why": "The SDK gives this subagent its own context and limits its available tools to fetching pages." },
         { "text": "Expose a fact-checking MCP service that starts a separate model request with fetch access and a dedicated prompt.", "why": "That introduces the separate service excluded by the deployment constraint.", "trap": "Ignored constraint" },
-        { "text": "Use a project skill with `allowed-tools: WebFetch` and load its instructions in the coordinator’s own conversation.", "why": "The skill runs in the coordinator’s own conversation. Tool pre-approval does not isolate a researcher or restrict its tool inventory.", "trap": "Wrong scope" }
+        { "text": "Create a project skill with a verification prompt, a routing description and `allowed-tools: WebFetch` in the coordinator's context.", "why": "The skill runs in the coordinator’s own conversation. Tool pre-approval does not isolate a researcher or restrict its tool inventory.", "trap": "Wrong scope" }
       ],
       "explanation": "`AgentDefinition` is the SDK construct for specialised subagents with their own prompt, tools and isolated context.",
       "ref": "Exam Guide task 1.3"
     },
     {
-      "id": "S3-20", "scenario": "S3", "domain": "D1", "task": "1.6", "difficulty": "straightforward",
-      "stem": "A client orders a monthly brief with a fixed structure: market size, top five players, regulatory changes and a 12-month outlook. The sources are mostly the same each month. The client values consistency between months and wants each section validated before the brief is assembled. Which workflow design fits best?",
+      "id": "S3-20", "scenario": "S3", "domain": "D1", "task": "1.6", "difficulty": "applied",
+      "stem": "Each monthly brief covers market size, leading suppliers, regulatory changes and a forecast. The first three sections use independent sources. The forecast must use the validated figures and rulings from those sections. Each section needs approval before assembly. Which design lets research proceed concurrently while keeping the monthly process consistent?",
       "options": [
-        { "text": "Fully adaptive decomposition each month, so the coordinator can find angles the fixed structure would miss.", "why": "Adaptive decomposition adds month-to-month variability that the client explicitly doesn't want.", "trap": "Unnecessary complexity" },
-        { "text": "A single comprehensive prompt that writes the whole brief from the source set, since the structure is familiar.", "why": "This loses the per-section validation the client asked for.", "trap": "Missing validation" },
-        { "text": "Reuse last month's brief, and ask the report agent to update only the figures it detects as having changed.", "why": "This risks carrying stale claims forward and missing new developments.", "trap": "Ignored constraint" },
-        { "text": "A prompt chain with a stage per section and validation between stages, since the structure is stable.", "correct": true, "why": "Chaining suits predictable structures and gives natural points for validation." }
+        { "text": "Have a coordinator choose the sections each month and validate the brief once the forecast is available.", "why": "The client needs stable sections and a check on each section before assembly.", "trap": "Ignored constraint" },
+        { "text": "Draft all four sections in parallel, validate each independently and combine the approved outputs.", "why": "The forecast would be drafted before its required inputs had been validated.", "trap": "Ignored constraint" },
+        { "text": "Chain all four sections in a fixed order, requesting approval at the end of each stage.", "why": "This preserves the dependency but serialises three independent research tasks.", "trap": "Ignored constraint" },
+        { "text": "Validate the three research sections in parallel, then produce and validate the forecast from those results before assembly.", "correct": true, "why": "The initial research can proceed independently. The forecast has a defined dependency and a separate approval step." }
       ],
-      "explanation": "Use fixed chaining for known, repeatable structures and adaptive decomposition for open-ended discovery.",
+      "explanation": "Use a fixed workflow for repeatable sections. Run independent branches together and require approved results at each dependency.",
       "ref": "Exam Guide task 1.6"
     },
     {

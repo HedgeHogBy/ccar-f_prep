@@ -98,14 +98,14 @@
     },
     {
       "id": "S3-26", "scenario": "S3", "domain": "D4", "task": "4.2", "difficulty": "applied",
-      "stem": "The synthesis subagent labels each claim `established`, `contested` or `single-source`. The labels are inconsistent: the same kind of evidence gets different labels in different briefs, especially when two sources agree but one cites the other. The prompt defines each label in one sentence. What is the most effective improvement?",
+      "stem": "The synthesis agent labels claims as `established`, `contested` or `single-source`. It handles independent reports consistently. When a second publication repeats the first report's numbers, the agent sometimes treats that as corroboration. The prompt already says to count independent sources. Which change best targets the remaining errors?",
       "options": [
-        { "text": "Set temperature to zero to reduce variation between labelling runs for similar types of evidence.", "why": "This makes identical inputs deterministic, but the inconsistency is across different, similar evidence.", "trap": "Unverified assumption" },
+        { "text": "Add examples of agreement between independent publications, with a rationale for each established claim.", "why": "The agent already handles independent evidence. These examples do not show how to recognise repeated evidence.", "trap": "Incomplete coverage" },
         { "text": "Have the report subagent relabel every claim during final assembly, using the same three definitions.", "why": "This moves the same ambiguous judgement to a different agent.", "trap": "Unverified assumption" },
-        { "text": "Add worked examples of borderline evidence, such as one source citing another, with the correct label and the reason.", "correct": true, "why": "Examples resolve the ambiguous cases that one-line definitions leave open." },
+        { "text": "Use labelled examples to contrast independent corroboration with republication and explain each classification.", "correct": true, "why": "The examples demonstrate why two publications may supply only one independent observation." },
         { "text": "Expand the written definitions and describe the criteria for each label in a separate paragraph.", "why": "This helps a little, but longer definitions still leave the borderline cases open.", "trap": "Unclear instructions" }
       ],
-      "explanation": "For ambiguous classification boundaries, few-shot examples with reasoning beat longer definitions.",
+      "explanation": "Worked examples are especially useful where a small difference in the evidence changes the classification.",
       "ref": "Exam Guide task 4.2"
     },
     {
@@ -133,15 +133,15 @@
       "ref": "Exam Guide task 4.3"
     },
     {
-      "id": "S4-24", "scenario": "S4", "domain": "D4", "task": "4.4", "difficulty": "applied",
-      "stem": "For small changes the assistant returns a unified diff, which a wrapper applies with `git apply`. 7% of diffs are rejected because their context lines don't match the current file, usually after another commit changed the surrounding code. Engineers then re-prompt by hand. What should the wrapper do automatically?",
+      "id": "S4-24", "scenario": "S4", "domain": "D4", "task": "4.4", "difficulty": "demanding",
+      "stem": "Your wrapper applies a generated diff to a designated commit. Another commit can land on the branch while Claude is working. A patch rejected for stale context sometimes applies cleanly to the newer checkout, although the job is authorised only for the designated commit. The wrapper may request one correction and must leave the tree untouched on validation failure. How should it handle a rejected patch?",
       "options": [
-        { "text": "Run `git apply --check`, and on failure retry with the error output and the file's current contents.", "correct": true, "why": "The retry gets the specific error and the up-to-date context it was missing." },
-        { "text": "Retry the same request up to three times, and apply the first diff that `git apply` accepts.", "why": "Without the current file contents the model is likely to produce the same stale context again.", "trap": "Blind retry" },
-        { "text": "Request complete rewritten files on the next attempt to avoid generating a patch with stale context lines.", "why": "This avoids the error, but in large files it costs many tokens and can overwrite other people's changes.", "trap": "Ignored constraint" },
-        { "text": "Apply rejected diffs with `--reject`, and leave the `.rej` files for the engineer to resolve manually.", "why": "This hands the failure back to the engineer and can leave a half-applied change.", "trap": "Manual overhead" }
+        { "text": "Retry once with the error and target files, then recheck and apply in an isolated checkout of the designated commit.", "correct": true, "why": "The correction uses the right source and diagnostics. Checking the result against the pinned revision prevents the wrapper from silently switching its target." },
+        { "text": "Retry with the error and latest branch contents, then apply if `git apply --check` succeeds at the branch tip.", "why": "A successful check on the branch tip may authorise the patch against a different revision.", "trap": "Stale context" },
+        { "text": "Supply the designated commit's files and accept the regenerated diff if its headers reference the expected paths.", "why": "Correct filenames alone cannot establish that the revised hunks apply to the designated source.", "trap": "Missing validation" },
+        { "text": "Use `git apply --reject` on the designated revision and send just the rejected hunks back for correction.", "why": "This can change the tree before the complete patch has passed validation.", "trap": "Ignored constraint" }
       ],
-      "explanation": "Validate machine-consumed output, and retry with the specific error plus the missing context.",
+      "explanation": "Pin the target, return actionable diagnostics and check the corrected output against that same target. Stop if the correction fails validation.",
       "ref": "Exam Guide task 4.4"
     },
     {
@@ -170,27 +170,27 @@
     },
     {
       "id": "S4-27", "scenario": "S4", "domain": "D3", "task": "3.4", "family": "plan", "difficulty": "applied",
-      "stem": "An engineer wants to replace homegrown retry logic in 35 services with the shared `resilience` library. The services differ: some retry only on timeouts, some on any 5xx, and two deliberately never retry payment calls. Nobody has a full list of which service does what. How should the engineer approach this with Claude?",
+      "stem": "Your team plans to replace retry logic in 35 services with a shared library. Some services retry timeouts and others retry any 5xx response. Two intentionally never retry payment calls. You have no complete inventory. How should you use Claude Code to plan the migration?",
       "options": [
         { "text": "Ask for the migration directly, with an instruction to preserve each service's existing retry behaviour.", "why": "Without first mapping the variations, the payment exceptions are easy to miss mid-edit.", "trap": "Incomplete coverage" },
-        { "text": "Migrate one service directly as a pilot, then ask Claude to apply the same change to the other 34.", "why": "A pilot helps, but copying one service's pattern ignores how differently the others behave.", "trap": "Unverified assumption" },
+        { "text": "Inventory the existing retry loops, group them by trigger and apply a matching library policy to every service.", "why": "Calls that deliberately have no retry loop would be missing from the inventory. A default retry policy could change their behaviour.", "trap": "Incomplete coverage" },
         { "text": "Have Claude edit all 35 services at once, and rely on each service's existing test suite to catch regressions.", "why": "Tests rarely cover retry edge cases, and a 35-service diff is hard to review.", "trap": "Incomplete coverage" },
-        { "text": "Start in plan mode to map every call site and its retry behaviour, agree on the approach, then execute.", "correct": true, "why": "A large change with unknown variations needs exploration and a reviewed plan before any edits." }
+        { "text": "Map call sites and exceptions in plan mode, review the proposed mapping to library policies, then implement the migration.", "correct": true, "why": "A large change with unknown variations needs exploration and a reviewed plan before any edits." }
       ],
-      "explanation": "Use plan mode for large, multi-file changes with unknown variations; use direct execution for small, well-understood edits.",
+      "explanation": "Explore the variation before choosing a common implementation. Include deliberate exceptions in the migration plan.",
       "ref": "Exam Guide task 3.4"
     },
     {
-      "id": "S4-28", "scenario": "S4", "domain": "D3", "task": "3.1", "family": "shared-memory", "difficulty": "applied",
-      "stem": "Your organisation manages development machines across 80 repositories. A new hire should receive the same coding guidance even in a repository created locally this morning. Each repository also has its own instructions. With normal instruction loading enabled, where should you install the organisation-wide guidance?",
+      "id": "S4-28", "scenario": "S4", "domain": "D3", "task": "3.1", "family": "shared-memory", "difficulty": "straightforward",
+      "stem": "You maintain three repositories with different build instructions. You want Claude Code to explain proposed edits in Polish across all three. Other engineers should keep their own language preferences. Where should the preference live?",
       "options": [
-        { "text": "In a centrally deployed CLAUDE.md at the managed policy location on each workstation.", "correct": true, "why": "It applies across users and projects on the managed machine alongside normal project guidance." },
-        { "text": "In a company project template and an automated change that adds the template to all existing repositories.", "trap": "Incomplete coverage", "why": "A locally created repository may never use the template." },
-        { "text": "In a CLAUDE.md at the root of the standard checkout directory used for company projects.", "trap": "Wrong scope", "why": "The convention would miss new repositories outside that directory." },
-        { "text": "In the root CLAUDE.md of the central standards repository cloned alongside the application repositories.", "trap": "Wrong scope", "why": "A sibling repository is outside the normal ancestor lookup for the application." }
+        { "text": "In your user-level `~/.claude/CLAUDE.md` alongside your other personal instructions.", "correct": true, "why": "User-level guidance follows you across projects and leaves the shared build instructions in place." },
+        { "text": "In the shared `CLAUDE.md` for each repository, next to its build instructions.", "trap": "Wrong scope", "why": "A shared language preference would reach every engineer using these checkouts." },
+        { "text": "In a `CLAUDE.local.md` in the repository where you usually start the workday.", "trap": "Wrong scope", "why": "A checkout's local instructions do not travel to unrelated repositories." },
+        { "text": "In a rule in `.claude/rules/` committed with the team's shared source tree.", "trap": "Wrong scope", "why": "File paths describe the work being done. They cannot select a particular engineer." }
       ],
-      "explanation": "Managed CLAUDE.md supplies machine-wide guidance alongside local project instructions. This extends the project's normal instruction hierarchy to centrally administered machines.",
-      "ref": "Exam Guide task 3.1 · https://code.claude.com/docs/en/memory"
+      "explanation": "Choose the scope that matches who needs the guidance and where. A personal preference across repositories belongs in user memory.",
+      "ref": "Exam Guide task 3.1"
     }
   ]
 }
